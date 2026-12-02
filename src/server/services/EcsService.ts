@@ -1,4 +1,4 @@
-/* eslint-disable roblox-ts/lua-truthiness */
+//src/server/services/EcsService.ts
 import { Service, OnStart } from "@flamework/core";
 import { Players, ReplicatedStorage, Teams, Workspace } from "@rbxts/services";
 import ProfileStore, { Profile } from "@rbxts/profile-store";

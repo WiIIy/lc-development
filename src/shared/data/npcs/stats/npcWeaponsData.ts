@@ -45,6 +45,14 @@ export const NpcMeleeWeaponsData = {
 					when: ["retreating", "any"],
 					responses: [{ movement: "advance", actions: ["heavy", "light"], weight: 8 }],
 				},
+				{
+					when: ["strafingleft", "any"],
+					responses: [{ movement: "advanceright", actions: [], weight: 5 }], //by default, weight is 1
+				},
+				{
+					when: ["strafingright", "any"],
+					responses: [{ movement: "advanceleft", actions: [], weight: 5 }], //by default, weight is 1
+				},
 			],
 		},
 		animations: fistAnimations,

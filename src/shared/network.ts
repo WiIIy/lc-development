@@ -1,3 +1,4 @@
+//src/shared/network.ts
 import world, { replicator } from "./world";
 import { Networking } from "@flamework/networking";
 import Log from "@rbxts/log";

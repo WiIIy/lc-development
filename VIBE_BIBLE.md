@@ -11,6 +11,7 @@ Flamework Singletons
 Avoid:
 No conflicting variable names with the roblox-ts compiler (end, error, next, local)
 No usage of type any (instead use "as unknown as Type" type projections, typeOf(), typeIs(), or a declarations ts file for global types)
+No cross boundary imports (client and server should only import from their side or shared, shared cannot import from client or server except through ClientContext or ServerContext	)
 
 Principles/Design:
 - Modular behavior. one component out, entire behavior goes away
@@ -19,8 +20,13 @@ Principles/Design:
 - A player who is attacking is marked by an Attacking component. This Attacking component gets removed once the animation is over
 - NPC behavior handled purely by ECS
 - MoveCallbacks have to be universal (move "heavy" can be used on multiple weapons, will call the same callback while passing different values, and should function as normal)
+
 - NPCs and players use the same CurrentlyEquipped component
 - d.ts global type files do not need "exports", no imports are allowed either except for a specific type import such as ```typeof import("../../data/npcs/enemyTypes").ENEMY_TYPES[number]; ```
+- when references are set using ref.set, it only applies wherever it was called, so it must be implemented on the client and the server. Ref of players are set to their Player object, refs to npcs are set to their r6 model.
+- WCS classes live in shared and dont share a variable between client and server, they have to be manually set 
+
+- Unlike traditional ECS where the transforms are controlled granularly, here, transform is a reflection of the models's position and receives the data FROM basepart/rootpart position modification. If a position change were to happen, Transform should not be modified but the rootpart/basepart position should. 
 
 NPC Attacks:
 Npcs can perform a few types of moves
