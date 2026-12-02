@@ -10,7 +10,6 @@ export interface IInventoryService {
 	setCurrentSlotInProfile(player: Player, slotNumber: string): boolean;
 	moveOrSwapItemInProfile(player: Player, draggedSlot: string, targetSlot: string): boolean;
 	removeItemFromProfile(player: Player, slot: string): boolean;
-	equipDossier(player: Player, dossierName: string): void;
 	getCurrentHotbarSlot(player: Player): string | undefined;
 	getProfile(player: Player): Profile<ProfileData> | undefined;
 }

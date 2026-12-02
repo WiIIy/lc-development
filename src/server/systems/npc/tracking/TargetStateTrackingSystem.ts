@@ -29,7 +29,7 @@ export const TargetStateTrackingSystem = {
 				if (before === behavior[key]) continue;
 
 				changed = true;
-				print(`target player ${key} changed from ${before ?? "none"} -> ${behavior[key]}`);
+				// print(`target player ${key} changed from ${before ?? "none"} -> ${behavior[key]}`);
 			}
 			if (!changed) continue;
 

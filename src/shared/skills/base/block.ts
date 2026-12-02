@@ -6,19 +6,52 @@ import { playBlock, stopBlock } from "shared/utils/combat/playerAnimations";
 
 @SkillDecorator
 export class MeleeBlock extends Skill {
+	// ---- client-side state (only used where meleeBlockStart/End are called: the client) ----
+	/** block cooldown in seconds, reported by the server whenever it accepts a block */
+	private blockCooldown = 0;
+	/** os.clock() time at which block may be started again */
+	private readyAt = 0;
+	/** is the block key currently held down */
+	private holding = false;
+	/** invalidates pending "start when cooldown ends" callbacks */
+	private holdId = 0;
+
 	meleeBlockStart() {
+		this.holding = true;
+		this.holdId += 1;
+		const id = this.holdId;
+
+		const wait = this.readyAt - os.clock();
+		if (wait > 0) {
+			// 1. on cooldown: don't play anything.
+			// 2. start blocking automatically once the cooldown ends, if the key is still held
+			task.delay(wait, () => {
+				if (this.holding && this.holdId === id) this.beginBlock();
+			});
+			return;
+		}
+
+		this.beginBlock();
+	}
+
+	meleeBlockEnd() {
+		this.holding = false;
+		this.holdId += 1; // cancels a pending start
+
+		const character = this.Player?.Character;
+		if (character !== undefined && stopBlock(character)) {
+			this.serverBlockEnd();
+			this.readyAt = os.clock() + this.blockCooldown;
+		}
+	}
+
+	private beginBlock() {
 		const character = this.Player?.Character;
 		if (character !== undefined) playBlock(character, () => this.serverBlockStart());
 	}
 
-	meleeBlockEnd() {
-		const character = this.Player?.Character;
-		if (character !== undefined && stopBlock(character)) this.serverBlockEnd();
-	}
-
 	private getPlayerEntity() {
 		const entity = this.Player !== undefined ? ref.find(this.Player) : undefined;
-		print(entity, ref.find(this.Player!));
 		if (entity === undefined) warn("[MeleeBlock] no ECS entity for this player");
 		return entity;
 	}
@@ -28,7 +61,11 @@ export class MeleeBlock extends Skill {
 		const playerEntity = this.getPlayerEntity();
 		if (playerEntity === undefined) return;
 		const accepted = startPlayerBlock(playerEntity, () => this.clientBlockBroken());
-		if (accepted === undefined) this.clientBlockBroken(); // refused: drop the predicted pose
+		if (accepted === undefined) {
+			this.clientBlockBroken(); // refused: drop the predicted pose
+			return;
+		}
+		this.clientBlockCooldown(accepted.block.cooldown); // let the client predict the cooldown
 	}
 
 	@Message({ Type: "Event", Destination: "Server" })
@@ -41,5 +78,10 @@ export class MeleeBlock extends Skill {
 	protected clientBlockBroken(): void {
 		const character = this.Player?.Character;
 		if (character !== undefined) stopBlock(character);
+	}
+
+	@Message({ Type: "Event", Destination: "Client" })
+	protected clientBlockCooldown(seconds: number): void {
+		this.blockCooldown = seconds;
 	}
 }

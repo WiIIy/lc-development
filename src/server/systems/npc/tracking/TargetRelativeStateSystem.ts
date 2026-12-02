@@ -82,7 +82,7 @@ export const TargetRelativeStateSystem = {
 			const state = world.get(e, Components.TargetRelativeState);
 			if (state === undefined) {
 				const motion = classify(undefined, approach, side);
-				print(`target player relative motion changed from none -> ${motion}`);
+				// print(`target player relative motion changed from none -> ${motion}`);
 				world.set(e, Components.TargetRelativeState, {
 					motion,
 					distance,
@@ -101,7 +101,7 @@ export const TargetRelativeStateSystem = {
 
 			const motion = classify(state.motion, state.approachSpeed, state.sideSpeed);
 			if (motion !== state.motion) {
-				print(`target player relative motion changed from ${state.motion} -> ${motion}`);
+				// print(`target player relative motion changed from ${state.motion} -> ${motion}`);
 				state.motion = motion;
 			}
 		}

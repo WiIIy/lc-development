@@ -1,64 +1,36 @@
 //src/server/services/InventoryService.ts
 /* eslint-disable roblox-ts/lua-truthiness */
 import { Service, OnStart } from "@flamework/core";
-import { Players, ReplicatedStorage, Teams, Workspace } from "@rbxts/services";
+import { Players, Workspace } from "@rbxts/services";
 import ProfileStore, { Profile } from "@rbxts/profile-store";
 import { RemoteEvents } from "server/network";
 import { ref } from "@willy/jecs-utils";
 import world from "shared/world";
 import Components from "shared/components";
-import { Entity, Id, Name, pair, TagDiscriminator, Wildcard } from "@rbxts/jecs";
-import none from "shared/movesets/none";
-import { Character, Skill } from "@rbxts/wcs";
+import { Entity, Id, Name, pair } from "@rbxts/jecs";
+import { Character } from "@rbxts/wcs";
 import { ServerContext } from "shared/ServerContext";
-import { AccessoryNames } from "shared/data/items/accessories/allaccessories";
 import {
-	ALL_THROWABLES,
-	ALL_PISTOLS,
-	ALL_SMGS,
-	ALL_MELEE_WEAPONS,
-	ALL_RIFLES,
-	ALL_SNIPERS,
 	CHAINSAW,
-	MOLOTOV,
-	FLASHLIGHT,
-	JERRYCAN,
-	LIGHTER,
-	WALKMAN,
 	DRONE,
-	ANTLER,
 	ALL_ITEMS,
-	PICKUPABLE_PROPS,
 	ALL_STACKABLE_ITEMS,
 	ALL_FIREARMS,
 	EMPTY_ITEM_NAME,
 	VALID_HOTBAR_SLOTS,
-	ItemAliases,
 } from "shared/data/items/all";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { ItemAssets } from "shared/data/items/modelassets";
 import { AUDIO_PATH } from "shared/data/paths";
 import { defaultProfileData } from "shared/data/profile/defaultProfileData";
 import { findItemBySlot, findFirstEmptySlotIndex } from "shared/utils/profile/findInventoryItem";
-// import {
-// 	AccessoryAssets,
-// 	AccessoryAddingCallBack,
-// 	ItemAccessoryContainer,
-// } from "shared/data/items/accessories/accessoryCode";
 import { FIREARM_SETTINGS } from "shared/data/items/stats/gunStats";
-import { AnimationUtils } from "shared/utils/visual/animationUtil";
-import { giveCharacterAccessory } from "shared/utils/visual/giveCharacterAccessory";
 import { createEmptyItem } from "shared/utils/profile/createEmptyItem";
-import { setDescendantCollisionGroup } from "shared/utils/world/setDescendant";
-import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";
-// import { MeleeWeapon } from "shared/skills";
-// import { Parry } from "shared/skills/parry";
-import { defaultDossierData } from "shared/data/profile/defaultDossierData";
+import { AccessoryService } from "./AccessoryService";
 
 const PROFILE_STORE_NAME = "PlayerInventoryData";
 
 export const DataStore = ProfileStore.New(PROFILE_STORE_NAME, defaultProfileData);
-
 
 export const Profiles = new Map<Player, Profile<ProfileData> | undefined>();
 const SessionStart = new Map<Player, number>();
@@ -66,29 +38,60 @@ const SessionStart = new Map<Player, number>();
 const FISTS_ID = "fists"; // must match the key in PlayerMeleeWeaponStats
 const fistsEntities = new Set<Entity>(); // placeholder entities we own, so we can clean them up
 
-//throwable is a skill
-//melee is a moveset
-// const SKILL_REGISTRY = [
-// { items: ALL_THROWABLES, skill: Throw },
-// { items: ALL_PISTOLS, skill: Pistol },
-// { items: ALL_SMGS, skill: Smg },
-// { items: ALL_MELEE_WEAPONS, skill: MeleeWeapon },
-// { items: ALL_RIFLES, skill: Rifle },
-// { items: ALL_SNIPERS, skill: Sniper },
-// { items: CHAINSAW, skill: Chainsaw },
-// { items: MOLOTOV, skill: Molotov },
-// { items: FLASHLIGHT, skill: Flashlight },
-// { items: JERRYCAN, skill: Jerrycan },
-// { items: LIGHTER, skill: Lighter },
-// { items: WALKMAN, skill: Walkman },
-// { items: DRONE, skill: Drone },
-// { items: ANTLER, skill: Antler },
-// ];
+// ======================= Extension hooks =======================
+// Other services (PropService, LoadoutService) plug into InventoryService through these, so
+// InventoryService never has to import them -> dependency stays one-directional (no cycles).
+
+/** Return true if the drop was fully handled (InventoryService then skips its default logic). */
+export type DropInterceptor = (player: Player, playerEntity: Entity, slot: string) => boolean;
+/** Return false to BLOCK switching to that hotbar slot. */
+export type SlotSwitchGuard = (player: Player, playerEntity: Entity, slotNumber: string) => boolean;
+/** Fires right before the currently equipped item is removed. */
+export type UnequipListener = (player: Player, playerEntity: Entity, wcsCharacter: Character | undefined) => void;
+export interface EquippedContext {
+	player: Player;
+	playerEntity: Entity;
+	itemEntity: Entity;
+	itemName: string;
+	wcsCharacter: Character;
+	charModel: Model;
+}
+/** Fires after a real item (not fists / prop) was equipped and has a WCS character. */
+export type EquippedListener = (ctx: EquippedContext) => void;
+/** Fires when a profile finished loading, or when the character spawned. */
+export type ProfileListener = (player: Player, profile: Profile<ProfileData>) => void;
 
 @Service({})
 export class InventoryService implements OnStart {
-	constructor() {
+	private readonly dropInterceptors: DropInterceptor[] = [];
+	private readonly slotSwitchGuards: SlotSwitchGuard[] = [];
+	private readonly unequipListeners: UnequipListener[] = [];
+	private readonly equippedListeners: EquippedListener[] = [];
+	private readonly profileLoadedListeners: ProfileListener[] = [];
+	private readonly characterReadyListeners: ProfileListener[] = [];
+
+	constructor(private readonly accessoryService: AccessoryService) {
 		ServerContext.InventoryService = this;
+	}
+
+	// --- hook registration (call from other services' constructors/onStart) ---
+	public registerDropInterceptor(fn: DropInterceptor) {
+		this.dropInterceptors.push(fn);
+	}
+	public registerSlotSwitchGuard(fn: SlotSwitchGuard) {
+		this.slotSwitchGuards.push(fn);
+	}
+	public registerUnequipListener(fn: UnequipListener) {
+		this.unequipListeners.push(fn);
+	}
+	public registerEquippedListener(fn: EquippedListener) {
+		this.equippedListeners.push(fn);
+	}
+	public registerProfileLoadedListener(fn: ProfileListener) {
+		this.profileLoadedListeners.push(fn);
+	}
+	public registerCharacterReadyListener(fn: ProfileListener) {
+		this.characterReadyListeners.push(fn);
 	}
 
 	onStart() {
@@ -101,7 +104,8 @@ export class InventoryService implements OnStart {
 				const profile = this.getProfile(player);
 
 				if (!profile) return;
-				// this.equipAccessories(player, profile.Data.equippedDossier.skills);
+				for (const listener of this.characterReadyListeners) listener(player, profile);
+
 				if (player.Parent === Players) {
 					this.createInventoryEntities(player, profile.Data.Items);
 				}
@@ -119,25 +123,20 @@ export class InventoryService implements OnStart {
 			this.moveOrSwapItemInProfile(player, draggedSlot, targetSlot);
 		});
 
-		RemoteEvents.requestEquipLoadout.connect((player: Player, dossierName: string) => {
-			this.equipDossier(player, dossierName);
-		});
-
 		RemoteEvents.requestDropItem.connect((player, slot) => {
 			const playerEntity = ref.find(player);
 			const profile = this.getProfile(player);
 			if (!playerEntity || !profile) return;
 
+			// Let other services (e.g. PropService) handle the drop first
+			for (const interceptor of this.dropInterceptors) {
+				if (interceptor(player, playerEntity, slot)) return;
+			}
+
 			const inventory = world.get(playerEntity, Components.Inventory);
 			const itemEntity = inventory?.find((e) => {
 				return world.get(e, Components.InventoryItem)?.slot === slot;
 			});
-
-			const carriedPropEntity = world.get(playerEntity, Components.CarriedProp);
-			if (carriedPropEntity !== undefined) {
-				this.dropProp(player, playerEntity, carriedPropEntity);
-				return;
-			}
 
 			if (itemEntity !== undefined) {
 				const newInv = inventory!.filter((e) => e !== itemEntity); // Move the entity from the Player's Inventory to the World
@@ -163,7 +162,6 @@ export class InventoryService implements OnStart {
 
 			if (playerEntity === undefined) return;
 			const itemEntity = ref.find(instance); //reference to item entities is set to world items in itemhandling.ts
-			// print("[INVSERVICE: REQUESTPICKUPITEM] entity", e, instance.Name);
 
 			if (instance.Name === "Drone" && instance.Parent === Workspace) {
 				const inventory = world.get(playerEntity, Components.Inventory);
@@ -193,28 +191,11 @@ export class InventoryService implements OnStart {
 				return;
 			}
 
+			// Prop pickups are handled by PropService
 			if (ALL_ITEMS.includes(instance.Name)) {
 				instance.Destroy();
 
 				this.addItemToProfile(player, instance.Name, ITEM_ICON_MAP[instance.Name], itemEntity);
-			} else if (PICKUPABLE_PROPS.includes(instance.Name)) {
-				print("PROP PICKUP");
-				//prop handling
-				if (world.get(playerEntity, Components.CarriedProp) !== undefined) return;
-
-				// 2. Reject if the current hotbar slot is occupied
-				const profile = this.getProfile(player);
-				if (!profile) return;
-				const currentSlotItem = findItemBySlot(profile.Data.Items, "H" + profile.Data.currentSlot);
-
-				if (currentSlotItem && currentSlotItem.name !== EMPTY_ITEM_NAME) {
-					return; // Current hand is not empty!
-				}
-
-				// 3. Pick up and equip the prop
-				const propName = instance.Name;
-				instance.Destroy();
-				this.equipProp(player, playerEntity, propName);
 			}
 		});
 	}
@@ -240,8 +221,6 @@ export class InventoryService implements OnStart {
 			// profile.Data.dossiers = defaultDossierData.map((dossier) => ({ ...dossier }));
 			// profile.Data.equippedDossier = profile.Data.dossiers[0];
 
-			// this.equipAccessories(player, profile.Data.equippedDossier.build.skills);
-
 			if (player.Parent === Players) {
 				Profiles.set(player, profile);
 
@@ -250,7 +229,7 @@ export class InventoryService implements OnStart {
 				this.syncClientInventory(player);
 
 				//TODO: consider which stats are given to player etc.
-				RemoteEvents.dossierSync.fire(player, profile.Data.dossiers);
+				for (const listener of this.profileLoadedListeners) listener(player, profile); // e.g. LoadoutService syncs dossiers
 				RemoteEvents.statisticsSync.fire(player, profile.Data.TotalPlaytime);
 			} else {
 				profile.EndSession();
@@ -267,7 +246,6 @@ export class InventoryService implements OnStart {
 	/** Broadcasts server data for client displaying (changing items, dropping item cleanup, etc) */
 	public syncClientInventory(player: Player) {
 		const profile = this.getProfile(player);
-		// print("syncing");
 		if (!profile) return;
 
 		// Keep profile item stats synced with ECS item entity state
@@ -279,9 +257,8 @@ export class InventoryService implements OnStart {
 		const assetModel = ItemAssets[currentSlotItem.name];
 
 		const currentItemName = currentSlotItem?.name ?? EMPTY_ITEM_NAME;
-		this.syncItemAccessories(player, profile.Data.Items, currentItemName);
+		this.accessoryService.syncItemAccessories(player, profile.Data.Items, currentItemName);
 
-		// print(playerEntity);
 		if (playerEntity === undefined) return;
 		if (world.get(playerEntity, Components.CarriedProp) !== undefined) return; //dont sync inventory if carrying prop
 
@@ -289,19 +266,14 @@ export class InventoryService implements OnStart {
 		const oldItemEntity = world.target(playerEntity, Components.CurrentlyEquipped);
 
 		if (oldItemEntity !== undefined) {
+			for (const listener of this.unequipListeners) listener(player, playerEntity, wcsCharacter); // e.g. remove skills
 			this.clearEquipped(playerEntity);
 			world.set(playerEntity, Components.AnimationQueue, []);
-
-			// SKILL_REGISTRY.forEach((entry) => {
-			// 	wcsCharacter?.GetSkillFromConstructor(entry.skill as never)?.Destroy(); //remove all previous skills
-			// });
-			// wcsCharacter?.GetSkillFromConstructor(Parry)?.Destroy(); //parry class has different animations depending on current item
 		}
 
 		//========== Manage equipping item ====================//
 
 		const inventory = world.get(playerEntity, Components.Inventory);
-		// print(inventory, currentSlotItem.name)
 		if (inventory === undefined) return;
 
 		if (currentSlotItem.name === undefined || currentSlotItem.name === EMPTY_ITEM_NAME) {
@@ -324,7 +296,7 @@ export class InventoryService implements OnStart {
 		if (itemEntity === undefined) return;
 
 		//set new item before registering skill
-		const soundFolder = (AUDIO_PATH.ItemSounds.Melee.Fists) as ItemSounds;
+		const soundFolder = AUDIO_PATH.ItemSounds.Melee.Fists as ItemSounds;
 
 		world.set(itemEntity, Components.ItemModel, {
 			baseModel: assetModel, //the template is passed, not a clone, cloning is handled within observers
@@ -332,9 +304,7 @@ export class InventoryService implements OnStart {
 		});
 		//after it gets auto cloned the componnent correctly has the item
 
-		// print("setting currentlyequipped", world.has(playerEntity, pair(Components.CurrentlyEquipped, Wildcard)));
 		world.set(playerEntity, pair(Components.CurrentlyEquipped, itemEntity) as Id, currentSlotItem.name);
-		// print("done setting currentlyequipped", world.has(playerEntity, pair(Components.CurrentlyEquipped, Wildcard)));
 
 		const item = world.get(itemEntity, Components.ItemModel);
 		const char = world.get(playerEntity, Components.Model);
@@ -348,30 +318,22 @@ export class InventoryService implements OnStart {
 			item!.baseModel.Parent = char;
 		}
 
-		const charAsModel = char as Model;
-		//---- item checks ------------//
 		if (!wcsCharacter) {
 			print("no wcs character");
 			return;
 		}
 
-		//can parry only if holding item
-		// if (!wcsCharacter.GetSkillFromConstructor(Parry)) {
-		// 	new Parry(wcsCharacter!);
-		// }
-
-		// eslint-disable-next-line prettier/prettier
-
-		// animation handling is handled in animation.ts by an observer
-
-		//assign skill depending on item type within skill registry
-
-		// for (const entry of SKILL_REGISTRY) {
-		// 	const shouldHaveSkill = (entry.items as readonly string[]).includes(currentSlotItem.name);
-		// 	wcsCharacter.SkillAdded.Fire(entry.skill as never);
-
-		// 	this.reconcileSkill(wcsCharacter, entry.skill, shouldHaveSkill, charAsModel);
-		// }
+		// Skills etc. are assigned by listeners (LoadoutService)
+		for (const listener of this.equippedListeners) {
+			listener({
+				player,
+				playerEntity,
+				itemEntity,
+				itemName: currentSlotItem.name,
+				wcsCharacter,
+				charModel: char as Model,
+			});
+		}
 	}
 
 	/**this function only sends the inventorySync remote, updates just data, not repacking the whole item entity (for ammo displays)*/
@@ -401,7 +363,6 @@ export class InventoryService implements OnStart {
 		iconId: string,
 		existingEntity: Entity | undefined,
 	): boolean {
-		// print("attempt to add item");
 		const profile = this.getProfile(player);
 		if (!profile) return false;
 
@@ -490,25 +451,13 @@ export class InventoryService implements OnStart {
 	public setCurrentSlotInProfile(player: Player, slotNumber: string): boolean {
 		const profile = this.getProfile(player);
 		const playerEntity = ref.find(player);
-		// print(profile, playerEntity)
 		if (!profile) return false;
 		if (playerEntity === undefined) return false;
 
-		//insert conditions where you cant switch items here
-		const char = player.Character;
-		const wcsChar = Character.GetCharacterFromInstance(char!);
-		// const molotovSkill = wcsChar?.GetSkillFromConstructor(Molotov);
-		// // print(char, wcsChar)
-		// if (molotovSkill?.molotovIsLit) {
-		// 	print("molotov is lit cant switch slots");
-		// 	return false;
-		// }
-
-		// const droneSkill = wcsChar?.GetSkillFromConstructor(Drone);
-		// if (droneSkill?.isViewingFeed) {
-		// 	print("drone is viewing feed cant switch slots");
-		// 	return false;
-		// }
+		// Other services (e.g. LoadoutService skills) can block slot switching
+		for (const guard of this.slotSwitchGuards) {
+			if (!guard(player, playerEntity, slotNumber)) return false;
+		}
 
 		if (!VALID_HOTBAR_SLOTS.includes(slotNumber)) {
 			warn(`[SetCurrentSlot] Player ${player.Name} attempted to set invalid slot: ${slotNumber}`);
@@ -527,7 +476,6 @@ export class InventoryService implements OnStart {
 		profile.Data.currentSlot = slotNumber;
 
 		this.syncClientInventory(player);
-		// print(`[SetCurrentSlot] Player ${player.Name} selected slot ${slotNumber}`);
 		return true;
 	}
 
@@ -536,7 +484,6 @@ export class InventoryService implements OnStart {
 		const playerEntity = ref.find(player);
 		if (!profile || !playerEntity) return false;
 
-		const currentActiveSlotId = "H" + profile.Data.currentSlot;
 		const inventoryComponent = world.get(playerEntity, Components.Inventory);
 
 		//Update ECS InventoryItem Component
@@ -634,151 +581,17 @@ export class InventoryService implements OnStart {
 		return true;
 	}
 
-	// --- Main function for swapping loadouts
-	public equipDossier(player: Player, dossierName: string) {
+	public refreshCurrentSlot(player: Player) {
 		const profile = this.getProfile(player);
 		if (!profile) return;
 
-		// Find the selected dossier in the profile data
-		const newDossier = profile.Data.dossiers.find((d) => d.build.buildName === dossierName);
-		print("newDossier: ", newDossier, dossierName, profile.Data.dossiers);
-		if (!newDossier) return;
-
-		profile.Data.equippedDossier = newDossier;
-
-		this.clearPlayerInventory(profile); // Clear current inventory and game-specific accessories
-		// this.clearGameAccessories(player);
-		RemoteEvents.deleteAccessoriesFromPlayerViewmodel(player);
-
-		// const itemsToEquip = [newDossier.item1, newDossier.item2, newDossier.item3, newDossier.item4]; //Grant new loadout items
-
-		// this.equipItem(player, itemsToEquip[0]);
-		// this.equipItem(player, itemsToEquip[1]);
-		// this.equipItem(player, itemsToEquip[2]);
-		// this.equipItem(player, itemsToEquip[3]);
-
-		// this.equipAccessories(player, newDossier.build.skills); // Equip new accessories based on the new skills
-
-		this.syncClientInventory(player); // Push updates to the client
-		print(`Successfully equipped loadout [${dossierName}] for ${player.Name}`);
+		// Get current slot from profile (e.g. "1") and re-run set logic
+		const currentSlot = profile.Data.currentSlot ?? "1";
+		this.setCurrentSlotInProfile(player, currentSlot); // force re-equip even if slot number didn't change
 	}
 
-	private equipItem(player: Player, item: string | { item: string; amount?: number } | undefined) {
-		if (item === undefined) return;
-
-		let itemName = "";
-		let amount = 1;
-
-		if (typeOf(item) === "string") {
-			itemName = item as string;
-		} else {
-			const itemObj = item as { item: string; amount?: number };
-			itemName = itemObj.item;
-			amount = itemObj.amount ?? 1;
-		}
-
-		if (itemName === "TBA" || itemName === "None") return;
-
-		const internalName = ItemAliases[itemName] ?? itemName; // Convert external dossier name to internal asset name ---
-
-		if (ALL_ITEMS.includes(internalName)) {
-			// Use internalName for all subsequent checks
-			if (!ALL_FIREARMS.includes(internalName)) {
-				for (let i = 0; i < amount; i++) {
-					this.addItemToProfile(player, internalName, ITEM_ICON_MAP[internalName] || "", undefined);
-				}
-			} else {
-				//firearm amount coresponds to bullet. you do not have 15 R50 guns
-				this.addItemToProfile(player, internalName, ITEM_ICON_MAP[internalName] || "", undefined);
-			}
-		} else {
-			print(
-				`[${itemName}] (Internal: ${internalName}) doesn't exist yet! Attempted to give loadout to ${player.Name}`,
-			);
-		}
-	}
-
-	// Helper: Wipes the hotbar and backpack
-	private clearPlayerInventory(profile: Profile<ProfileData>) {
-		profile.Data.Items.forEach((item) => {
-			item.name = EMPTY_ITEM_NAME;
-			item.icon = "";
-			item.amount = 0;
-		});
-		profile.Data.currentSlot = "1";
-	}
-
-	// Destroys game-assigned accessories without touching base Roblox avatar accessories
-	// private clearGameAccessories(player: Player) {
-	// 	const character = player.Character;
-	// 	if (!character) return;
-
-	// 	const gameAccessoryNames = new Set<string>(); // Collect the exact names of all custom assets
-	// 	// eslint-disable-next-line roblox-ts/no-array-pairs
-	// 	for (const [_, asset] of pairs(AccessoryAssets)) {
-	// 		if (asset) gameAccessoryNames.add((asset as { Name: string }).Name);
-	// 	}
-
-	// 	character.GetChildren().forEach((child) => {
-	// 		// Iterate through the character and destroy matching accessories
-	// 		if (child.IsA("Accessory") && gameAccessoryNames.has(child.Name)) {
-	// 			child.Destroy();
-	// 		}
-	// 	});
-	// }
-
-	// Takes skill array and calls skill equipping callbacks
-	// public equipAccessories(player: Player, SkillList: string[]) {
-	// 	const character = player.Character;
-	// 	if (!character) return;
-
-	// 	SkillList.forEach((skillName) => {
-	// 		const internalName = AccessoryNames[skillName];
-	// 		// print(skillName, internalName);
-	// 		if (!internalName) return; // If the skill isn't mapped to an accessory, safely skip it.
-
-	// 		// Resolve the exact key using the internal name mapped above
-	// 		const callback = AccessoryAddingCallBack[internalName];
-
-	// 		if (callback) {
-	// 			task.spawn(() => callback(player)); // Run in separate thread
-	// 		}
-	// 	});
-	// }
-
-	private reconcileSkill(
-		wcsCharacter: Character,
-		SkillConstructor: new (character: Character) => Skill,
-		shouldHave: boolean,
-		charModel: Model,
-	) {
-		const existingSkill = wcsCharacter.GetSkillFromConstructor(SkillConstructor as never);
-
-		if (shouldHave) {
-			// print("should have", SkillConstructor);
-			if (!existingSkill) {
-				const newSkill = new SkillConstructor(wcsCharacter);
-				// print("skill equipped" , newSkill.GetName(), shouldHave);
-				newSkill.Destroyed.Connect(() => {
-					AnimationUtils.clearAllAnimations(charModel, 0.2, ["carrying", "dragging1", "dragging2"]);
-				});
-			}
-		} else {
-			if (existingSkill) {
-				// Hook up cleanup logic before destroying
-				existingSkill.Destroyed.Connect(() => {
-					print("does this even run bro");
-					AnimationUtils.clearAllAnimations(charModel, 0.2, ["carrying", "dragging1", "dragging2"]);
-				});
-				existingSkill.Destroy();
-			}
-		}
-	}
-
-	//
 	//
 	//   ==========================   ECS UTILS    ========================= //
-	//
 	//
 
 	createInventoryEntities(player: Player, items: ItemData[]) {
@@ -891,49 +704,9 @@ export class InventoryService implements OnStart {
 		}
 	}
 
-	private syncItemAccessories(player: Player, inventory: ItemData[], equippedItemName: string) {
-		const character = player.Character;
-		if (!character) return;
-
-		// 1. Calculate the total count of each item in the player's inventory
-		const itemCounts = new Map<string, number>();
-		for (const item of inventory) {
-			if (item.name && item.name !== EMPTY_ITEM_NAME) {
-				itemCounts.set(item.name, (itemCounts.get(item.name) ?? 0) + 1);
-			}
-		}
-
-		// 2. Subtract the currently equipped item
-		if (equippedItemName && equippedItemName !== EMPTY_ITEM_NAME) {
-			const currentCount = itemCounts.get(equippedItemName) ?? 0;
-			if (currentCount > 0) {
-				itemCounts.set(equippedItemName, currentCount - 1);
-			}
-		}
-
-		// 3. Evaluate and apply/remove accessories dynamically
-		// for (const acc of ItemAccessoryContainer.GetChildren()) {
-		// 	if (!acc.IsA("Accessory")) continue;
-
-		// 	const itemName = acc.Name;
-		// 	const shouldHaveAccessory = (itemCounts.get(itemName) ?? 0) > 0;
-
-		// 	// Strictly search for an Accessory to ignore lingering weapon models
-		// 	const existingAccessory = character
-		// 		.GetChildren()
-		// 		.find((child) => child.Name === itemName && child.IsA("Accessory")) as Accessory | undefined;
-
-		// 	if (shouldHaveAccessory && !existingAccessory) {
-		// 		// Always clone the accessory so the original stays in ReplicatedStorage
-		// 		giveCharacterAccessory(character, acc.Clone() as Accessory);
-		// 	} else if (!shouldHaveAccessory && existingAccessory) {
-		// 		existingAccessory.Destroy();
-		// 	}
-		// }
-	}
-
-	/** Removes whatever is in CurrentlyEquipped. Placeholder fists entities are deleted, real item entities persist. */
-	private clearEquipped(playerEntity: Entity) {
+	/** Removes whatever is in CurrentlyEquipped. Placeholder fists entities are deleted, real item entities persist.
+	 *  Public so PropService can use it. */
+	public clearEquipped(playerEntity: Entity) {
 		const oldItemEntity = world.target(playerEntity, Components.CurrentlyEquipped);
 		if (oldItemEntity === undefined) return;
 
@@ -953,83 +726,5 @@ export class InventoryService implements OnStart {
 		world.set(fistsEntity, Name, FISTS_ID);
 		fistsEntities.add(fistsEntity);
 		world.set(playerEntity, pair(Components.CurrentlyEquipped, fistsEntity) as unknown as Entity<string>, FISTS_ID);
-	}
-
-	private equipProp(player: Player, playerEntity: Entity, propName: string) {
-		const propEntity = world.entity(); // Create ECS Entity for the Prop
-		world.set(propEntity, Name, propName); //Props are items not stored in the inventory
-		world.add(propEntity, Components.Prop);
-
-		// Mark the player as carrying this specific prop
-		world.set(playerEntity, Components.CarriedProp, propEntity);
-
-		// Clear existing currently equipped item (safeguard)
-		this.clearEquipped(playerEntity);
-
-		// 4. Assign model and equip (similar to regular items)
-		const assetModel = ItemAssets[propName];
-		if (assetModel) {
-			const soundFolder = (AUDIO_PATH.ItemSounds.Melee.Fists) as ItemSounds;
-
-			world.set(propEntity, Components.ItemModel, {
-				baseModel: assetModel,
-				soundFolder: soundFolder,
-			});
-
-			// Setting this pair automatically triggers the ViewmodelController on the client
-			world.set(playerEntity, pair(Components.CurrentlyEquipped, propEntity) as Id, propName);
-
-			// const char = world.get(playerEntity, Components.Model);
-			// if (char && assetModel) {
-			// 	assetModel.Parent = char as Model;
-			// }
-
-			// Apply Prop Animations
-			const itemAnims = ANIMATION_IDS.item[propName as keyof typeof ANIMATION_IDS.item];
-			if (itemAnims) {
-				const fullSequence: string[] = [];
-				if (itemAnims.equipping) fullSequence.push(itemAnims.equipping);
-				if (itemAnims.idling) fullSequence.push(itemAnims.idling);
-				world.set(playerEntity, Components.AnimationQueue, fullSequence);
-			} else {
-				world.set(playerEntity, Components.AnimationQueue, []);
-			}
-		}
-	}
-
-	private dropProp(player: Player, playerEntity: Entity, propEntity: Entity) {
-		const propName = world.get(propEntity, Name) as string;
-
-		world.remove(playerEntity, Components.CarriedProp); // Remove Carried States
-		world.remove(playerEntity, pair(Components.CurrentlyEquipped, propEntity));
-		world.set(playerEntity, Components.AnimationQueue, []);
-
-		// 2. Spawn physical prop back into the Workspace
-		// Note: Later, you can assign your CollectionService tags to this clone
-		const assetModel = ItemAssets[propName];
-		if (assetModel) {
-			const clone = assetModel.Clone();
-			clone.Parent = Workspace;
-			const dropCFrame = player.Character?.PrimaryPart?.CFrame.mul(new CFrame(0, 0, -5)) ?? new CFrame();
-			print(dropCFrame, clone, clone.Parent);
-			setDescendantCollisionGroup(clone, "Default");
-			clone.PivotTo(dropCFrame);
-			clone.Parent = Workspace; // Or your specific PropsContainer
-		}
-
-		// 3. Destroy the ECS Prop Entity
-		world.delete(propEntity);
-
-		// 4. Resync normal inventory to pull out whatever is currently selected in the hotbar
-		this.syncClientInventory(player);
-	}
-
-	public refreshCurrentSlot(player: Player) {
-		const profile = this.getProfile(player);
-		if (!profile) return;
-
-		// Get current slot from profile (e.g. "1") and re-run set logic
-		const currentSlot = profile.Data.currentSlot ?? "1";
-		this.setCurrentSlotInProfile(player, currentSlot); // force re-equip even if slot number didn't change
 	}
 }

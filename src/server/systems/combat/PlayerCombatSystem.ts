@@ -18,7 +18,7 @@ export const PlayerCombatSystem = {
 			if (now >= readyAt) world.remove(e, Components.ParryDisabledUntil);
 		}
 
-		for (const [e, player] of world.query(Components.Player).with(pair(Components.CurrentlyEquipped, Wildcard))) {
+		for (const [e, player] of world.query(Components.Player)) {
 			const character = player.Character;
 			if (character === undefined) continue;
 
@@ -27,11 +27,12 @@ export const PlayerCombatSystem = {
 				forceEndBlock(e);
 			}
 
-			const id = getEquippedId(e);
+			const id = getEquippedId(e); // string | undefined
 			if (character.GetAttribute(PLAYER_WEAPON_ATTRIBUTE) !== id) {
-				forceEndBlock(e); // weapon changed mid-block
+				forceEndBlock(e);
 				character.SetAttribute(PLAYER_WEAPON_ATTRIBUTE, id);
 			}
+
 			const disabled = world.has(e, Components.ParryDisabledUntil);
 			if (character.GetAttribute(PARRY_DISABLED_ATTRIBUTE) !== disabled) {
 				character.SetAttribute(PARRY_DISABLED_ATTRIBUTE, disabled);
