@@ -11,13 +11,13 @@ import { Entity, Id, Name, pair } from "@rbxts/jecs";
 import { Character } from "@rbxts/wcs";
 import { ServerContext } from "shared/ServerContext";
 import {
-	CHAINSAW,
-	DRONE,
-	ALL_ITEMS,
-	ALL_STACKABLE_ITEMS,
-	ALL_FIREARMS,
-	EMPTY_ITEM_NAME,
-	VALID_HOTBAR_SLOTS,
+CHAINSAW,
+DRONE,
+ALL_ITEMS,
+ALL_STACKABLE_ITEMS,
+ALL_FIREARMS,
+EMPTY_ITEM_NAME,
+VALID_HOTBAR_SLOTS,
 } from "shared/data/items/all";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { ItemAssets } from "shared/data/items/modelassets";
@@ -49,12 +49,12 @@ export type SlotSwitchGuard = (player: Player, playerEntity: Entity, slotNumber:
 /** Fires right before the currently equipped item is removed. */
 export type UnequipListener = (player: Player, playerEntity: Entity, wcsCharacter: Character | undefined) => void;
 export interface EquippedContext {
-	player: Player;
-	playerEntity: Entity;
-	itemEntity: Entity;
-	itemName: string;
-	wcsCharacter: Character;
-	charModel: Model;
+player: Player;
+playerEntity: Entity;
+itemEntity: Entity;
+itemName: string;
+wcsCharacter: Character;
+charModel: Model;
 }
 /** Fires after a real item (not fists / prop) was equipped and has a WCS character. */
 export type EquippedListener = (ctx: EquippedContext) => void;
@@ -69,6 +69,7 @@ export class InventoryService implements OnStart {
 	private readonly equippedListeners: EquippedListener[] = [];
 	private readonly profileLoadedListeners: ProfileListener[] = [];
 	private readonly characterReadyListeners: ProfileListener[] = [];
+	private readonly readyCharacters = new Set<Player>();
 
 	constructor(private readonly accessoryService: AccessoryService) {
 		ServerContext.InventoryService = this;
@@ -99,23 +100,7 @@ export class InventoryService implements OnStart {
 			this.playerAdded(player);
 		});
 
-		Players.PlayerAdded.Connect((player) => {
-			player.CharacterAdded.Connect((character) => {
-				const profile = this.getProfile(player);
-
-				if (!profile) return;
-				for (const listener of this.characterReadyListeners) listener(player, profile);
-
-				if (player.Parent === Players) {
-					this.createInventoryEntities(player, profile.Data.Items);
-				}
-				print("Profile loaded for player ", player.Name);
-				this.syncClientInventory(player);
-
-				//TODO: consider which stats are given to player etc.
-				RemoteEvents.statisticsSync.fire(player, profile.Data.TotalPlaytime);
-			});
-		});
+		Players.PlayerRemoving.Connect((p) => this.readyCharacters.delete(p));
 
 		Players.GetPlayers().forEach((player) => this.playerAdded(player));
 
@@ -214,7 +199,7 @@ export class InventoryService implements OnStart {
 
 			//these lines reset your items
 			// profile.Data.Items = defaultProfileData.Items.map((item) => ({ ...item }));
-			print(profile.Data);
+			// print(profile.Data);
 
 			// print("CLEAR!")
 			// profile.Data.dossiers.clear();
@@ -223,14 +208,8 @@ export class InventoryService implements OnStart {
 
 			if (player.Parent === Players) {
 				Profiles.set(player, profile);
-
-				this.createInventoryEntities(player, profile.Data.Items);
-				print("Profile loaded for player ", player.Name);
-				this.syncClientInventory(player);
-
-				//TODO: consider which stats are given to player etc.
-				for (const listener of this.profileLoadedListeners) listener(player, profile); // e.g. LoadoutService syncs dossiers
-				RemoteEvents.statisticsSync.fire(player, profile.Data.TotalPlaytime);
+				// character may already be ready (profile loaded after spawn)
+				if (this.readyCharacters.has(player)) this.onCharacterReady(player);
 			} else {
 				profile.EndSession();
 			}
@@ -448,11 +427,12 @@ export class InventoryService implements OnStart {
 		return false;
 	}
 
-	public setCurrentSlotInProfile(player: Player, slotNumber: string): boolean {
+	public setCurrentSlotInProfile(player: Player, slotNumber: string, force=false): boolean {
 		const profile = this.getProfile(player);
 		const playerEntity = ref.find(player);
 		if (!profile) return false;
 		if (playerEntity === undefined) return false;
+		if (!force && profile.Data.currentSlot === slotNumber) return true;
 
 		// Other services (e.g. LoadoutService skills) can block slot switching
 		for (const guard of this.slotSwitchGuards) {
@@ -587,7 +567,7 @@ export class InventoryService implements OnStart {
 
 		// Get current slot from profile (e.g. "1") and re-run set logic
 		const currentSlot = profile.Data.currentSlot ?? "1";
-		this.setCurrentSlotInProfile(player, currentSlot); // force re-equip even if slot number didn't change
+		this.setCurrentSlotInProfile(player, currentSlot, true); // force re-equip even if slot number didn't change
 	}
 
 	//
@@ -726,5 +706,27 @@ export class InventoryService implements OnStart {
 		world.set(fistsEntity, Name, FISTS_ID);
 		fistsEntities.add(fistsEntity);
 		world.set(playerEntity, pair(Components.CurrentlyEquipped, fistsEntity) as unknown as Entity<string>, FISTS_ID);
+	}
+
+	/** Called by StartupService once the player entity has Inventory, WCSCharacter, Model etc. */
+	public onCharacterReady(player: Player) {
+		this.readyCharacters.add(player);
+		const profile = this.getProfile(player);
+		if (!profile) return; // playerAdded will call back when the profile finishes loading
+
+		const playerEntity = ref.find(player);
+		if (playerEntity === undefined) return;
+
+		for (const listener of this.characterReadyListeners) listener(player, profile);
+		for (const listener of this.profileLoadedListeners) listener(player, profile);
+
+		// rebuild from scratch so respawns don't duplicate item entities
+		this.clearEquipped(playerEntity);
+		for (const e of world.get(playerEntity, Components.Inventory) ?? []) world.delete(e);
+		world.set(playerEntity, Components.Inventory, []);
+		this.createInventoryEntities(player, profile.Data.Items);
+
+		this.syncClientInventory(player);
+		RemoteEvents.statisticsSync.fire(player, profile.Data.TotalPlaytime);
 	}
 }

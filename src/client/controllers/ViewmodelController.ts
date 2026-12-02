@@ -1,90 +1,121 @@
 import { Controller, OnRender, OnStart } from "@flamework/core";
-import { Entity, pair, Wildcard } from "@rbxts/jecs";
+import { Entity } from "@rbxts/jecs";
+import { promiseR6 } from "@rbxts/promise-character";
 import { Players, UserInputService, Workspace } from "@rbxts/services";
 import { isThirdPerson } from "client/clientAtoms";
-import { setDescendantLocalTransparency } from "shared/utils/world/setDescendant";
 import { hideUnhideAccessories, registerAccessory } from "client/clientutils/hideUnhideAccessories";
 
 export let localPlayerEntity: Entity | undefined;
-const INVISIBLE_PARTS = new Set(["Head", "Left Arm", "Right Arm", "Torso"]);
 
 @Controller({})
 export class ViewmodelController implements OnStart, OnRender {
-	private cam: Camera;
-	private head: Part;
-    private torso: BasePart;
-	private character: Model;
-    private yaw = 0;
-    private pitch = 0;
-    private fov = 90;
-
-	constructor() {
-		this.cam = Workspace.CurrentCamera!;
-        this.character = Players.LocalPlayer.Character || (Players.LocalPlayer.CharacterAdded.Wait()[0] as Model);
-		this.head = this.character.FindFirstChild("Head") as Part;
-        this.torso =  this.character.FindFirstChild("Torso") as BasePart;
-        this.cam.FieldOfView = this.fov
-	}
+	private cam: Camera = Workspace.CurrentCamera!;
+	private character?: Model;
+	private head?: BasePart;
+	private torso?: BasePart;
+	private connections: RBXScriptConnection[] = [];
+	private bindToken = 0; // invalidates in-flight binds when a newer character spawns
+	private yaw = 0;
+	private pitch = 0;
+	private readonly fov = 90;
 
 	onStart(): void {
-		// this.cam.CameraType = Enum.CameraType.Custom;
-       
-        this.character.ChildAdded.Connect((child) => {
-        this.checkChild(child);
-        });
-
-        for (const child of this.character.GetChildren()) this.checkChild(child);
-
-
-        this.applyArmOffset(this.torso);
+		const player = Players.LocalPlayer;
+		player.CharacterAdded.Connect((character) => this.bindCharacter(character));
+		if (player.Character) this.bindCharacter(player.Character);
 
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter;
-        task.delay(2,()=>{hideUnhideAccessories(true);print("A")});
 	}
 
-	onRender(dt: number): void {
-        if (isThirdPerson()) {
-            this.head.LocalTransparencyModifier = 0;
-            this.torso.LocalTransparencyModifier = 0;
-            return
-        };
-        this.head.LocalTransparencyModifier = 1
-        this.torso.LocalTransparencyModifier = 1
+	private unbind() {
+		for (const c of this.connections) c.Disconnect();
+		this.connections.clear();
+		this.character = undefined;
+		this.head = undefined;
+		this.torso = undefined;
+	}
+
+	private async bindCharacter(character: Model) {
+		this.unbind(); // stop onRender from touching the dead character
+		const token = ++this.bindToken;
+		const player = Players.LocalPlayer;
+
+		// 1. wait for every R6 part, then for accessories/appearance to finish loading
+		const r6 = await promiseR6(character);
+		if (token !== this.bindToken) return;
+
+		if (!player.HasAppearanceLoaded()) player.CharacterAppearanceLoaded.Wait();
+		if (token !== this.bindToken || !character.IsDescendantOf(Workspace)) return;
+
+		// 2. attach to the NEW character
+		this.cam = Workspace.CurrentCamera!;
+		this.cam.FieldOfView = this.fov;
+		this.cam.CameraSubject = r6.Humanoid;
+
+		this.character = character;
+		this.head = r6.Head;
+		this.torso = r6.Torso;
+
+		const [, startYaw] = r6.HumanoidRootPart.CFrame.ToOrientation();
+		this.yaw = startYaw;
+		this.pitch = 0;
+
+		this.connections.push(character.ChildAdded.Connect((child) => this.checkChild(child)));
+		for (const child of character.GetChildren()) this.checkChild(child);
+
+		this.applyArmOffset(r6.Torso); // shoulder joints are recreated on every respawn
+		hideUnhideAccessories(!isThirdPerson());
+	}
+
+	onRender(): void {
+		const head = this.head;
+		const torso = this.torso;
+		if (head === undefined || torso === undefined || head.Parent === undefined) return;
+
+		// re-apply every frame: the default camera / wall proximity resets LocalTransparencyModifier
+		hideUnhideAccessories(!isThirdPerson());
+
+		if (isThirdPerson()) {
+			if (this.cam.CameraType !== Enum.CameraType.Custom) this.cam.CameraType = Enum.CameraType.Custom;
+			head.LocalTransparencyModifier = 0;
+			torso.LocalTransparencyModifier = 0;
+			return;
+		}
+
+		if (this.cam.CameraType !== Enum.CameraType.Scriptable) this.cam.CameraType = Enum.CameraType.Scriptable;
+		head.LocalTransparencyModifier = 1;
+		torso.LocalTransparencyModifier = 1;
+
 		const mouseDelta = UserInputService.GetMouseDelta();
-        this.yaw -= mouseDelta.X * 0.003; // Adjust sensitivity here
-        this.pitch = math.clamp(this.pitch - mouseDelta.Y * 0.003, math.rad(-85), math.rad(85));
+		this.yaw -= mouseDelta.X * 0.003;
+		this.pitch = math.clamp(this.pitch - mouseDelta.Y * 0.003, math.rad(-85), math.rad(85));
 
-        const cameraRotation = CFrame.Angles(0, this.yaw, 0).mul(CFrame.Angles(this.pitch, 0, 0));
-        this.cam.CFrame = new CFrame(this.head.Position).mul(cameraRotation).mul(new CFrame(0,0.1,0));
+		const rotation = CFrame.Angles(0, this.yaw, 0).mul(CFrame.Angles(this.pitch, 0, 0));
+		this.cam.CFrame = new CFrame(head.Position).mul(rotation).mul(new CFrame(0, 0.1, 0));
 	}
-    
-    checkChild(child: Instance) {
-    if (!child.IsA("Accessory")) return;
-    const handle = child.FindFirstChild("Handle");
-    if (
-        handle &&
-        (handle.FindFirstChild("HatAttachment") ||
-            handle.FindFirstChild("FaceFrontAttachment") ||
-            handle.FindFirstChild("HairAttachment") ||
-            handle.FindFirstChild("BodyFrontAttachment") ||
-            handle.FindFirstChild("FaceCenterAttachment"))
-    ) {
-        print("Found accessory:", child.Name);
-        registerAccessory(child); //no Destroy, so it can come back in third person
-    }
-    }
 
-    applyArmOffset(torso: BasePart) {
-        // R6 joint names vs R15 joint names
-        const shoulderNames = ["Right Shoulder", "Left Shoulder", "RightShoulder", "LeftShoulder"];
+	checkChild(child: Instance) {
+		if (!child.IsA("Accessory")) return;
+		const handle = child.FindFirstChild("Handle");
+		if (
+			handle &&
+			(handle.FindFirstChild("HatAttachment") ||
+				handle.FindFirstChild("FaceFrontAttachment") ||
+				handle.FindFirstChild("HairAttachment") ||
+				handle.FindFirstChild("BodyFrontAttachment") ||
+				handle.FindFirstChild("FaceCenterAttachment"))
+		) {
+			registerAccessory(child);
+		}
+	}
 
-        shoulderNames.forEach((name) => {
-            const joint = torso.FindFirstChild(name) as Motor6D;
-            if (joint) {
-                // Shift the C0 coordinate space downward by 0.5 studs locally
-                const currentC0 = joint.C0;
-                joint.C0 = new CFrame(currentC0.X, currentC0.Y - 0.5, currentC0.Z).mul(currentC0.Rotation);
-            }
-        });
-    }
+	applyArmOffset(torso: BasePart) {
+		for (const name of ["Right Shoulder", "Left Shoulder", "RightShoulder", "LeftShoulder"]) {
+			const joint = torso.FindFirstChild(name) as Motor6D | undefined;
+			if (joint) {
+				const c0 = joint.C0;
+				joint.C0 = new CFrame(c0.X, c0.Y - 0.5, c0.Z).mul(c0.Rotation);
+			}
+		}
+	}
 }

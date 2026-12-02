@@ -75,6 +75,8 @@ export enum Action {
 	LoadoutSelector = "LoadoutSelector", //L
 	HideViewmodel = "HideViewmodel", //H
 	SeeEnemyHidingSpots = "SeeEnemyHidingSpots", //N
+
+	KillBind = "KillBind", //0
 }
 
 export function inputIsKey(inp: InputObject, keycode: Enum.KeyCode | Enum.UserInputType) {
@@ -156,6 +158,8 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.LoadoutSelector]: [Enum.KeyCode.L],
 	[Action.HideViewmodel]: [Enum.KeyCode.H],
 	[Action.SeeEnemyHidingSpots]: [Enum.KeyCode.N],
+
+	[Action.KillBind]: [Enum.KeyCode.Zero],
 };
 
 // export enum ActionCategory {

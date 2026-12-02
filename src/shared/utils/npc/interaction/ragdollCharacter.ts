@@ -4,8 +4,16 @@ import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";
 import { INTERACTABLE_CHARACTERS } from "shared/data/world/npcs";
 import { AnimationUtils } from "../../visual/animationUtil";
 
+const noCollide = (a: BasePart, b: BasePart) => Make("NoCollisionConstraint", { Part0: a, Part1: b, Parent: a });
+
 export async function ragdollCharacter(model: Model) {
+	const accessoryParts: BasePart[] = [];
+
 	const rigR6 = await promiseR6(model);
+
+	const upperBodyParts: BasePart[] = [rigR6.Torso, rigR6.Head, rigR6["Right Arm"], rigR6["Left Arm"]];
+	// rigR6.FindFirstChild("Right Arm Collide Part")?.Destroy();
+	// rigR6.FindFirstChild("Left Arm Collide Part")?.Destroy();
 
 	const waistCenterAttachment = rigR6.Torso.WaistCenterAttachment;
 	rigR6.Humanoid.PlatformStand = true;
@@ -52,7 +60,7 @@ export async function ragdollCharacter(model: Model) {
 		Parent: rigR6.Torso,
 
 		LimitsEnabled: true,
-		UpperAngle: 75,
+		UpperAngle: 45,
 
 		TwistLimitsEnabled: true,
 		TwistLowerAngle: -30,
@@ -65,7 +73,7 @@ export async function ragdollCharacter(model: Model) {
 		Parent: rigR6.Torso,
 
 		LimitsEnabled: true,
-		UpperAngle: 75,
+		UpperAngle: 45,
 
 		TwistLimitsEnabled: true,
 		TwistLowerAngle: -30,
@@ -79,11 +87,12 @@ export async function ragdollCharacter(model: Model) {
 		Parent: rigR6.Torso,
 
 		LimitsEnabled: true,
-		UpperAngle: 100,
+		UpperAngle: 80, // was 100
+		Restitution: 0, // no bounce
 
 		TwistLimitsEnabled: true,
-		TwistLowerAngle: -60,
-		TwistUpperAngle: 60,
+		TwistLowerAngle: -45,
+		TwistUpperAngle: 45,
 	});
 	const torso2larm = Make("BallSocketConstraint", {
 		Enabled: true,
@@ -92,11 +101,12 @@ export async function ragdollCharacter(model: Model) {
 		Parent: rigR6.Torso,
 
 		LimitsEnabled: true,
-		UpperAngle: 100,
+		UpperAngle: 80, // was 100
+		Restitution: 0, // no bounce
 
 		TwistLimitsEnabled: true,
-		TwistLowerAngle: -60,
-		TwistUpperAngle: 60,
+		TwistLowerAngle: -45,
+		TwistUpperAngle: 45,
 	});
 	const torso2head = Make("BallSocketConstraint", {
 		Enabled: true,
@@ -112,14 +122,47 @@ export async function ragdollCharacter(model: Model) {
 		TwistUpperAngle: 30,
 	});
 
+	noCollide(rigR6["Right Arm"], rigR6.Torso);
+	noCollide(rigR6["Left Arm"], rigR6.Torso);
+	noCollide(rigR6["Right Leg"], rigR6.Torso);
+	noCollide(rigR6["Left Leg"], rigR6.Torso);
+	noCollide(rigR6.Head, rigR6.Torso);
+	noCollide(rigR6["Right Leg"], rigR6["Left Leg"]);
+	noCollide(rigR6["Right Arm"], rigR6["Left Arm"]);
+
 	model.GetDescendants().forEach((descendant) => {
 		if (descendant.IsA("Motor6D")) {
 			descendant.Enabled = false;
+			return;
 		}
 		if (descendant.Name === "HumanoidRootPart" && descendant.IsA("BasePart")) {
 			descendant.CanCollide = false;
+			return;
+		}
+		if (descendant.IsA("BasePart") && descendant.FindFirstAncestorOfClass("Accessory")) {
+			descendant.CanCollide = true;
+			accessoryParts.push(descendant);
+			return;
 		}
 	});
+
+	//accessory doesnt collide with self
+	for (const part of accessoryParts) {
+		for (const upperPart of upperBodyParts) {
+			noCollide(part, upperPart);
+		}
+	}
+
+	//accessory doesnt collide with each other
+	for (let i = 0; i < accessoryParts.size(); i++) {
+		const partA = accessoryParts[i];
+		for (const upperPart of upperBodyParts) {
+			noCollide(partA, upperPart);
+		}
+		for (let j = i + 1; j < accessoryParts.size(); j++) {
+			noCollide(partA, accessoryParts[j]);
+		}
+	}
 
 	//disable interaction cause they are DEAD
 	if (model.GetAttribute("dialogue") !== undefined) {
@@ -129,7 +172,7 @@ export async function ragdollCharacter(model: Model) {
 		model.Name = model.Name + "dead";
 	}
 
-	print("ragdoll done");
+	// print("ragdoll done");
 	AnimationUtils.preloadAnimations(model, [ANIMATION_IDS.noitem.carried]);
 	model.SetAttribute("ragdolled", true);
 }

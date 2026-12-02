@@ -1,3 +1,4 @@
+//src/client/clientUtils/hideUnhideAccessories.ts
 import { isThirdPerson } from "client/clientAtoms";
 
 //accessories that checkChild flagged as head/face/hair gear

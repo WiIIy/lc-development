@@ -75,26 +75,26 @@ class StartUpService implements OnStart {
 				world.set(playerEntity, Components.Player, plr); //doesnt need serdes. i dont think
 				charR6.PrimaryPart = charR6.HumanoidRootPart;
 
-				const rArmCollidePart = charR6["Right Arm"].Clone();
-				rArmCollidePart.Name = "Right Arm Collide Part";
-				rArmCollidePart.CanCollide = true;
-				rArmCollidePart.Transparency = 1;
-				rArmCollidePart.Parent = charR6;
-				const weld = Make("WeldConstraint", {
-					Parent: rArmCollidePart,
-					Part0: charR6["Right Arm"],
-					Part1: rArmCollidePart,
-				});
-				const lArmCollidePart = charR6["Left Arm"].Clone();
-				lArmCollidePart.Name = "Left Arm Collide Part";
-				lArmCollidePart.Parent = charR6;
-				lArmCollidePart.Transparency = 1;
-				lArmCollidePart.CanCollide = true;
-				const weld2 = Make("WeldConstraint", {
-					Parent: lArmCollidePart,
-					Part0: charR6["Left Arm"],
-					Part1: lArmCollidePart,
-				});
+				// const rArmCollidePart = charR6["Right Arm"].Clone();
+				// rArmCollidePart.Name = "Right Arm Collide Part";
+				// rArmCollidePart.CanCollide = true;
+				// rArmCollidePart.Transparency = 1;
+				// rArmCollidePart.Parent = charR6;
+				// const weld = Make("WeldConstraint", {
+				// 	Parent: rArmCollidePart,
+				// 	Part0: charR6["Right Arm"],
+				// 	Part1: rArmCollidePart,
+				// });
+				// const lArmCollidePart = charR6["Left Arm"].Clone();
+				// lArmCollidePart.Name = "Left Arm Collide Part";
+				// lArmCollidePart.Parent = charR6;
+				// lArmCollidePart.Transparency = 1;
+				// lArmCollidePart.CanCollide = true;
+				// const weld2 = Make("WeldConstraint", {
+				// 	Parent: lArmCollidePart,
+				// 	Part0: charR6["Left Arm"],
+				// 	Part1: lArmCollidePart,
+				// });
 
 				const wcsCharacter = new Character(charR6);
 				world.set(playerEntity, Components.Animator, charR6.Humanoid.Animator);
@@ -136,7 +136,7 @@ class StartUpService implements OnStart {
 					max: 100,
 				});
 
-				print(world.get(playerEntity, Components.Blood));
+				// print(world.get(playerEntity, Components.Blood));
 				task.delay(1, () => {
 					world.set(playerEntity, Components.Health, { current: 100, max: 100 });
 				});
@@ -212,6 +212,8 @@ class StartUpService implements OnStart {
 				humanoid.BreakJointsOnDeath = false;
 				humanoid.SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false);
 
+				this.inventoryService.onCharacterReady(plr);
+
 				// const lol = pair(Components.CurrentlyEquipped, Wildcard) as Id;
 
 				// replicate components
@@ -223,37 +225,30 @@ class StartUpService implements OnStart {
 				server.set_reliable(playerEntity, Components.Player);
 				server.set_reliable(playerEntity, Components.ActiveStatusEffects);
 
-				print(
-					"replecs:",
-					Replecs.Global,
-					Replecs.Shared,
-					Replecs.Networked,
-					Replecs.Serdes,
-					Replecs.Reliable,
-					Replecs.Unreliable,
-				);
-				print(
-					"mine:",
-					Components.Player,
-					Components.CurrentlyEquipped,
-					Components.Blood,
-					Components.Health,
-					Components.Stamina,
-					Components.ActiveStatusEffects,
-				);
+				// print(
+				// 	"replecs:",
+				// 	Replecs.Global,
+				// 	Replecs.Shared,
+				// 	Replecs.Networked,
+				// 	Replecs.Serdes,
+				// 	Replecs.Reliable,
+				// 	Replecs.Unreliable,
+				// );
+				// print(
+				// 	"mine:",
+				// 	Components.Player,
+				// 	Components.CurrentlyEquipped,
+				// 	Components.Blood,
+				// 	Components.Health,
+				// 	Components.Stamina,
+				// 	Components.ActiveStatusEffects,
+				// );
 
 				const animateScript = character.WaitForChild("Animate", 10) as AnimateScript | undefined;
 
 				if (!animateScript) {
 					warn("Animate script not found for", plr.Name);
 					return;
-				}
-
-				this.inventoryService.refreshCurrentSlot(plr);
-				const profile = this.inventoryService.getProfile(plr);
-				if (profile) {
-					// this.inventoryService.equipAccessories(plr, profile.Data.equippedDossier.build.skills);
-					this.inventoryService.syncClientInventory(plr);
 				}
 
 				//TODO: make custom walk anim for enemies

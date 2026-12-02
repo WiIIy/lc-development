@@ -65,4 +65,8 @@ export const BaseInteractionHandlers: Partial<
 		if (!active) return;
 		char.GetSkillFromConstructor(Mark)?.placeMark();
 	},
+	[Action.KillBind]: (char, input, active) => {
+		if (!active) return;
+		char.Humanoid.TakeDamage(100000);
+	},
 };

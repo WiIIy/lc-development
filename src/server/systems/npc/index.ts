@@ -61,17 +61,6 @@ scheduler.addSystems(
 // 3) Update (Heartbeat): gameplay reactions
 scheduler.addSystems(
 	[
-		// AttackSystem,
-		// AttackExecutionSystem,
-		// QueuedAttackExecutionSystem,
-
-		//parrying
-		// PredictiveParryHousekeepingSystem,
-		// PredictiveParrySystem,
-		// ParryHousekeepingSystem, // expires stale threats and cooldowns
-		// RandomParrySystem, // decides: writes ParryTimeline
-		// ParryExecutionSystem, // opens/closes the window, cancels the combo
-
 		TargetStateTrackingSystem,
 		TargetStateCleanupSystem,
 		TargetRelativeStateSystem, //detects if player is strafing toward/backward relative to npc

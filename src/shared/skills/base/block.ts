@@ -17,6 +17,7 @@ export class MeleeBlock extends Skill {
 	private holdId = 0;
 
 	meleeBlockStart() {
+		print("meleeBlockStart");
 		this.holding = true;
 		this.holdId += 1;
 		const id = this.holdId;
@@ -35,6 +36,7 @@ export class MeleeBlock extends Skill {
 	}
 
 	meleeBlockEnd() {
+		// print("meleeBlockEnd");
 		this.holding = false;
 		this.holdId += 1; // cancels a pending start
 
@@ -46,6 +48,7 @@ export class MeleeBlock extends Skill {
 	}
 
 	private beginBlock() {
+		// print("beginBlock");
 		const character = this.Player?.Character;
 		if (character !== undefined) playBlock(character, () => this.serverBlockStart());
 	}
@@ -58,6 +61,7 @@ export class MeleeBlock extends Skill {
 
 	@Message({ Type: "Event", Destination: "Server" })
 	protected serverBlockStart(): void {
+		// print("serverBlockStart");
 		const playerEntity = this.getPlayerEntity();
 		if (playerEntity === undefined) return;
 		const accepted = startPlayerBlock(playerEntity, () => this.clientBlockBroken());

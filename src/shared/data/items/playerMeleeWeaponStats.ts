@@ -26,7 +26,7 @@ export const PlayerMeleeWeaponStats: { [id: string]: PlayerMeleeWeapon } = {
 			minHitDelay: 0.1,
 		},
 		shove: { damage: 0, bleedChance: 0, fractureChance: 0, blockcast: FIST_BOX, cooldown: 1.5, minHitDelay: 0 },
-		block: { cooldown: 0.4 },
+		block: { cooldown: 0.2 },
 		parryStunDuration: 1.5,
 		shoveStunDuration: 1.5,
 		animations: {

@@ -146,3 +146,15 @@ get parent entity
 setting hooks
 ```world.set(PrintOnAdd, OnAdd, (e)=>{print("hello, I was added to  entity, ", e)})```
 ```world.set(PrintOnRemove, OnRemove, (e)=>{print("goodbye, I was removed to  entity,", e)})```
+
+=========
+Important files check
+- NpcWeaponsData
+- Related Systems
+- Related Typings
+- Related Components
+- Related Utils
+- Startup Service and Controller
+- Input Controller
+- Remote Events
+- System Registration Index
