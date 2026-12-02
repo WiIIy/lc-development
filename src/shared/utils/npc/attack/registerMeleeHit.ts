@@ -4,6 +4,7 @@ import { Components } from "shared/components";
 import { castAtTarget } from "./castAtTarget";
 import { rollStatusEffects } from "shared/utils/combat/damage";
 import { onPlayerParried } from "shared/utils/combat/playerCombat";
+import { ServerContext } from "shared/ServerContext";
 
 export type MeleeHitResult = "miss" | "parried" | "hit";
 
@@ -13,6 +14,13 @@ export function registerMeleeHit(e: Entity, moveName: string, move: WeaponMove):
 	if (world.has(contact.target, Components.Parrying)) {
 		onPlayerParried(contact.target, e); // stuns the npc
 		return "parried";
+	}
+
+	// record who is about to hurt this player. Must happen BEFORE the damage, in case it kills them
+	const victimPlayer = world.get(contact.target, Components.Player);
+	if (victimPlayer !== undefined) {
+		const attackerName = world.get(e, Components.Basepart)?.Parent?.Name ?? "UnknownNpc";
+		ServerContext.StatCounterService?.markDamageSource(victimPlayer, attackerName); // e.g. "EvilWilly"
 	}
 
 	const health = world.get(contact.target, Components.Health);
@@ -25,5 +33,6 @@ export function registerMeleeHit(e: Entity, moveName: string, move: WeaponMove):
 	contact.humanoid.TakeDamage(move.damage);
 	print(`[${moveName}] hit ${contact.model.Name} for ${move.damage}`);
 	rollStatusEffects(contact.target, move, contact.part.Name);
+
 	return "hit";
 }

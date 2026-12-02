@@ -24,4 +24,6 @@ export const defaultProfileData: ProfileData = {
 	recycledDossierIDs: [],
 
 	TotalPlaytime: 0,
+
+	Deaths: { total: 0, keybind: 0, causes: {} },
 };

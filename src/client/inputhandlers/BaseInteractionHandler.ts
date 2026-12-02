@@ -67,6 +67,6 @@ export const BaseInteractionHandlers: Partial<
 	},
 	[Action.KillBind]: (char, input, active) => {
 		if (!active) return;
-		char.Humanoid.TakeDamage(100000);
+		RemoteEvents.requestKeybindDeath.fire();
 	},
 };

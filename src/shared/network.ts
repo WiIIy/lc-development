@@ -79,6 +79,9 @@ interface ClientToServerEvents {
 	requestSetModelPosition(model: Model, position: Vector3): void;
 	requestUpdateComponentValue(model: Model, update: ComponentUpdate): void;
 	requestEquipWeapon(model: Model, weaponId: string): void;
+
+	requestProfileSync: () => void;
+	requestKeybindDeath: () => void;
 }
 
 interface ServerToClientEvents {
@@ -105,6 +108,7 @@ interface ServerToClientEvents {
 	//antler debug
 	syncEntityData(targetInstance: Instance, npcData: NpcData): void;
 	// syncEntityCounts: (data: WorldEntityData) => void;
+	profileSync: (data: ProfileData) => void;
 }
 
 interface ClientToServerFunctions {

@@ -5,7 +5,7 @@ import React from "@rbxts/react";
 const every_bind_ever: string[] = [
 	// "M   - GameMenu",
 	"Tab - Inventory",
-	"C   - Commands",
+	// "C   - Commands",
 	"Q   - Dash",
 	// "G   - Grenade",
 	// "I   - View Actions",

@@ -100,7 +100,23 @@ export class InventoryService implements OnStart {
 			this.playerAdded(player);
 		});
 
-		Players.PlayerRemoving.Connect((p) => this.readyCharacters.delete(p));
+		Players.PlayerRemoving.Connect((p) => {
+			this.readyCharacters.delete(p)
+
+			const startTime = SessionStart.get(p);
+			SessionStart.delete(p);
+
+			const profile = this.getProfile(p);
+			Profiles.delete(p);
+
+			if (profile) {
+				if (startTime !== undefined) {
+					const elapsed = math.max(0, os.time() - startTime);
+					profile.Data.TotalPlaytime = (profile.Data.TotalPlaytime ?? 0) + elapsed;
+				}
+				profile.EndSession();
+			}
+		});
 
 		Players.GetPlayers().forEach((player) => this.playerAdded(player));
 
@@ -231,6 +247,8 @@ export class InventoryService implements OnStart {
 		this.syncItemComponentsToProfile(player);
 
 		RemoteEvents.inventorySync.fire(player, profile.Data.Items, profile.Data.currentSlot);
+		this.notifySync(player, profile);
+
 		const currentSlotItem = findItemBySlot(profile.Data.Items, "H" + profile.Data.currentSlot) as ItemData;
 		const playerEntity = ref.find(player);
 		const assetModel = ItemAssets[currentSlotItem.name];
@@ -324,6 +342,7 @@ export class InventoryService implements OnStart {
 		this.syncItemComponentsToProfile(player);
 
 		RemoteEvents.inventorySync.fire(player, profile.Data.Items, profile.Data.currentSlot);
+		this.notifySync(player, profile);
 	}
 
 	public getCurrentHotbarSlot(player: Player): string | undefined {
@@ -728,5 +747,11 @@ export class InventoryService implements OnStart {
 
 		this.syncClientInventory(player);
 		RemoteEvents.statisticsSync.fire(player, profile.Data.TotalPlaytime);
+	}
+
+	private readonly syncListeners: SyncListener[] = [];
+	public registerSyncListener(fn: SyncListener) { this.syncListeners.push(fn); }
+	private notifySync(player: Player, profile: Profile<ProfileData>) {
+		for (const l of this.syncListeners) l(player, profile);
 	}
 }
