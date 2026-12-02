@@ -212,3 +212,15 @@ type Stimulus = {
 	strength: number;
 	sender?: Player;
 };
+
+type HealthData = { current: number; max: number };
+type ComponentUpdate =
+	| { kind: "health"; value: HealthData }
+	| { kind: "difficulty"; value: "easy" | "normal" | "hard" };
+
+type EvilWillyConfig = {
+	components: import("@rbxts/jecs").Id<import("@rbxts/jecs").TagDiscriminator>[]; // the toggle buttons that are On
+	health: HealthData;
+	difficulty: "easy" | "normal" | "hard";
+	weaponId: string;
+};

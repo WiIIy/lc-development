@@ -2,14 +2,14 @@
 import { Entity, Name } from "@rbxts/jecs";
 import { HttpService } from "@rbxts/services";
 import world from "../world";
-import { CoreComponents } from "./core";
-import { PlayerComponents } from "./player";
-import { ItemComponents } from "./items";
-import { AIComponents } from "./npc";
-import { CombatComponents } from "./npccombat";
+import { CoreComponents } from "./corecomponents";
+import { PlayerComponents } from "./playercomponents";
+import { ItemComponents } from "./itemcomponents";
+import { AIComponents } from "./npccomponents";
+import { CombatComponents } from "./npccombatcomponents";
 import { setSerdes } from "shared/utils/ecs/componentUtil";
-import { NpcBehaviorComponents } from "./npcbehavior";
-import { CombatStateComponents } from "./combatstate";
+import { NpcBehaviorComponents } from "./npcbehaviorcomponents";
+import { CombatStateComponents } from "./combatstatecomponents";
 
 export const Components = {
 	...CoreComponents,

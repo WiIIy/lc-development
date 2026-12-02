@@ -56,28 +56,7 @@ interface Workspace {
 	};
 
 	EvilWilly: Model;
-
-	evilWillyButtons: Folder & {
-		["Pathfinding"]: Part & { ClickDetector: ClickDetector };
-		["Omniscient"]: Part & { ClickDetector: ClickDetector };
-
-		["Body Tracking"]: Part & { ClickDetector: ClickDetector };
-		["Sight Tracking"]: Part & { ClickDetector: ClickDetector };
-		["Pathing Memory"]: Part & { ClickDetector: ClickDetector };
-		["Stop Facing Wall"]: Part & { ClickDetector: ClickDetector };
-		["Tracking"]: Part & { ClickDetector: ClickDetector };
-
-		["Melee Attacks"]: Part & { ClickDetector: ClickDetector };
-		["Light Attacks"]: Part & { ClickDetector: ClickDetector };
-		["Heavy Attacks"]: Part & { ClickDetector: ClickDetector };
-		["Random Parrying"]: Part & { ClickDetector: ClickDetector };
-		["Reactive Parrying"]: Part & { ClickDetector: ClickDetector };
-		["Track Action State"]: Part & { ClickDetector: ClickDetector };
-		["Track Relative State"]: Part & { ClickDetector: ClickDetector };
-		["Test Reactive"]: Part & { ClickDetector: ClickDetector };
-
-		["Omniscient"]: Part & { ClickDetector: ClickDetector };
-	};
+	evilWillyButtons: evilWillyButtons;
 
 	// Mirror: Model & {
 	// 	Mirror: BasePart;

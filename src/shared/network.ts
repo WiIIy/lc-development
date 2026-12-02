@@ -74,6 +74,11 @@ interface ClientToServerEvents {
 	): void; //add true = add component, add false = remove component
 
 	updatePlayerBehavior(newState: PlayerBehaviorState): void;
+
+	requestRespawnEvilWilly(config: EvilWillyConfig): void;
+	requestSetModelPosition(model: Model, position: Vector3): void;
+	requestUpdateComponentValue(model: Model, update: ComponentUpdate): void;
+	requestEquipWeapon(model: Model, weaponId: string): void;
 }
 
 interface ServerToClientEvents {

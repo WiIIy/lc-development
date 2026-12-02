@@ -124,16 +124,6 @@ export const AIComponents = {
 	FreezeTag: world.entity(),
 };
 
-export type StimulusChannel = "visual" | "auditory";
-//kill me
-export type Stimulus = {
-	stimulusType: StimulusType;
-	channel: StimulusChannel;
-	position: Vector3;
-	strength: number;
-	sender?: Player;
-};
-
 export const EnemyTypeArray = [
 	"Golok",
 	"Lobotomizer",

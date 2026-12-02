@@ -25,6 +25,8 @@ export const CombatComponents = {
 	ParryStackable: world.entity(),
 	ParryStreak: component<number>(),
 
+	Difficulty: component<"easy" | "normal" | "hard">(),
+
 	//Status Effect Tags,
 	//Debuffs
 	//Applicable to Both Player and Enemy

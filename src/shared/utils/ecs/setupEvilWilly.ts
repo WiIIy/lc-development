@@ -1,55 +1,56 @@
-//src/shared/utils/ecs/setupEvilWilly.ts
-
+// src/shared/utils/ecs/setupEvilWilly.ts
 import { Workspace } from "@rbxts/services";
-import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";
-import { AnimationUtils } from "shared/utils/visual/animationUtil";
-import { Character } from "@rbxts/wcs";
+import { Id, pair, Wildcard, Entity } from "@rbxts/jecs";
 import Components from "shared/components";
-import { Id, pair, TagDiscriminator } from "@rbxts/jecs";
-import { NpcMeleeBlock } from "shared/skills/npc/melee/npcBlock";
-import { NpcMeleeHeavy } from "shared/skills/npc/melee/npcHeavy";
-import { NpcMeleeLight } from "shared/skills/npc/melee/npcLight";
-import { NpcMeleeShove } from "shared/skills/npc/melee/npcShove";
 import world from "shared/world";
 import { ref } from "@willy/jecs-utils";
 
-export function setupEvilWilly() {
-	const evilWillyEntity = world.entity();
-	ref.set(Workspace.EvilWilly, evilWillyEntity);
+const DEFAULT_CONFIG: EvilWillyConfig = {
+	components: [],
+	health: { current: 100, max: 100 },
+	difficulty: "normal",
+	weaponId: "fists",
+};
 
-	const evilWillyHrp = Workspace.EvilWilly.FindFirstChild("HumanoidRootPart") as BasePart;
-	const evilWillyNeckJoint = Workspace.EvilWilly.FindFirstChild("Torso")?.FindFirstChild("Neck") as Motor6D;
-	const evilWillyRootJoint = evilWillyHrp.FindFirstChild("RootJoint") as Motor6D;
-	Workspace.EvilWilly.AddTag("Enemy");
-	world.set(evilWillyEntity, Components.Transform, evilWillyHrp.CFrame);
-	world.set(evilWillyEntity, Components.Basepart, evilWillyHrp); //needed for transform
-	world.set(evilWillyEntity, Components.NeckJoint, evilWillyNeckJoint); //needed for sight behaviors
-	world.set(evilWillyEntity, Components.RootJoint, evilWillyRootJoint); //added for body turning behaviors
-	world.set(evilWillyEntity, Components.Humanoid, Workspace.EvilWilly.FindFirstChildOfClass("Humanoid")!); //needed for pathfinding moveto
-	world.set(evilWillyEntity, Components.Animator, Workspace.EvilWilly.FindFirstChildOfClass("Animator")!);
-	world.set(evilWillyEntity, Components.Health, { current: 100, max: 100 });
+let template: Model | undefined; // pristine copy, taken before anything touches the first model
 
-	const fistsEntity = world.entity();
-	world.add(fistsEntity, Components.Melee);
+/** swaps CurrentlyEquipped: old pair + old item entity out, new in */
+export function equipNpcWeapon(e: Entity, weaponId: string) {
+	const old = world.target(e, Components.CurrentlyEquipped);
+	world.remove(e, pair(Components.CurrentlyEquipped, Wildcard) as Id);
+	if (old !== undefined) world.delete(old);
 
-	//want it so it currentlyequipped can be exchanged with this and have gunbehaviors
-	// const pistolEntity = world.entity();
-	// world.add(pistolEntity, Components.Fireram);
+	const item = world.entity();
+	world.add(item, Components.Melee); // later: Firearm / Throwable by weapon kind
+	world.set(e, pair(Components.CurrentlyEquipped, item) as Id, weaponId);
+}
 
-	//add fists entity
-	world.set(evilWillyEntity, pair(Components.CurrentlyEquipped, fistsEntity) as Id, "fists");
-	world.set(
-		evilWillyEntity,
-		Components.Animator,
-		Workspace.EvilWilly.FindFirstChild("Humanoid")?.FindFirstChild("Animator") as Animator,
-	);
-	// world.add(evilWillyEntity, Components.Tracking);
-	print("setting ref evil willy, " + ref.get(Workspace.EvilWilly));
+export function setupEvilWilly(config: EvilWillyConfig = DEFAULT_CONFIG) {
+	let model: Model;
+	if (template === undefined) {
+		model = Workspace.WaitForChild("EvilWilly") as Model;
+		template = model.Clone();
+	} else {
+		model = template.Clone();
+		model.Name = "EvilWilly";
+		model.Parent = Workspace;
+	}
 
-	//scrap wcs char. its too much to store on ecs
-	// const evilWillyWcs = new Character(Workspace.EvilWilly);
-	// new NpcMeleeLight(evilWillyWcs);
-	// new NpcMeleeHeavy(evilWillyWcs);
-	// new NpcMeleeShove(evilWillyWcs);
-	// new NpcMeleeBlock(evilWillyWcs);
+	const entity = world.entity();
+	ref.set(model, entity);
+	model.AddTag("Enemy");
+
+	const hrp = model.FindFirstChild("HumanoidRootPart") as BasePart;
+	world.set(entity, Components.Transform, hrp.CFrame);
+	world.set(entity, Components.Basepart, hrp);
+	world.set(entity, Components.NeckJoint, model.FindFirstChild("Torso")?.FindFirstChild("Neck") as Motor6D);
+	world.set(entity, Components.RootJoint, hrp.FindFirstChild("RootJoint") as Motor6D);
+	world.set(entity, Components.Humanoid, model.FindFirstChildOfClass("Humanoid")!);
+	world.set(entity, Components.Animator, model.FindFirstChild("Humanoid")?.FindFirstChild("Animator") as Animator);
+	world.set(entity, Components.Health, { current: config.health.current, max: config.health.max });
+	world.set(entity, Components.Difficulty, config.difficulty);
+	equipNpcWeapon(entity, config.weaponId);
+
+	for (const component of config.components) world.add(entity, component);
+	return model;
 }

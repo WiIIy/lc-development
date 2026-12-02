@@ -14,9 +14,12 @@ type Definition<K extends string> = {
 
 const RESERVED = ["idle", "parry", "shove", "weaponMove", "any"];
 
-/** typo-checks move names at compile time, and fails loudly at startup for what types cannot catch */
 export function defineNpcWeapon<K extends string>(definition: Definition<K>): NpcWeapon {
-	const weapon: NpcWeapon = definition;
+	return validateNpcWeapon(definition);
+}
+
+/** typo-checks move names at compile time, and fails loudly at startup for what types cannot catch */
+export function validateNpcWeapon(weapon: NpcWeapon): NpcWeapon {
 	const fail = (message: string) => `[defineNpcWeapon:${weapon.id}] ${message}`;
 
 	for (const [name] of pairs(weapon.moves)) {

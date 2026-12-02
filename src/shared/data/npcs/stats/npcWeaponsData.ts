@@ -1,7 +1,9 @@
+//src/shared/data/npcs/stats/npcWeaponsData.ts
 import assets from "shared/assets";
+import { createDifficultyVariants } from "shared/utils/ecs/createDifficultyVariants.";
 import { defineNpcWeapon } from "shared/utils/npc/attack/defineNpcWeapon";
-
-const FIST_BOX = { size: new Vector3(3, 4, 1), distance: 3 };
+import { NPC_DIFFICULTY_OVERRIDES } from "./difficultyOverrides";
+import { FIST_BOX } from "./blockcasts";
 
 const fistMoves = {
 	light: { damage: 10, bleedChance: 0.07, fractureChance: 0.07, blockcast: FIST_BOX },
@@ -18,7 +20,7 @@ const fistAnimations = {
 	// stagger: omitted, uses the default
 };
 
-export const NpcMeleeWeaponsData = {
+export const baseWeapons = {
 	/** parries and shoves */
 	fists: defineNpcWeapon({
 		id: "fists",
@@ -26,12 +28,12 @@ export const NpcMeleeWeaponsData = {
 		movesets: [
 			{ combo: ["light", "light", "heavy"], weight: 5 },
 			{ combo: ["heavy", "heavy"], weight: 3 },
-			{ combo: ["parry"], weight: 3 },
+			{ combo: ["parry"], weight: 5 },
 			{ combo: ["shove"] },
 		],
 		moveDelay: 0.3,
 		movesetDelay: 0.5,
-		parryBehavior: { reactionTime: 0.15, minLength: 0.8, maxLength: 2, stacking: true, timeout: 3 },
+		parryBehavior: { reactionTime: 0.15, minLength: 0.8, maxLength: 2, stacking: true, timeout: 2 },
 		shoveBehavior: { reactionTime: 0.15, disableParryLength: 2, blockcast: FIST_BOX },
 		reactive: {
 			rules: [
@@ -47,11 +49,11 @@ export const NpcMeleeWeaponsData = {
 				},
 				{
 					when: ["strafingleft", "any"],
-					responses: [{ movement: "advanceright", actions: [], weight: 5 }], //by default, weight is 1
+					responses: [{ movement: "advanceright", actions: ["idle", "parry", "light"], weight: 3 }], //by default, weight is 1
 				},
 				{
 					when: ["strafingright", "any"],
-					responses: [{ movement: "advanceleft", actions: [], weight: 5 }], //by default, weight is 1
+					responses: [{ movement: "advanceleft", actions: ["idle", "parry", "light"], weight: 3 }], //by default, weight is 1
 				},
 			],
 		},
@@ -76,3 +78,14 @@ export const NpcMeleeWeaponsData = {
 		animations: fistAnimations,
 	}),
 };
+
+export const NpcMeleeWeaponsData = {
+	...createDifficultyVariants(baseWeapons, NPC_DIFFICULTY_OVERRIDES),
+};
+
+export const BASE_WEAPON_IDS: string[] = (() => {
+	const ids: string[] = [];
+	for (const [id] of pairs(baseWeapons)) ids.push(id as string);
+	ids.sort();
+	return ids;
+})();
