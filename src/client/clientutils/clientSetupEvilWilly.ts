@@ -98,19 +98,3 @@ function setupComponentToggle(
 		button.Color = isOn === true ? Color3.fromRGB(5, 97, 36) : Color3.fromRGB(111, 36, 37);
 	});
 }
-
-//autorotate is false for custom look behaviors
-//modes
-//willy will begin by advancing to you until about 6 studs from you
-//once that is reached, willy compares your distance from first time Los gained to your distance once he's within 6 studs
-//if he detects that you retreated he will advance
-
-//on second thought i think im gonna create a player state tracker that captures the many states a player can be in
-//"advancing toward aggro"|"retreating from aggro"
-//"shooting" | "meleeing" | "existing (neutral state)" | "eating"
-// "blocking" | "parrying" | "attacking" | "getting attacked"
-//"hiding" | "in the open"
-//
-//enemies will pick what to do depending on the state tracker to respond to what the player is doing
-
-//willy can only block for 1-4 seconds

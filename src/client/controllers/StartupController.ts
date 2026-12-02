@@ -1,4 +1,5 @@
 //prime client-side testing ground file
+//src/client/controllers/StartupController.ts
 import { Controller, OnStart } from "@flamework/core";
 import CameraShaker from "@rbxts/camera-shaker";
 import Make from "@rbxts/make";
@@ -137,106 +138,6 @@ export class StartUpController implements OnStart {
 			idleTrack: AnimationTrack | undefined;
 			lastMoveTime: number;
 		};
-
-		// const controllers = new Map<Model, EnemyAnimController>();
-
-		// Makes enemy walk, animamtions play on client for optimization
-		// CollectionService.GetInstanceAddedSignal("Enemy").Connect((enemy) => {
-		// 	if (!enemy.IsA("Model")) return;
-
-		// 	const humanoid = enemy.FindFirstChildOfClass("Humanoid");
-		// 	const animator = enemy.FindFirstChildOfClass("Humanoid")?.FindFirstChildOfClass("Animator");
-		// 	const root = enemy.FindFirstChild("HumanoidRootPart") as BasePart;
-
-		// 	if (!animator || !root) return;
-
-		// 	const walkAnim = Make("Animation", { AnimationId: ASSET_ID_PREFIX + ANIMATION_IDS.npc.base.walk });
-		// 	const idleAnim = Make("Animation", { AnimationId: ASSET_ID_PREFIX + ANIMATION_IDS.npc.base.idle });
-
-		// 	const walkTrack = animator.LoadAnimation(walkAnim);
-		// 	const idleTrack = animator.LoadAnimation(idleAnim);
-
-		// 	walkTrack.Looped = true;
-		// 	walkTrack.Priority = Enum.AnimationPriority.Movement;
-
-		// 	idleTrack.Looped = true;
-		// 	idleTrack.Priority = Enum.AnimationPriority.Core;
-		// 	idleTrack.Play(); // Start with idle
-		// 	print(idleTrack.IsPlaying);
-
-		// 	controllers.set(enemy, {
-		// 		model: enemy,
-		// 		root,
-		// 		lastPos: root.Position,
-		// 		walkTrack,
-		// 		idleTrack,
-		// 		lastMoveTime: 0,
-		// 	});
-		// });
-
-		// Remove enemy from the central enemy+track container
-		// CollectionService.GetInstanceRemovedSignal("Enemy").Connect((enemy) => {
-		// 	const enemyModel = enemy as Model;
-		// 	const controller = controllers.get(enemyModel);
-		// 	if (!controller) return;
-
-		// 	// stop and destroy the tracks
-		// 	if (controller.walkTrack) {
-		// 		controller.walkTrack.Stop();
-		// 		controller.walkTrack.Destroy();
-		// 	}
-
-		// 	if (controller.idleTrack) {
-		// 		controller.idleTrack.Stop();
-		// 		controller.idleTrack.Destroy();
-		// 	}
-
-		// 	controllers.delete(enemyModel);
-		// });
-
-		// Single loop for managing enemy walk animation so game doesnt explode from billions of runservice conns
-		// RunService.Heartbeat.Connect((dt) => {
-		// 	const dtClamped = math.max(dt, 1 / 60);
-
-		// 	for (const [enemy, controller] of controllers) {
-		// 		if (!enemy.Parent || !controller.root.Parent) {
-		// 			controllers.delete(enemy);
-		// 			continue;
-		// 		}
-
-		// 		const current = controller.root.Position;
-
-		// 		const delta = new Vector3(current.X, 0, current.Z).sub(
-		// 			new Vector3(controller.lastPos.X, 0, controller.lastPos.Z),
-		// 		);
-		// 		const speed = delta.Magnitude / dtClamped;
-		// 		controller.lastPos = current;
-
-		// 		// If a position jump is detected, update the "last moved" timestamp
-		// 		if (speed > 0.5) {
-		// 			controller.lastMoveTime = os.clock();
-		// 		}
-
-		// 		const isMoving = os.clock() - controller.lastMoveTime < 0.15;
-
-		// 		if (isMoving) {
-		// 			if (controller.idleTrack && controller.idleTrack.IsPlaying) {
-		// 				controller.idleTrack.Stop(0.2);
-		// 			}
-		// 			if (controller.walkTrack && !controller.walkTrack.IsPlaying) {
-		// 				controller.walkTrack.Play(0.2);
-		// 			}
-		// 		} else {
-		// 			// Stop Walk and Play Idle when standing still
-		// 			if (controller.walkTrack && controller.walkTrack.IsPlaying) {
-		// 				controller.walkTrack.Stop(0.2);
-		// 			}
-		// 			if (controller.idleTrack && !controller.idleTrack.IsPlaying) {
-		// 				controller.idleTrack.Play(0.2);
-		// 			}
-		// 		}
-		// 	}
-		// });
 
 		// const camera = Workspace.CurrentCamera as Camera;
 		// Players.LocalPlayer.CameraMode = Enum.CameraMode.LockFirstPerson;

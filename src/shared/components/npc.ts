@@ -3,14 +3,6 @@ import world from "../world";
 import { component } from "shared/utils/ecs/componentUtil";
 
 export const AIComponents = {
-	//NPC Data
-	// static NPCName = world.component<string>(); //tag to mark npcs
-	// static NPCHasAbility = world.entity();
-	//NPC Ability
-	// static NPCGrenade = world.entity();
-
-	//fffffFFFFF AAAAHHH
-
 	EnemyState: component<EnemyState>(),
 	EnemyType: component<EnemyType>(), //most behavior and stats are determined by this
 
@@ -30,7 +22,6 @@ export const AIComponents = {
 
 	MoveToTarget: component<Vector3>(), //if set enemies will go right to that position, component gets deleted
 	AssignedWalkPoint: component<PointTarget>(),
-	// static SearchDestination = world.component<Vector3>();
 	ChangeEnemyState: component<EnemyState>(), //if set enemies will change state, component gets deleted
 	FireCooldown: component<{ nextFireTime: number }>(),
 
@@ -64,26 +55,6 @@ export const AIComponents = {
 	NextPathTime: component<number>(), // Throttles Pathfinding Service
 	Omniscient: world.entity(),
 
-	//Following
-	// static TimeSightLost = component<number>();
-	// static Wandering = world.entity(); //indicates enemy that currently has wandering behaviors. actually its deprecated. delete this
-	// static ArrivedAtTarget = world.entity();
-
-	//Wandering
-	// static WanderDestination = component<{ name: string; position: Vector3 }>(); //if enemy has this it means theyre approaching the destination
-	// static CurrentWanderPoint = component<string>();
-	// static LastSeenPosition = component<Vector3>();
-	// static LossOfSightData = component<{ lossTime: number; initialPos: Vector3; sampleCaptured: boolean }>();
-	// static BlindPursuitDirection = component<Vector3>();
-	// static SearchDelayTimer = component<number>(); // Timestamp when search movement should start
-	// static PostSearchWaitTimer = component<number>(); // Timestamp when waiting ends and NPC becomes fully idle
-	// static SetToSearch = world.entity();
-	// static SittingTimer = component<number>();
-
-	// Looking behaviors
-	LookAtTarget: component<Entity>(),
-	LookAtPosition: component<Vector3>(),
-	OriginalNeckC0: component<CFrame>(),
 	NeckJoint: component<Motor6D>(),
 	RootJoint: component<Motor6D>(),
 

@@ -67,8 +67,6 @@ There are two main types of attack behaviors. Reactive and Non-Reactive.
 Every NPC has a reactive and non-reactive version. But once they are spawned they will be either one. They are simply capable of being two.
 NPC's ability to parry and shove is determined by the weaponsData constant.
 
-The main issue to tackle with the two behaviors is how to juggle the multi stateness of everything. 
-
 On non-reactive, Moves are on the same level as parries and shoves and are randomized
 On reactive, there will be no combos, every move is decided and executed equally. The npc has certain responses to target player behaviors, e.g. parrying when the target is relatively advancing at them, backtracking, etc. This will be set on the weaponsData constant. ex:
 
@@ -78,13 +76,16 @@ On reactive, there will be no combos, every move is decided and executed equally
 //a backtracking shooting npc ["advancing", "any"] : []
 //an aggressive npc {["advancing", "any"]: ["advancing", ["heavy", "light"]], ["backtracking", "any": "advancing", ["heavy", "light"]]}
 
-//these actions might have a weight value. So by default, the npc behavior is chosen randomly from a set of prewritten default values for all npcs that exist. Only on the weaponsData constant is the behavior modified. Max weight is 10, for example [advancing,any]: [backtracking, parry] makes it so the enemy parries whenever they are capable and there is no parry timeout
+//these actions might have a weight value. So by default, the npc behavior is chosen randomly from a set of prewritten default values for all npcs that exist. Only on the weaponsData constant is the behavior modified. Max weight is 10, for example [advancing,any]: [backtracking, parry] makes it so the enemy parries whenever they are capable and there is no parry timeout. If no weight is set, it defaults to 1
 
 1. Non reactive (triggered by the Reactive component)
+Prerequisite Components for behavior: Tracking, BodyTracking, Pathfinding, MeleeAttacks
 - the ecs attack system chooses a combo, execution system makes npc perform an attack (play an animation), the animation "hit" event marker will do the block cast, hitreg, etc.
 
 
 2. Reactive (When NPC lacks Reactive component)
+Prerequisite Components for behavior: Tracking, BodyTracking, MeleeAttacks, Reactive
+
 - Unlike non-reactive, No action queues for reactive behavior, once decided, immediately executed.
 - The Reactive tag overrides default behaviors and gives npc reactive behaviors over the default. Non-reactive is the default and doesn't need to be specified. this behavior stops when the tag gets taken out.
 - movement: Still and action: Idle is the default and fallback state.
@@ -107,8 +108,6 @@ On reactive, there will be no combos, every move is decided and executed equally
 3. Tracked target states
 Within the Enemy entity, the current target's Transform(cframe) and Behavior(movement and action) are tracked.
 They are stored in TargetTransform and TrackTargetRelativeState (this shows whether the player is advancing to the npc or backtracking)
-
-
 
 ====================
 
