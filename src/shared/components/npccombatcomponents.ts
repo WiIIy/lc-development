@@ -1,7 +1,24 @@
 import world from "../world";
 import { component } from "shared/utils/ecs/componentUtil";
 
-export const CombatComponents = {
+export const NpcCombatComponents = {
+	/** THE divide. Present = reactive brain. Absent = non-reactive brain (default). */
+	Reactive: world.entity(),
+
+	// shared by both brains
+	ActionRequest: component<ActionRequest>(),
+	Attacking: component<ActiveAction>(),
+	ActionLockedUntil: component<number>(),
+	ParryState: component<ParryState>(),
+
+	// non-reactive only
+	ComboState: component<ComboState>(),
+
+	// reactive only
+	ReactiveDecision: component<ReactiveDecision>(),
+	ReactiveMovement: component<SelfMovement>(),
+	ReactiveGrants: component<ReactiveGrants>(),
+
 	//Attacks
 	MeleeAttacks: world.entity(),
 	ExecuteAttack: component<string>(),
@@ -25,24 +42,7 @@ export const CombatComponents = {
 	ParryStackable: world.entity(),
 	ParryStreak: component<number>(),
 
-	Difficulty: component<"easy" | "normal" | "hard">(),
-
-	//Status Effect Tags,
-	//Debuffs
-	//Applicable to Both Player and Enemy
-	Bleeding: component<{ startTime: number; severity: number; limb: string }>(),
-	Shrapnel: component<{ startTime: number; severity: number; limb: string }>(),
-	Fracture: component<{ startTime: number; severity: number; limb: string }>(),
-	Burning: component<{ dps: number; endTime: number }>(),
-	Sepsis: component<{ dps: number; endTime: number }>(),
-
-	//Stun tags
-	Cough: world.entity(),
-	Concussion: world.entity(),
 	Parried: world.entity(),
-	Fell: world.entity(),
 
-	//Persistent Debuffs
-	HasBlindness: component<{ eye: Eye }>(),
-	IsVegetable: world.entity(),
+	Difficulty: component<"easy" | "normal" | "hard">(),
 };

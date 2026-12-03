@@ -1,0 +1,22 @@
+// src/types/medical.d.ts  (global declarations: no imports, no exports)
+
+/** only the statuses that exist in the friendlyWillyButtons Debuff folder. Anything else is ignored for now */
+type DebuffId = "Bleeding" | "ProfuseBleeding" | "Fracture" | "Blindness" | "Unsalvageable";
+
+/** "Both Eyes" is a wire-only pseudo part: the server expands it into a Left Eye + Right Eye effect */
+type DebuffBodyPart =
+	| "Left Arm"
+	| "Right Arm"
+	| "Left Leg"
+	| "Right Leg"
+	| "Torso"
+	| "Left Eye"
+	| "Right Eye"
+	| "Both Eyes";
+
+type MedicalTarget = "self" | "npc";
+
+type MedicalAction =
+	| { kind: "inflict"; target: MedicalTarget; effect: DebuffId; bodyPart: DebuffBodyPart }
+	| { kind: "clear"; target: MedicalTarget }
+	| { kind: "randomize"; target: MedicalTarget };

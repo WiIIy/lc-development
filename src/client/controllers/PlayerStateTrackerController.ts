@@ -1,12 +1,8 @@
+//src/client/controllers/PlayerStateTrackerController.ts
 import { Controller, OnRender, OnStart } from "@flamework/core";
 import { Players, Workspace } from "@rbxts/services";
-import { MeleeLight } from "shared/skills/base/light";
-import { MeleeHeavy } from "shared/skills/base/heavy";
-import { MeleeBlock } from "shared/skills/base/block";
-import { MeleeShove } from "shared/skills/base/shove";
-import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
 import { observer, ref } from "@willy/jecs-utils";
-import { subscribe } from "@rbxts/charm";
+import { atom, subscribe } from "@rbxts/charm";
 
 import Components from "shared/components";
 import {
@@ -23,12 +19,47 @@ import world from "shared/world";
 import { ClientContext } from "shared/ClientContext";
 import { RemoteEvents } from "client/network";
 
+const playerListAtom = atom<PlayerListData[]>([]);
+
+export interface PlayerListData {
+	name: string;
+	username: string;
+	highlightColor: Color3;
+	statusEffects: StatusEffect[];
+	scrips: number;
+	health: number; // 0-1
+}
+
 type StateKey = keyof PlayerBehaviorState;
 type StateListener<K extends StateKey> = (newState: PlayerBehaviorState[K], oldState: PlayerBehaviorState[K]) => void;
 
 // Tweak to taste.
 const MOVE_DEADZONE = 0.1; // MoveDirection magnitude under this counts as standing still
 const FORWARD_THRESHOLD = 0.5; // forward/back component needed to count as advancing/retreating
+
+function playerListEqual(a: PlayerListData[], b: PlayerListData[]): boolean {
+	if (a.size() !== b.size()) return false;
+	for (let i = 0; i < a.size(); i++) {
+		const x = a[i];
+		const y = b[i];
+		if (
+			x.username !== y.username ||
+			x.name !== y.name ||
+			x.health !== y.health ||
+			x.scrips !== y.scrips ||
+			x.highlightColor !== y.highlightColor ||
+			x.statusEffects !== y.statusEffects
+		) {
+			return false;
+		}
+	}
+	return true;
+}
+
+// TODO: replace with a real source (dossier color, etc.)
+function getHighlightColor(plr: Player): Color3 {
+	return new Color3(0, 1, 0);
+}
 
 @Controller({})
 export class PlayerStateController implements OnStart, OnRender {
@@ -37,6 +68,8 @@ export class PlayerStateController implements OnStart, OnRender {
 	bodyState: BodyState = "standing";
 	speedState: SpeedState = "walking";
 	actionState: ActionState = "idle";
+
+	private playerListDirty = false;
 
 	private humanoid?: Humanoid;
 	private listeners = new Map<StateKey, Set<(n: never, o: never) => void>>();
@@ -95,6 +128,12 @@ export class PlayerStateController implements OnStart, OnRender {
 			if (statusEffects === undefined) return;
 			activeStatusEffectsAtom(statusEffects || []);
 		});
+
+		observer(world.query(Components.Player), () => this.markPlayerListDirty());
+		observer(world.query(Components.Health), () => this.markPlayerListDirty());
+		observer(world.query(Components.ActiveStatusEffects), () => this.markPlayerListDirty());
+
+		Players.PlayerRemoving.Connect((leaving) => this.refreshPlayerList(leaving));
 
 		subscribe(playerActionAtom, (now, prev) => {
 			// print("wah");
@@ -219,6 +258,40 @@ export class PlayerStateController implements OnStart, OnRender {
 			this.setMovementState("movingbackward");
 		} else {
 			this.setMovementState(side > 0 ? "strafingright" : "strafingleft");
+		}
+	}
+
+	private markPlayerListDirty() {
+		if (this.playerListDirty) return;
+		this.playerListDirty = true;
+		task.defer(() => {
+			this.playerListDirty = false;
+			this.refreshPlayerList();
+		});
+	}
+	private refreshPlayerList(exclude?: Player) {
+		const list: PlayerListData[] = [];
+
+		for (const [e, plr] of world.query(Components.Player)) {
+			if (plr === Players.LocalPlayer || plr === exclude) continue;
+
+			const health = world.get(e, Components.Health);
+			const statusEffects = world.get(e, Components.ActiveStatusEffects);
+
+			list.push({
+				name: plr.DisplayName,
+				username: plr.Name,
+				highlightColor: getHighlightColor(plr),
+				statusEffects: statusEffects ?? [],
+				scrips: 0, // TODO: read from a replicated Scrips component once it exists
+				health: health && health.max > 0 ? math.clamp(health.current / health.max, 0, 1) : 1,
+			});
+		}
+
+		list.sort((a, b) => a.username < b.username);
+
+		if (!playerListEqual(list, playerListAtom())) {
+			playerListAtom(list);
 		}
 	}
 }

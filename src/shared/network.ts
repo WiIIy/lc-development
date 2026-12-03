@@ -82,6 +82,7 @@ interface ClientToServerEvents {
 
 	requestProfileSync: () => void;
 	requestKeybindDeath: () => void;
+	requestMedicalAction: (action: MedicalAction) => void;
 }
 
 interface ServerToClientEvents {

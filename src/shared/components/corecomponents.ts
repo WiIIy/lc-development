@@ -14,11 +14,7 @@ export const CoreComponents = {
 	Model: component<Model>(),
 	Basepart: component<BasePart>(), //primary part of a model, used for pivots, if not humanoid, everything else is welded on
 	SystemsAtWork: component<string[]>(),
-	// also to store humanoid root part for calculations
 
-	Test: component<string>(),
-
-	//stimulus and perception, World stuff
 	GameObject: world.entity(), //things that arent part of the map/interactable, not players
 
 	Highlighted: world.entity(),

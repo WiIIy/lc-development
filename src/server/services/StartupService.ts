@@ -29,6 +29,7 @@ import { scheduler } from "shared/scheduler";
 import { setupJabby } from "shared/systems/jabby";
 import { server } from "shared/network";
 import { setupEvilWilly } from "shared/utils/ecs/setupEvilWilly";
+import { setupFriendlyWilly } from "shared/utils/ecs/setupFriendlyWilly";
 
 interface AnimationValue extends StringValue {
 	WalkAnim: Animation;
@@ -285,6 +286,7 @@ class StartUpService implements OnStart {
 		});
 
 		setupEvilWilly();
+		setupFriendlyWilly();
 
 		RemoteEvents.equipAccessoryOnHumanoid.connect((plr, humanoid: Humanoid, accessory: Accessory) => {
 			humanoid.AddAccessory(accessory);

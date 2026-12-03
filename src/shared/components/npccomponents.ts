@@ -2,7 +2,7 @@ import { Entity } from "@rbxts/jecs";
 import world from "../world";
 import { component } from "shared/utils/ecs/componentUtil";
 
-export const AIComponents = {
+export const NpcPerceptionComponents = {
 	EnemyState: component<EnemyState>(),
 	EnemyType: component<EnemyType>(), //most behavior and stats are determined by this
 
@@ -111,17 +111,19 @@ export const AIComponents = {
 	//==============================
 
 	// Perception timer state
-	PerceptionTimer: component<{ firstSpottedTime?: number }>(),
+	// PerceptionTimer: component<{ firstSpottedTime?: number }>(),
 
-	// Behavior style tag components
-	ConserverTag: world.entity(),
-	SprayTag: world.entity(),
-	AmbusherTag: world.entity(),
+	// // Behavior style tag components
+	// ConserverTag: world.entity(),
+	// SprayTag: world.entity(),
+	// AmbusherTag: world.entity(),
 
-	// Out of ammo outcome tag components
-	EscapeTag: world.entity(),
-	HailMaryTag: world.entity(),
-	FreezeTag: world.entity(),
+	// // Out of ammo outcome tag components
+	// EscapeTag: world.entity(),
+	// HailMaryTag: world.entity(),
+	// FreezeTag: world.entity(),
+
+	Ally: component<AllyData>(),
 };
 
 export const EnemyTypeArray = [

@@ -20,6 +20,7 @@ import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { setupJabby } from "shared/systems/jabby";
 import { setupEvilWilly } from "client/clientutils/clientSetupEvilWilly";
 import assets from "shared/assets";
+import { setupFriendlyWilly } from "client/clientutils/clientSetupFriendlyWilly";
 
 @Controller({})
 export class StartUpController implements OnStart {
@@ -35,9 +36,12 @@ export class StartUpController implements OnStart {
 		// 2. Define Character Setup logic
 
 		setupEvilWilly();
+		setupFriendlyWilly();
 		const willow = Workspace.FindFirstChild("WillowsInPain");
 		const animator = willow!.FindFirstChild("Humanoid")?.FindFirstChild("Animator") as Animator;
-		const willowAnim = Make("Animation", { AnimationId: assets["anims/character/npc/movement/crosssarmidle.rbxm"] });
+		const willowAnim = Make("Animation", {
+			AnimationId: assets["anims/character/npc/movement/crosssarmidle.rbxm"],
+		});
 		const track = animator.LoadAnimation(willowAnim);
 		track.Play();
 

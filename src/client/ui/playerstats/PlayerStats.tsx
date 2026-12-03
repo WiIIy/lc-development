@@ -1,4 +1,5 @@
 /* eslint-disable roblox-ts/lua-truthiness */
+//src/ui/playerstats/PlayerStats.ts
 import React, { Element, useState } from "@rbxts/react";
 import { useAtom } from "@rbxts/react-charm";
 import {
@@ -16,7 +17,7 @@ import { UICONSTS } from "../Uistyle";
 const width = 0.28;
 const leftOffset = 0.015;
 
-function formatDebuffName(status: StatusEffect): string {
+export function formatDebuffName(status: StatusEffect): string {
 	if (status.bodyPart) {
 		return `${status.id} (${status.bodyPart})`;
 	}
@@ -30,7 +31,7 @@ function formatDebuffName(status: StatusEffect): string {
 // 	return status.id;
 // }
 
-function getStatusEffectIcon(id: string): string {
+export function getStatusEffectIcon(id: string): string {
 	const icons: Record<string, string> = {
 		//debuffs
 		Bleed: "rbxassetid://103603483427971",

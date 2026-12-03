@@ -2,23 +2,23 @@
 import { Entity, Name } from "@rbxts/jecs";
 import { HttpService } from "@rbxts/services";
 import world from "../world";
-import { CoreComponents } from "./corecomponents";
-import { PlayerComponents } from "./playercomponents";
-import { ItemComponents } from "./itemcomponents";
-import { AIComponents } from "./npccomponents";
-import { CombatComponents } from "./npccombatcomponents";
+import { CoreComponents } from "./corecomponents";;
 import { setSerdes } from "shared/utils/ecs/componentUtil";
-import { NpcBehaviorComponents } from "./npcbehaviorcomponents";
 import { CombatStateComponents } from "./combatstatecomponents";
+import { MedicalComponents } from "./medicalComponents";
+import { NpcCombatComponents } from "./npcCombatComponents";
+import { ItemComponents } from "./itemComponents";
+import { NpcPerceptionComponents } from "./npcComponents";
+import { PlayerComponents } from "./playerComponents";
 
 export const Components = {
 	...CoreComponents,
 	...PlayerComponents,
 	...ItemComponents,
-	...AIComponents,
-	...CombatComponents,
-	...NpcBehaviorComponents,
+	...NpcPerceptionComponents,
+	...NpcCombatComponents,
 	...CombatStateComponents,
+	...MedicalComponents,
 };
 
 for (const [key, value] of pairs(Components)) {

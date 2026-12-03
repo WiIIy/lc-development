@@ -1,5 +1,6 @@
-import React, { Element } from "@rbxts/react";
+import React, { Element, useState } from "@rbxts/react";
 import { UICONSTS } from "../Uistyle";
+import { formatDebuffName, getStatusEffectIcon } from "../playerstats/PlayerStats";
 
 const leftOffset = 0.015;
 
@@ -219,11 +220,79 @@ export function IndividualPlayerDisplay(props: PlayerListData): Element {
 				Position={UDim2.fromScale(1, 0.6)}
 				AnchorPoint={new Vector2(1, 0.5)}
 				BackgroundTransparency={1}
+				TextColor3={UICONSTS.color.white}
 			/>
+
+			{/*status effects*/}
+			<StatusEffectsDisplay effects={props.statusEffects} />
 		</frame>
 	);
 }
 
-export function StatusEffectsDisplay(props: StatusEffect[]) {}
+interface StatusEffectsDisplayProps {
+	effects: StatusEffect[];
+}
+
+export function StatusEffectsDisplay({ effects }: StatusEffectsDisplayProps): Element {
+	const [hoverIndex, setHoverIndex] = useState<number | undefined>(undefined);
+
+	return (
+		<frame Size={UDim2.fromScale(0.35, 0.4)} Position={UDim2.fromScale(0.65, 0.05)} BackgroundTransparency={1}>
+			<uilistlayout FillDirection="Horizontal" Padding={new UDim(0, 3)} VerticalAlignment="Center" />
+
+			{effects.map((effect, index) => (
+				<frame
+					key={`${effect.id}-${effect.bodyPart ?? "none"}-${index}`}
+					Size={UDim2.fromScale(0.2, 1)}
+					BackgroundTransparency={1}
+					Event={{
+						MouseEnter: () => setHoverIndex(index),
+						MouseLeave: () => setHoverIndex(undefined),
+					}}
+				>
+					<uiaspectratioconstraint AspectRatio={1} />
+
+					{hoverIndex === index && (
+						<textlabel
+							Text={formatDebuffName(effect)}
+							AutomaticSize="XY"
+							Position={UDim2.fromScale(0.5, 0.2)}
+							AnchorPoint={new Vector2(0, 1)}
+							BackgroundColor3={new Color3(0, 0, 0)}
+							BackgroundTransparency={0.3}
+							TextColor3={new Color3(1, 1, 1)}
+							TextSize={11}
+							ZIndex={10}
+						>
+							<uipadding
+								PaddingTop={new UDim(0, 4)}
+								PaddingBottom={new UDim(0, 4)}
+								PaddingLeft={new UDim(0, 6)}
+								PaddingRight={new UDim(0, 6)}
+							/>
+							<uistroke Thickness={1} Transparency={0.5} />
+							<uicorner CornerRadius={new UDim(0, 4)} />
+						</textlabel>
+					)}
+
+					{/* background (same asset as PlayerStats) + icon on top */}
+					<imagelabel
+						Size={UDim2.fromScale(1, 1)}
+						SizeConstraint="RelativeYY"
+						Image="rbxassetid://88850639803220"
+						BackgroundTransparency={1}
+					>
+						<imagelabel
+							Size={UDim2.fromScale(1, 1)}
+							SizeConstraint="RelativeYY"
+							Image={getStatusEffectIcon(effect.id)}
+							BackgroundTransparency={1}
+						/>
+					</imagelabel>
+				</frame>
+			))}
+		</frame>
+	);
+}
 
 //buffs debuffs should just be one unified status effect list
