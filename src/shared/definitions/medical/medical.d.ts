@@ -25,3 +25,5 @@ type MedicalLogEntry = {
 	time: number; // os.time()
 	text: string;
 };
+
+type ChangeReason = "expired" | "cleared" | "replaced" | "external";

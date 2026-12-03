@@ -6,93 +6,267 @@ import { ref } from "@willy/jecs-utils";
 import { RemoteEvents } from "server/network";
 import Components from "shared/components";
 import world from "shared/world";
-import { DEBUFF_IDS, DEBUFF_RULES, canAffect } from "shared/data/medical/debuffRules";
+import { DEBUFF_DURATION, DEBUFF_IDS, DEBUFF_RULES, canAffect } from "shared/data/medical/debuffRules";
 
+const LOG_MAX = 50;
+const POLL = 0.25;
 const FRIENDLY_WILLY_NAME = "FriendlyWilly"; // the practice dummy model in Workspace
+
+const GREEN = Color3.fromRGB(5, 97, 36);
+const RED = Color3.fromRGB(111, 36, 37);
+
+interface ButtonSelection {
+	effect: DebuffId;
+	bodyPart: DebuffBodyPart;
+	target: MedicalTarget;
+	player: Player; // needed to resolve the "self" target
+}
 
 function expand(bodyPart: DebuffBodyPart): DebuffBodyPart[] {
 	return bodyPart === "Both Eyes" ? ["Left Eye", "Right Eye"] : [bodyPart];
 }
 
-function makeEffect(effect: DebuffId, bodyPart: DebuffBodyPart): StatusEffect {
+function makeEffect(effect: DebuffId, bodyPart: DebuffBodyPart, duration?: number): StatusEffect {
 	return {
 		id: effect as StatusEffect["id"],
 		bodyPart: bodyPart as StatusEffect["bodyPart"],
 		startTime: os.time(),
 		type: "debuff",
+		durationLeft: duration,
 	};
 }
 
+const keyOf = (s: StatusEffect) => `${s.id}|${s.bodyPart ?? ""}`;
+
 @Service({})
 export class MedicalService implements OnStart {
+	private logEntries: MedicalLogEntry[] = [];
+	/** last effect list we logged for each entity, so any write (ours or anyone else's) gets diffed once */
+	private snapshots = new Map<Entity, StatusEffect[]>();
+
+	private buttonSelections = new Map<BasePart, ButtonSelection>();
+
 	onStart(): void {
 		RemoteEvents.requestMedicalAction.connect((player, action) => this.handle(player, action));
+		RemoteEvents.requestMedicalLogHistory.connect((player) => {
+			RemoteEvents.medicalLogHistory.fire(player, this.logEntries);
+		});
+
+		RemoteEvents.selectMedicalButton.connect((player, button, effect, bodyPart, target) => {
+			const folder = Workspace.FindFirstChild("friendlyWillyButtons");
+			if (folder === undefined || !button.IsDescendantOf(folder)) return; // only our buttons
+			if (!canAffect(effect, bodyPart)) return;
+			this.buttonSelections.set(button, { effect, bodyPart, target, player });
+			this.refreshButtons();
+		});
+
+		task.spawn(() => {
+			// eslint-disable-next-line no-constant-condition
+			while (true) {
+				task.wait(POLL);
+				this.tick();
+			}
+		});
 	}
+
+	private refreshButtons() {
+		const dead: BasePart[] = [];
+		for (const [button, sel] of this.buttonSelections) {
+			if (button.Parent === undefined) {
+				dead.push(button);
+				continue;
+			}
+			const e = this.resolveTarget(sel.player, sel.target, true);
+			const effects = e !== undefined ? (world.get(e, Components.ActiveStatusEffects) ?? []) : [];
+			const on = expand(sel.bodyPart).every((p) =>
+				effects.some((s) => (s.id as string) === sel.effect && (s.bodyPart as string) === p),
+			);
+			button.SetAttribute("On", on);
+			button.Color = on ? GREEN : RED;
+		}
+		for (const b of dead) this.buttonSelections.delete(b);
+	}
+
+	
+	// ---------- logging ----------
+
+	private emit(text: string) {
+		const entry: MedicalLogEntry = { time: os.time(), text };
+		this.logEntries.push(entry);
+		if (this.logEntries.size() > LOG_MAX) this.logEntries.remove(0);
+		RemoteEvents.medicalLogEntry.broadcast(entry);
+	}
+
+	private nameOf(e: Entity): string {
+		const ally = world.get(e, Components.Ally);
+		if (ally !== undefined) return ally.displayName;
+		const plr = world.get(e, Components.Player);
+		if (plr !== undefined) return plr.Name;
+		return world.get(e, Name) ?? `entity ${e}`;
+	}
+
+	private diffAndLog(e: Entity, after: StatusEffect[], reason: ChangeReason, actor?: Player) {
+		const before = this.snapshots.get(e) ?? [];
+		this.snapshots.set(e, after);
+		const name = this.nameOf(e);
+
+		const beforeKeys = new Set(before.map(keyOf));
+		const afterKeys = new Set(after.map(keyOf));
+
+		for (const s of after) {
+			if (beforeKeys.has(keyOf(s))) continue;
+			const dur = s.durationLeft !== undefined ? ` for ${s.durationLeft} seconds` : " until treated";
+			const by = actor !== undefined ? ` (inflicted by ${actor.Name})` : "";
+			this.emit(`[${name}] has ${s.id} on ${(s.bodyPart ?? "body").upper()}${dur}${by}`);
+		}
+		for (const s of before) {
+			if (afterKeys.has(keyOf(s))) continue;
+			const label = `${s.id} (${(s.bodyPart ?? "body").upper()})`;
+
+			if (actor !== undefined && reason !== "expired") {
+			this.emit(`[${name}] ${label} removed by ${actor.Name}`);
+			} else {
+				this.emit(`[${name}] ${label} has been lifted`);
+			}
+		}
+
+		this.refreshButtons()
+	}
+
+	/** every write in this service goes through here */
+	private writeEffects(e: Entity, list: StatusEffect[], reason: ChangeReason, actor?: Player) {
+		if (!this.snapshots.has(e)) this.snapshots.set(e, world.get(e, Components.ActiveStatusEffects) ?? []);
+		world.set(e, Components.ActiveStatusEffects, list); // always a new array
+		this.diffAndLog(e, list, reason, actor);
+	}
+
+	private tick() {
+		const now = os.time();
+		const all: [Entity, StatusEffect[]][] = [];
+		for (const [e, effects] of world.query(Components.ActiveStatusEffects)) all.push([e, effects]);
+
+		for (const [e, effects] of all) {
+			const alive = effects.filter(
+				(s) => s.durationLeft === undefined || s.startTime === undefined || now < s.startTime + s.durationLeft,
+			);
+			if (alive.size() !== effects.size()) {
+				this.writeEffects(e, alive, "expired");
+			} else if (this.snapshots.has(e)) {
+				// catches writes from other systems, but only for entities we already track
+				const snap = this.snapshots.get(e)!;
+				if (snap.size() !== effects.size() || effects.some((s, i) => keyOf(s) !== keyOf(snap[i]))) {
+					this.diffAndLog(e, effects, "external");
+				}
+			} else {
+				this.snapshots.set(e, effects); // first sighting: baseline, no log spam for default debuffs
+			}
+		}
+	}
+
+	// ---------- actions ----------
 
 	private handle(player: Player, action: MedicalAction) {
 		const e = this.resolveTarget(player, action.target);
 		if (e === undefined) return;
 
-		if (action.kind === "inflict") this.inflict(e, action.effect, action.bodyPart);
-		else if (action.kind === "clear") world.set(e, Components.ActiveStatusEffects, []);
-		else this.randomize(e);
+		if (action.kind === "inflict") this.inflict(player, e, action.effect, action.bodyPart);
+		else if (action.kind === "clear") this.writeEffects(e, [], "cleared", player);
+		else this.randomize(player, e);
 	}
 
-	private resolveTarget(player: Player, target: MedicalTarget): Entity | undefined {
+	private resolveTarget(player: Player, target: MedicalTarget, quiet = false): Entity | undefined {
 		if (target === "self") {
 			const playerEntity = ref.find(player);
-			if (playerEntity === undefined) warn(`[MedicalController] no entity for ${player.Name}`);
+			if (playerEntity === undefined && !quiet) warn(`[MedicalService] no entity for ${player.Name}`);
 			return playerEntity;
 		}
-
 		const model = Workspace.FindFirstChild(FRIENDLY_WILLY_NAME) as Model | undefined;
-		if (model === undefined) {
-			warn(`[MedicalController] Workspace.${FRIENDLY_WILLY_NAME} not found`);
-			return undefined;
-		}
-		let e = ref.find(model);
-		if (e === undefined) {
-			// the dummy has no ECS entity yet: give it just enough to hold statuses
-			e = world.entity();
-			ref.set(model, e);
-			world.set(e, Name, model.Name);
-		}
-		if (!world.has(e, Components.ActiveStatusEffects)) world.set(e, Components.ActiveStatusEffects, []);
+		const e = model !== undefined ? ref.find(model) : undefined;
+		if (e === undefined && !quiet) warn(`[MedicalService] ${FRIENDLY_WILLY_NAME} has no entity yet`);
 		return e;
 	}
 
-	/** returns a NEW array every time so the component change is always detected/replicated */
-	private withEffect(list: StatusEffect[], effect: DebuffId, bodyPart: DebuffBodyPart): StatusEffect[] {
+	private withEffect(list: StatusEffect[], effect: DebuffId, bodyPart: DebuffBodyPart, duration?: number) {
 		const result = [...list];
 		for (const part of expand(bodyPart)) {
 			const exists = result.some((s) => (s.id as string) === effect && (s.bodyPart as string) === part);
-			if (!exists) result.push(makeEffect(effect, part));
+			if (!exists) result.push(makeEffect(effect, part, duration));
 		}
 		return result;
 	}
 
-	private inflict(e: Entity, effect: DebuffId, bodyPart: DebuffBodyPart) {
+	private inflict(player: Player, e: Entity, effect: DebuffId, bodyPart: DebuffBodyPart, duration?: number) {
 		if (!canAffect(effect, bodyPart)) {
-			warn(`[MedicalController] "${effect}" can't affect "${bodyPart}", rejected`);
+			warn(`[MedicalService] "${effect}" can't affect "${bodyPart}", rejected`);
 			return;
 		}
 		const current = world.get(e, Components.ActiveStatusEffects) ?? [];
-		world.set(e, Components.ActiveStatusEffects, this.withEffect(current, effect, bodyPart));
+		const parts = expand(bodyPart) as string[];
+		const active = parts.every((p) =>
+			current.some((s) => (s.id as string) === effect && (s.bodyPart as string) === p),
+		);
+
+		if (active) {
+			// green button: toggle off
+			const remaining = current.filter(
+				(s) => !((s.id as string) === effect && parts.includes(s.bodyPart as string)),
+			);
+			this.writeEffects(e, remaining, "cleared", player);
+			return;
+		}
+		this.writeEffects(
+			e,
+			this.withEffect(current, effect, bodyPart, duration ?? DEBUFF_DURATION[effect]),
+			"external",
+			player,
+		);
 	}
 
-	/** 1+ random debuffs, each on a random valid body part */
-	private randomize(e: Entity) {
+	private randomize(player: Player, e: Entity) {
 		let list: StatusEffect[] = [];
 		for (const effect of DEBUFF_IDS) {
 			if (math.random() < 0.5) continue;
 			const parts = DEBUFF_RULES[effect];
-			list = this.withEffect(list, effect, parts[math.random(0, parts.size() - 1)]);
+			list = this.withEffect(list, effect, parts[math.random(0, parts.size() - 1)], DEBUFF_DURATION[effect]);
 		}
 		if (list.size() === 0) {
 			const effect = DEBUFF_IDS[math.random(0, DEBUFF_IDS.size() - 1)];
 			const parts = DEBUFF_RULES[effect];
-			list = this.withEffect(list, effect, parts[math.random(0, parts.size() - 1)]);
+			list = this.withEffect(list, effect, parts[math.random(0, parts.size() - 1)], DEBUFF_DURATION[effect]);
 		}
-		world.set(e, Components.ActiveStatusEffects, list);
+		this.writeEffects(e, list, "replaced", player);
+	}
+
+	/** Call from your item system when a bandage is used. */
+	useBandage(player: Player, e: Entity, bodyPart: DebuffBodyPart) {
+		const name = this.nameOf(e);
+		const part = bodyPart.upper();
+		const effects = world.get(e, Components.ActiveStatusEffects) ?? [];
+		const isBleed = (s: StatusEffect) =>
+			((s.id as string) === "Bleeding" || (s.id as string) === "ProfuseBleeding") &&
+			(s.bodyPart as string) === bodyPart;
+
+		if (!effects.some(isBleed)) {
+			this.emit(`[${name}] given BANDAGE by ${player.Name} on part ${part}, no changes, no bleeding on limb`);
+			return;
+		}
+
+		const now = os.time();
+		let halved = false;
+		const updated = effects.map((s) => {
+			if (!isBleed(s)) return s;
+			if (s.durationLeft === undefined) return { ...s, drainStopped: true };
+			halved = true;
+			const remaining = math.max(0, (s.startTime ?? now) + s.durationLeft - now);
+			return { ...s, startTime: now, duration: remaining / 2, drainStopped: true };
+		});
+
+		// same keys, so write directly and refresh the snapshot instead of diffing
+		world.set(e, Components.ActiveStatusEffects, updated);
+		this.snapshots.set(e, updated);
+		this.emit(
+			`[${name}] given BANDAGE by ${player.Name} on part ${part}, ` +
+				`${halved ? "bleeding duration halved, " : ""}bleeding hp drain stopped`,
+		);
 	}
 }

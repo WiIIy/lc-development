@@ -61,6 +61,7 @@ export const ReactiveMovementSystem = {
 				movement = "still";
 			}
 
+			// eslint-disable-next-line prefer-const
 			let [forwardAmount, rightAmount] = DIRECTIONS[movement];
 			if (forwardAmount > 0 && distance <= MIN_GAP) forwardAmount = 0;
 

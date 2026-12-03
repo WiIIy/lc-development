@@ -29,6 +29,7 @@ import { ReactiveMovementSystem } from "./behavior";
 import { NpcBehaviorSystems } from "./behavior";
 import { StunSystem } from "../combat/StunSystem";
 import { PlayerCombatSystem } from "../combat/PlayerCombatSystem";
+import { ReactiveFreezeDebugSystem } from "./debug/ReactiveFreezeDebugSystem";
 
 // 1) PreSimulation: write MoveTo / root CFrame before physics runs
 scheduler.addSystems(
@@ -75,7 +76,14 @@ scheduler.addSystems(
 );
 
 // 4) PostUpdate: cleanup runs after everything in Update
-scheduler.addSystems([TargetTransformCleanupSystem, TestReactiveCleanupSystem], Phases.PostUpdate);
+scheduler.addSystems(
+	[
+		TargetTransformCleanupSystem,
+		TestReactiveCleanupSystem,
+		// ReactiveFreezeDebugSystem
+	],
+	Phases.PostUpdate,
+);
 
 //TargetSetting → TargetTransformTracking → PursuitGoal → Memory →
 // PathRequest → PathFollow → PathGoalClear → Attack systems → TargetTransformCleanup

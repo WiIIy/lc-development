@@ -17,4 +17,10 @@ export const DEBUFF_IDS: DebuffId[] = ["Bleeding", "ProfuseBleeding", "Fracture"
 export function canAffect(effect: DebuffId, bodyPart: DebuffBodyPart): boolean {
 	return DEBUFF_RULES[effect]?.includes(bodyPart) ?? false;
 }
- 
+
+export const DEBUFF_DURATION: Partial<Record<DebuffId, number>> = {
+	Bleeding: 30,
+	ProfuseBleeding: 20,
+	Blindness: 15,
+	// Fracture / Unsalvageable: until treated
+};

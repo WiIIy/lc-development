@@ -10,6 +10,7 @@ import { ref } from "@willy/jecs-utils";
 import { setDescendantsNetworkOwner } from "shared/utils/world/setDescendant";
 import { MEMORY_STOP, APPROACH_TIMEOUT } from "../pathing/MemorySystem";
 import { resetPathState } from "../utils/resetPathState";
+import { clearTarget } from "../utils/clearTarget";
 
 const LOSS_GRACE = 0.3; // failed checks must persist this long before the target is dropped (two ticks)
 const UPPER_BODY = new Vector3(0, 2, 0);
@@ -31,7 +32,7 @@ function clearRay(eye: Vector3, to: Vector3): boolean {
 
 
 function setTarget(e: Entity, newTarget: Entity) {
-	world.remove(e, pair(Components.Target as Entity, Wildcard) as Id<TagDiscriminator>);
+	clearTarget(e);
 	world.add(e, pair(Components.Target as Entity, newTarget) as Id<TagDiscriminator>);
 
 	// reacquired: cancel any memory behavior, pursuit will write a fresh PathGoal
@@ -49,7 +50,7 @@ function setTarget(e: Entity, newTarget: Entity) {
 }
 
 function loseTarget(e: Entity, reason: LossReason, lost: Entity, now: number) {
-	world.remove(e, pair(Components.Target as Entity, Wildcard) as Id<TagDiscriminator>);
+	clearTarget(e);
 
 	// server takes the npc back (setDescendantsNetworkOwner must accept undefined = server)
 	const model = world.get(e, Components.Basepart)?.Parent;
@@ -246,7 +247,7 @@ export const TargetTransformCleanupSystem = {
 	name: "TargetTransformCleanupSystem",
 	system: () => {
 		for (const [e] of trackerRemoved) {
-			world.remove(e, pair(Components.Target, Wildcard));
+			clearTarget(e);
 		}
 
 		for (const [e] of targetRemoved) {

@@ -83,6 +83,9 @@ interface ClientToServerEvents {
 	requestProfileSync: () => void;
 	requestKeybindDeath: () => void;
 	requestMedicalAction: (action: MedicalAction) => void;
+
+	requestMedicalLogHistory: () => void;
+	selectMedicalButton: (button: BasePart, effect: DebuffId, bodyPart: DebuffBodyPart, target: MedicalTarget) => void;
 }
 
 interface ServerToClientEvents {
@@ -110,6 +113,8 @@ interface ServerToClientEvents {
 	syncEntityData(targetInstance: Instance, npcData: NpcData): void;
 	// syncEntityCounts: (data: WorldEntityData) => void;
 	profileSync: (data: ProfileData) => void;
+	medicalLogEntry: (entry: MedicalLogEntry) => void;
+	medicalLogHistory: (entries: MedicalLogEntry[]) => void;
 }
 
 interface ClientToServerFunctions {

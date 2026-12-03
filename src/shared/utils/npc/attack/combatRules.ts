@@ -1,3 +1,4 @@
+//src/shared/utils/npc/attack/combatRules.ts
 // Rules BOTH brains and the executor obey. A rule that lives here cannot drift between the two behaviors.
 import { Entity } from "@rbxts/jecs";
 import world from "shared/world";

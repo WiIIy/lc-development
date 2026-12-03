@@ -11,7 +11,8 @@ Flamework Singletons
 Avoid:
 No conflicting variable names with the roblox-ts compiler (end, error, next, local)
 No usage of type any (instead use "as unknown as Type" type projections, typeOf(), typeIs(), or a declarations ts file for global types)
-No cross boundary imports (client and server should only import from their side or shared, shared cannot import from client or server except through ClientContext or ServerContext	)
+No cross boundary imports (client and server should only import from their side or shared, shared cannot import from client or server except through ClientContext or ServerContext)
+On shared components, mark components for replication before using task.delay(1, add components here) to properly initiate it
 
 Principles/Design:
 - Modular behavior. one component out, entire behavior goes away
