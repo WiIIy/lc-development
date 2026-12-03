@@ -15,9 +15,7 @@ type StatKey =
 	| "recoilReductionMultiplier"
 	| "staminaAbsorptionMultiplier"
 	| "staminaRegen" // per second
-	| "fatigue" // 0-1 aim lag
-	| "sickness" // 0-1
-	| "brainFog"; // 0-1
+	| "fatigue"; // 0-1 aim lag
 
 type StatBlock = Record<StatKey, number>;
 

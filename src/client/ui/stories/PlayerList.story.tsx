@@ -9,7 +9,7 @@ export = (frame: Frame) => {
 	const root = ReactRoblox.createRoot(frame);
 	root.render(
 		<ReflexProvider producer={GameRouter.gameProducer}>
-			<PlayerList />
+			<PlayerList previewMode={true}/>
 		</ReflexProvider>,
 	);
 

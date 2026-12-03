@@ -1,20 +1,13 @@
 import React, { Element, useState } from "@rbxts/react";
 import { UICONSTS } from "../Uistyle";
 import { formatDebuffName, getStatusEffectIcon } from "../playerstats/PlayerStats";
+import { useAtom } from "@rbxts/react-charm";
+import { playerListAtom } from "client/clientAtoms";
 
 const leftOffset = 0.015;
 
 interface PlayerListProps {
 	previewMode?: boolean;
-}
-
-interface PlayerListData {
-	name: string;
-	username: string;
-	highlightColor: Color3;
-	statusEffects: StatusEffect[];
-	scrips: number;
-	health: number; //value of 0-1. like a percent scale thing
 }
 
 const dummyPlayerData: PlayerListData[] = [
@@ -113,6 +106,12 @@ const dummyPlayerData: PlayerListData[] = [
 const bgTransparencyForTesting = 1;
 
 export function PlayerList({ previewMode = false }: PlayerListProps): Element {
+	// const livePlayers = useAtom(playerListAtom);
+	let players = dummyPlayerData;
+	if (!previewMode) {
+		players = useAtom(playerListAtom);
+}
+
 	return (
 		<frame
 			Size={UDim2.fromScale(0.2, 0.38)}
@@ -121,7 +120,7 @@ export function PlayerList({ previewMode = false }: PlayerListProps): Element {
 			BackgroundTransparency={bgTransparencyForTesting}
 		>
 			<uilistlayout FillDirection={"Vertical"} VerticalAlignment={"Center"} />
-			{dummyPlayerData.map((data) => (
+			{players.map((data) => (
 				<IndividualPlayerDisplay
 					key={data.username}
 					name={data.name}

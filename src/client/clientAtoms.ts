@@ -37,6 +37,8 @@ export const playerActionAtom = atom<PlayerBehaviorState>({
 	actionState: "idle",
 });
 
+export const playerListAtom = atom<PlayerListData[]>([]);
+
 //npc state
 export const updateNpcUiState = atom<NpcData>({
 	entity: "100",

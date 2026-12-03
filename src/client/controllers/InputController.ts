@@ -166,6 +166,9 @@ const ActionHandlers = {
 			if (ClientContext.ViewmodelController) {
 				ClientContext.ViewmodelController.camera = Workspace.CurrentCamera!;
 			}
+			if (ClientContext.PlayerStateController){
+				ClientContext.PlayerStateController.refreshPlayerList(Players.LocalPlayer);
+			}
 
 			const hum =
 				(Players.LocalPlayer.Character?.FindFirstChild("Humanoid") as Humanoid) ||

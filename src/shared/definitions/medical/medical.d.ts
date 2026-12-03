@@ -20,3 +20,8 @@ type MedicalAction =
 	| { kind: "inflict"; target: MedicalTarget; effect: DebuffId; bodyPart: DebuffBodyPart }
 	| { kind: "clear"; target: MedicalTarget }
 	| { kind: "randomize"; target: MedicalTarget };
+
+type MedicalLogEntry = {
+	time: number; // os.time()
+	text: string;
+};

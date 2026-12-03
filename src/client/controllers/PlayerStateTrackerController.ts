@@ -14,21 +14,11 @@ import {
 	maxBloodAtom,
 	activeStatusEffectsAtom,
 	playerActionAtom,
+	playerListAtom,
 } from "client/clientAtoms";
 import world from "shared/world";
 import { ClientContext } from "shared/ClientContext";
 import { RemoteEvents } from "client/network";
-
-const playerListAtom = atom<PlayerListData[]>([]);
-
-export interface PlayerListData {
-	name: string;
-	username: string;
-	highlightColor: Color3;
-	statusEffects: StatusEffect[];
-	scrips: number;
-	health: number; // 0-1
-}
 
 type StateKey = keyof PlayerBehaviorState;
 type StateListener<K extends StateKey> = (newState: PlayerBehaviorState[K], oldState: PlayerBehaviorState[K]) => void;
@@ -75,7 +65,7 @@ export class PlayerStateController implements OnStart, OnRender {
 	private listeners = new Map<StateKey, Set<(n: never, o: never) => void>>();
 
 	constructor() {
-		ClientContext.PlayerStateTrackerController = this;
+		ClientContext.PlayerStateController = this;
 	}
 
 	onStart(): void {
@@ -94,6 +84,7 @@ export class PlayerStateController implements OnStart, OnRender {
 		const staminaObserver = observer(world.query(Components.Stamina), (e) => {
 			if (e !== ref.find(Players.LocalPlayer)) return;
 
+			print("stamina observer")
 			const currStam = world.get(e, Components.Stamina)?.current;
 			const maxStam = world.get(e, Components.Stamina)?.max;
 			if (currStam === undefined || maxStam === undefined) return;
@@ -104,6 +95,7 @@ export class PlayerStateController implements OnStart, OnRender {
 		const healthObserver = observer(world.query(Components.Health), (e) => {
 			if (e !== ref.find(Players.LocalPlayer)) return;
 
+			print("health observer")
 			const currHealth = world.get(e, Components.Health)?.current;
 			const maxHealth = world.get(e, Components.Health)?.max;
 			if (currHealth === undefined || maxHealth === undefined) return;
@@ -114,11 +106,12 @@ export class PlayerStateController implements OnStart, OnRender {
 		const bloodObserver = observer(world.query(Components.Blood), (e) => {
 			if (e !== ref.find(Players.LocalPlayer)) return;
 
-			const currStam = world.get(e, Components.Blood)?.current;
-			const maxStam = world.get(e, Components.Blood)?.max;
-			if (currStam === undefined || maxStam === undefined) return;
-			currentBloodAtom(currStam);
-			maxBloodAtom(maxStam);
+			print("blood observer")
+			const currBlood = world.get(e, Components.Blood)?.current;
+			const maxBlood = world.get(e, Components.Blood)?.max;
+			if (currBlood === undefined || maxBlood === undefined) return;
+			currentBloodAtom(currBlood);
+			maxBloodAtom(maxBlood);
 		});
 
 		const activeStatusEffectsObserver = observer(world.query(Components.ActiveStatusEffects), (e) => {
@@ -132,6 +125,7 @@ export class PlayerStateController implements OnStart, OnRender {
 		observer(world.query(Components.Player), () => this.markPlayerListDirty());
 		observer(world.query(Components.Health), () => this.markPlayerListDirty());
 		observer(world.query(Components.ActiveStatusEffects), () => this.markPlayerListDirty());
+		observer(world.query(Components.Ally), () => this.markPlayerListDirty());
 
 		Players.PlayerRemoving.Connect((leaving) => this.refreshPlayerList(leaving));
 
@@ -139,6 +133,11 @@ export class PlayerStateController implements OnStart, OnRender {
 			// print("wah");
 			RemoteEvents.updatePlayerBehavior(now);
 		});
+
+		// end of onStart, after registering hooks/observers
+		this.refreshPlayerList();
+		// and after a short delay, to cover late initial sync
+		task.delay(1, () => this.refreshPlayerList());
 	}
 
 	onRender(dt: number): void {
@@ -269,7 +268,7 @@ export class PlayerStateController implements OnStart, OnRender {
 			this.refreshPlayerList();
 		});
 	}
-	private refreshPlayerList(exclude?: Player) {
+	public refreshPlayerList(exclude?: Player) {
 		const list: PlayerListData[] = [];
 
 		for (const [e, plr] of world.query(Components.Player)) {
@@ -284,6 +283,18 @@ export class PlayerStateController implements OnStart, OnRender {
 				highlightColor: getHighlightColor(plr),
 				statusEffects: statusEffects ?? [],
 				scrips: 0, // TODO: read from a replicated Scrips component once it exists
+				health: health && health.max > 0 ? math.clamp(health.current / health.max, 0, 1) : 1,
+			});
+		}
+
+		for (const [e, ally] of world.query(Components.Ally)) {
+			const health = world.get(e, Components.Health);
+			list.push({
+				name: ally.displayName,
+				username: ally.subtitle, // no "@", it's just a label
+				highlightColor: ally.highlightColor,
+				statusEffects: world.get(e, Components.ActiveStatusEffects) ?? [],
+				scrips: 0,
 				health: health && health.max > 0 ? math.clamp(health.current / health.max, 0, 1) : 1,
 			});
 		}

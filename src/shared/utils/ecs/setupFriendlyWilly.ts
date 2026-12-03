@@ -1,10 +1,12 @@
 // src/shared/utils/ecs/setupFriendlyWilly.ts
-import { Name } from "@rbxts/jecs";
 import { Workspace } from "@rbxts/services";
 import { ref } from "@willy/jecs-utils";
 import Components from "shared/components";
 import world from "shared/world";
 import { initMedicalStats } from "shared/utils/medical/medicalStats";
+import { server } from "shared/network";
+import Replecs from "@rbxts/replecs";
+import { Entity, Id, Name, TagDiscriminator } from "@rbxts/jecs";
 
 export const FRIENDLY_WILLY_NAME = "FriendlyWilly";
 
@@ -24,17 +26,23 @@ export function setupFriendlyWilly(overrides: MedicalOverrides = {}): Model | un
 
 	const entity = world.entity();
 	ref.set(model, entity); // set before anything that looks the entity up by model
-	world.set(entity, Name, model.Name);
-	world.set(entity, Components.Model, model);
-	world.set(entity, Components.Transform, hrp.CFrame); // TransformSystem keeps it following the basepart
-	world.set(entity, Components.Basepart, hrp);
-	world.set(entity, Components.Humanoid, humanoid);
-	world.set(entity, Components.Ally, {
-		displayName: "FriendlyWilly",
-		subtitle: "Ally",
-		highlightColor: new Color3(0.43, 0.24, 0.13),
-	});
+	server.set_networked(entity);
+	server.set_reliable(entity, Components.Ally);
+	server.set_reliable(entity, Components.Health);
+	server.set_reliable(entity, Components.ActiveStatusEffects);
 
+	task.delay(1, () => {
+		world.set(entity, Name, model.Name);
+		world.set(entity, Components.Model, model);
+		world.set(entity, Components.Transform, hrp.CFrame); // TransformSystem keeps it following the basepart
+		world.set(entity, Components.Basepart, hrp);
+		world.set(entity, Components.Humanoid, humanoid);
+		world.set(entity, Components.Ally, {
+			displayName: "FriendlyWilly",
+			subtitle: "Ally",
+			highlightColor: new Color3(0.43, 0.24, 0.13),
+		});
+	});
 	const animator = humanoid.FindFirstChildOfClass("Animator");
 	if (animator !== undefined) world.set(entity, Components.Animator, animator);
 

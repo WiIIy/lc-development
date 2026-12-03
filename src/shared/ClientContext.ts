@@ -17,24 +17,25 @@ export interface IMirrorController {
 	destroyMirror: () => void;
 }
 
-export interface IPlayerStateTrackerController {
+export interface IPlayerStateController {
 	setActionState(state: ActionState): void;
 	movementState: MovementState;
 	environmentState: EnvironmentState;
 	bodyState: BodyState;
 	speedState: SpeedState;
 	actionState: ActionState;
+	refreshPlayerList(exclude?: Player): void;
 }
 
 export interface IUIController {
 	entityDetailsRoot: BillboardGui;
 }
 
+
 // Export a global container
 export const ClientContext = {
 	ViewmodelController: undefined as IViewmodelController | undefined,
 	MirrorController: undefined as IMirrorController | undefined,
 	UIController: undefined as IUIController | undefined,
-	PlayerStateTrackerController: undefined as IPlayerStateTrackerController | undefined,
-	// PlayerStateTrackerController: undefined as I
+	PlayerStateController: undefined as IPlayerStateController | undefined,
 };

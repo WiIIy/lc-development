@@ -4,7 +4,7 @@ import { OnStart, Service } from "@flamework/core";
 import world from "shared/world";
 import { Players, RunService, Workspace } from "@rbxts/services";
 import { Components } from "shared/components";
-import { Entity, Id, Name, OnRemove, pair, Tag, TagDiscriminator, Wildcard } from "@rbxts/jecs";
+import { Entity, Id, Name, OnChange, OnRemove, pair, Tag, TagDiscriminator, Wildcard } from "@rbxts/jecs";
 import Replecs from "@rbxts/replecs";
 import { promiseR6 } from "@rbxts/promise-character";
 import { Character } from "@rbxts/wcs";
@@ -47,7 +47,7 @@ interface AnimateScript extends LocalScript {
 
 @Service({})
 class StartUpService implements OnStart {
-	constructor(private readonly inventoryService: InventoryService) { }
+	constructor(private readonly inventoryService: InventoryService) {}
 
 	onStart() {
 		setupJabby();
@@ -59,6 +59,16 @@ class StartUpService implements OnStart {
 			world.set(playerEntity, Name, plr.Name);
 			world.add(playerEntity, Replecs.networked as unknown as Id<TagDiscriminator>);
 			server.set_networked(playerEntity);
+			server.set_pair(playerEntity, pair(Replecs.Relation, Components.CurrentlyEquipped));
+
+			//mark before setting value
+			server.set_reliable(playerEntity, Components.Health);
+			server.set_reliable(playerEntity, Components.Stamina);
+			server.set_reliable(playerEntity, Components.Blood);
+
+			server.set_reliable(playerEntity, Components.Player);
+			server.set_reliable(playerEntity, Components.ActiveStatusEffects);
+
 			// world.set(playerEntity, Components.PlayerString, plr.Name);
 			// print("set player string");
 
@@ -140,6 +150,8 @@ class StartUpService implements OnStart {
 				// print(world.get(playerEntity, Components.Blood));
 				task.delay(1, () => {
 					world.set(playerEntity, Components.Health, { current: 100, max: 100 });
+					world.set(playerEntity, Components.Blood, { current: 100, max: 100 });
+					world.set(playerEntity, Components.Stamina, { current: 100, max: 100 });
 				});
 
 				//Unhandled Promise rejection:
@@ -218,13 +230,6 @@ class StartUpService implements OnStart {
 				// const lol = pair(Components.CurrentlyEquipped, Wildcard) as Id;
 
 				// replicate components
-				server.set_pair(playerEntity, pair(Replecs.Relation, Components.CurrentlyEquipped));
-
-				server.set_reliable(playerEntity, Components.Health);
-				server.set_reliable(playerEntity, Components.Stamina);
-
-				server.set_reliable(playerEntity, Components.Player);
-				server.set_reliable(playerEntity, Components.ActiveStatusEffects);
 
 				// print(
 				// 	"replecs:",
@@ -280,6 +285,7 @@ class StartUpService implements OnStart {
 			const playerEntityId = ref.find(player);
 			if (playerEntityId !== undefined) {
 				// Remove playerEntity from world when player leaves
+				ref.delete(player);
 				world.delete(playerEntityId);
 				print(`Removed playerEntity for player: ${player.Name}`);
 			}

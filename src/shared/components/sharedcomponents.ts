@@ -19,6 +19,7 @@ const shared_components = {
 	stamina: Components.Stamina,
 	relation: Replecs.Relation,
 	activeStatusEffects: Components.ActiveStatusEffects,
+	ally: Components.Ally,
 };
 
 // Mark each component as shared and set its name

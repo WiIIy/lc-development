@@ -29,8 +29,6 @@ export const BASE_STATS: StatBlock = {
 	staminaAbsorptionMultiplier: 0,
 	staminaRegen: 10,
 	fatigue: 0,
-	sickness: 0,
-	brainFog: 0,
 };
 
 const SIGNED: [number, number] = [-1, 1];
@@ -49,8 +47,6 @@ export const STAT_LIMITS: Partial<Record<StatKey, [number, number]>> = {
 	recoilReductionMultiplier: SIGNED,
 	staminaAbsorptionMultiplier: SIGNED,
 	fatigue: UNIT,
-	sickness: UNIT,
-	brainFog: UNIT,
 	speed: [0, math.huge],
 	staminaRegen: [0, math.huge],
 };
