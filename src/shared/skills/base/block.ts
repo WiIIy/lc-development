@@ -17,7 +17,7 @@ export class MeleeBlock extends Skill {
 	private holdId = 0;
 
 	meleeBlockStart() {
-		print("meleeBlockStart");
+		// print("meleeBlockStart");
 		this.holding = true;
 		this.holdId += 1;
 		const id = this.holdId;

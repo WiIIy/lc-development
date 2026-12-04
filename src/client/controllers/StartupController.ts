@@ -37,7 +37,7 @@ export class StartUpController implements OnStart {
 
 		setupEvilWilly();
 		setupFriendlyWilly();
-		const willow = Workspace.FindFirstChild("WillowsInPain");
+		const willow = Workspace.Characters.WillowsInPain;
 		const animator = willow!.FindFirstChild("Humanoid")?.FindFirstChild("Animator") as Animator;
 		const willowAnim = Make("Animation", {
 			AnimationId: assets["anims/character/npc/movement/crosssarmidle.rbxm"],

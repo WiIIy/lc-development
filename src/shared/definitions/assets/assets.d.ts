@@ -55,8 +55,15 @@ interface Workspace {
 		EnemyContainer: Folder;
 	};
 
-	EvilWilly: Model;
-	evilWillyButtons: evilWillyButtons;
+	Characters: Folder & {
+		EvilWilly: Model;
+		FriendlyWilly: Model;
+		WillowsInPain: Model;
+	};
+	Buttons: Folder & {
+		evilWillyButtons: evilWillyButtons;
+		friendlyWillyButtons: friendlyWillyButtons;
+	};
 
 	// Mirror: Model & {
 	// 	Mirror: BasePart;

@@ -28,7 +28,7 @@ export function equipNpcWeapon(e: Entity, weaponId: string) {
 export function setupEvilWilly(config: EvilWillyConfig = DEFAULT_CONFIG) {
 	let model: Model;
 	if (template === undefined) {
-		model = Workspace.WaitForChild("EvilWilly") as Model;
+		model = Workspace.Characters.EvilWilly as Model;
 		template = model.Clone();
 	} else {
 		model = template.Clone();

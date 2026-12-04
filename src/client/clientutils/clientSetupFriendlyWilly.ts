@@ -32,7 +32,7 @@ function getEffects(t: MedicalTarget): StatusEffect[] {
 }
 
 export function setupFriendlyWilly() {
-	const buttons = Workspace.WaitForChild("friendlyWillyButtons", 10) as friendlyWillyButtons | undefined;
+	const buttons = Workspace.Buttons.WaitForChild("friendlyWillyButtons", 10) as friendlyWillyButtons | undefined;
 	if (buttons === undefined) {
 		warn("[FriendlyWilly] Workspace.friendlyWillyButtons not found after 10s, buttons disabled");
 		return;

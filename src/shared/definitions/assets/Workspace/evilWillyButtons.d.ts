@@ -65,7 +65,7 @@ type evilWillyButtons = Folder & {
 	};
 	Pathfinding: Part & {
 		ClickDetector: ClickDetector;
-		Pathfinding: SurfaceGui & {
+		SurfaceGui: SurfaceGui & {
 			Frame: Frame & {
 				TextLabel: TextLabel;
 			};

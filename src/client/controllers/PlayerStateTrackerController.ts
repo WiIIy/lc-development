@@ -19,6 +19,7 @@ import {
 import world from "shared/world";
 import { ClientContext } from "shared/ClientContext";
 import { RemoteEvents } from "client/network";
+import { Wildcard, pair } from "@rbxts/jecs";
 
 type StateKey = keyof PlayerBehaviorState;
 type StateListener<K extends StateKey> = (newState: PlayerBehaviorState[K], oldState: PlayerBehaviorState[K]) => void;
@@ -84,7 +85,7 @@ export class PlayerStateController implements OnStart, OnRender {
 		const staminaObserver = observer(world.query(Components.Stamina), (e) => {
 			if (e !== ref.find(Players.LocalPlayer)) return;
 
-			print("stamina observer")
+			// print("stamina observer")
 			const currStam = world.get(e, Components.Stamina)?.current;
 			const maxStam = world.get(e, Components.Stamina)?.max;
 			if (currStam === undefined || maxStam === undefined) return;
@@ -95,7 +96,7 @@ export class PlayerStateController implements OnStart, OnRender {
 		const healthObserver = observer(world.query(Components.Health), (e) => {
 			if (e !== ref.find(Players.LocalPlayer)) return;
 
-			print("health observer")
+			// print("health observer")
 			const currHealth = world.get(e, Components.Health)?.current;
 			const maxHealth = world.get(e, Components.Health)?.max;
 			if (currHealth === undefined || maxHealth === undefined) return;
@@ -106,7 +107,7 @@ export class PlayerStateController implements OnStart, OnRender {
 		const bloodObserver = observer(world.query(Components.Blood), (e) => {
 			if (e !== ref.find(Players.LocalPlayer)) return;
 
-			print("blood observer")
+			// print("blood observer")
 			const currBlood = world.get(e, Components.Blood)?.current;
 			const maxBlood = world.get(e, Components.Blood)?.max;
 			if (currBlood === undefined || maxBlood === undefined) return;

@@ -6,6 +6,10 @@ export const ALL_PROPS = [...PICKUPABLE_PROPS, ...HIGHLIGHT_ONLY_PROPS];
 
 export const ALL_STACKABLE_ITEMS = ["Knife", "Molotov", "Detonator"];
 
+export const ALL_SCRAPS = ["Duct Tape"];
+
+//-- MELEE ---------------------------------------------------------------------
+
 export const ALL_MELEE_WEAPONS = [
 	"Fists",
 	"Fireaxe",
@@ -15,11 +19,31 @@ export const ALL_MELEE_WEAPONS = [
 	"Sledgehammer",
 	"Gauntlet",
 	"Claw",
-	"Jesus",
+	"Katana",
+	"Hammer",
 	"Lobotomizer",
 	"Teeth", //teeth the chainsaw has melee behaviors so its registered here too, maybe extend chainsaw class from basemelee? hm
 ] as const;
 
+//-- MEDICAL ---------------------------------------------------------------------
+export const ALL_SERUMS = ["15", "Abx", "Cs", "Cyn", "G", "Hcl", "Stem", "Tar", "Tpn"];
+
+export const ALL_MEDICAL_ITEMS = ["IFAK", "Bandage", "Gauze", "Tourniquet", "Epi", "Magnesium", ...ALL_SERUMS];
+
+//-- GUN ---------------------------------------------------------------------
+export const ALL_PISTOLS = ["Vag73", "Silenced Pistol", "Taurus", "Flare"];
+export const ALL_SMGS = ["M10"];
+export const ALL_RIFLES = ["Serpent"];
+export const ALL_SHOTGUNS = ["A300"];
+export const ALL_SNIPERS = ["R50"];
+export const ALL_FIREARMS = ["Pistol", ...ALL_PISTOLS, ...ALL_SMGS, ...ALL_SHOTGUNS, ...ALL_RIFLES, ...ALL_SNIPERS];
+
+//-- THROWABLE ---------------------------------------------------------------------
+export const EMBEDDED_THROWABLES = ["Knife", "Kabar", "Detonator"]; //fixed trajectory weight and length
+export const NONEMBEDDED_THROWABLES = ["Rat", "Grenade", "Brick"];
+export const ALL_THROWABLES = [...EMBEDDED_THROWABLES, ...NONEMBEDDED_THROWABLES];
+
+//-- MISC ---------------------------------------------------------------------
 export const WALKMAN = ["Walkman"];
 export const DRONE_ITEM = ["Drone"]; //stored here so it gets highlighted and you can pick it up
 export const CHAINSAW = ["Teeth"];
@@ -29,6 +53,7 @@ export const JERRYCAN = ["Jerrycan"];
 export const LIGHTER = ["Lighter"];
 export const ANTLER = ["Antler"];
 export const DRONE = ["Droneremote"]; //the droneremote is the main functionality item thats welded to the right arm/main. the drone wll be welded to the left arm in the drone skill
+
 export const ALL_MISC_ITEM = [
 	...CHAINSAW,
 	...MOLOTOV,
@@ -41,18 +66,19 @@ export const ALL_MISC_ITEM = [
 	...ANTLER,
 ];
 
-export const ALL_PISTOLS = ["Vag73", "Silenced Pistol", "Taurus"];
-export const ALL_SMGS = ["M10"];
-export const ALL_RIFLES = ["Serpent"];
-export const ALL_SHOTGUNS = ["Breach Shotgun"];
-export const ALL_SNIPERS = ["R50"];
-export const ALL_FIREARMS = ["Pistol", ...ALL_PISTOLS, ...ALL_SMGS, ...ALL_SHOTGUNS, ...ALL_RIFLES, ...ALL_SNIPERS];
+//-- MISC ---------------------------------------------------------------------
+export const ALL_FOODS = ["Sandwich"];
 
-export const EMBEDDED_THROWABLES = ["Knife", "Kabar", "Detonator"]; //fixed trajectory weight and length
-export const NONEMBEDDED_THROWABLES = ["Rat", "Grenade"];
-export const ALL_THROWABLES = [...EMBEDDED_THROWABLES, ...NONEMBEDDED_THROWABLES];
-
-export const ALL_ITEMS = [...ALL_THROWABLES, ...ALL_MELEE_WEAPONS, ...ALL_FIREARMS, ...ALL_MISC_ITEM];
+//-- ALL ---------------------------------------------
+export const ALL_ITEMS = [
+	...ALL_THROWABLES,
+	...ALL_MELEE_WEAPONS,
+	...ALL_FIREARMS,
+	...ALL_MISC_ITEM,
+	...ALL_MEDICAL_ITEMS,
+	...ALL_SCRAPS,
+	...ALL_FOODS,
+];
 
 export type MeleeWeapons = typeof ALL_MELEE_WEAPONS[number];
 export const EMPTY_ITEM_NAME = "";
@@ -66,7 +92,6 @@ export const ItemAliases: Record<string, string> = {
 	"H&J R50": "R50",
 	"Gerasimenko Vag73": "Vag73",
 	"HAL M10": "M10",
-	"Jesus & Judas": "Jesus",
 	"Breach Shotgun": "Breach",
 	// You can map the rest of your dossier items here!
 	// "Mesin K.O.": "Fists",

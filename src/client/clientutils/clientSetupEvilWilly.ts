@@ -29,7 +29,7 @@ function bindOnColor(button: BasePart) {
 }
 
 const setWeaponLabel = (text: string) => {
-	Workspace.evilWillyButtons.Weapon.SurfaceGui.Frame.TextLabel.Text = text;
+	Workspace.Buttons.evilWillyButtons.Weapon.SurfaceGui.Frame.TextLabel.Text = text;
 };
 
 function setupComponentToggle(button: Button, component: Id<TagDiscriminator>) {
@@ -49,7 +49,7 @@ function setupComponentToggle(button: Button, component: Id<TagDiscriminator>) {
 
 export function setupEvilWilly() {
 	task.wait(2);
-	const buttons = Workspace.evilWillyButtons;
+	const buttons = Workspace.FindFirstChild("Buttons")?.FindFirstChild("evilWillyButtons") as evilWillyButtons;
 
 	const toggles: [Button, Id<TagDiscriminator>][] = [
 		[buttons["Sight Tracking"], tag(Components.SightTracking)],

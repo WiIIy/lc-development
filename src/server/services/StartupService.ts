@@ -30,6 +30,7 @@ import { setupJabby } from "shared/systems/jabby";
 import { server } from "shared/network";
 import { setupEvilWilly } from "shared/utils/ecs/setupEvilWilly";
 import { setupFriendlyWilly } from "shared/utils/ecs/setupFriendlyWilly";
+import { initMedicalStats } from "shared/utils/medical/medicalStats";
 
 interface AnimationValue extends StringValue {
 	WalkAnim: Animation;
@@ -57,14 +58,16 @@ class StartUpService implements OnStart {
 		Players.PlayerAdded.Connect((plr) => {
 			const playerEntity = ref(plr); //creates entity with reference to player instance, returns the entity, not a component ig? (components are entities but entities arent always components)
 			world.set(playerEntity, Name, plr.Name);
-			world.add(playerEntity, Replecs.networked as unknown as Id<TagDiscriminator>);
+			// world.add(playerEntity, Replecs.networked as unknown as Id<TagDiscriminator>); //redundant
 			server.set_networked(playerEntity);
-			server.set_pair(playerEntity, pair(Replecs.Relation, Components.CurrentlyEquipped));
+			// server.set_pair(playerEntity, pair(Replecs.Relation, Components.CurrentlyEquipped));
+			server.set_relation(playerEntity, Components.CurrentlyEquipped);
 
 			//mark before setting value
 			server.set_reliable(playerEntity, Components.Health);
 			server.set_reliable(playerEntity, Components.Stamina);
 			server.set_reliable(playerEntity, Components.Blood);
+			// server.set_reliable(playerEntity, Components.CurrentlyEquipped);
 
 			server.set_reliable(playerEntity, Components.Player);
 			server.set_reliable(playerEntity, Components.ActiveStatusEffects);
@@ -114,6 +117,8 @@ class StartUpService implements OnStart {
 				world.set(playerEntity, Components.Humanoid, charR6.Humanoid);
 				world.set(playerEntity, Components.Basepart, charR6.HumanoidRootPart);
 
+				world.set(playerEntity, Components.Saturation, 1);
+
 				world.set(playerEntity, Components.PlayerBehavior, {
 					movementState: "idle",
 					environmentState: "plainsight",
@@ -147,22 +152,18 @@ class StartUpService implements OnStart {
 					max: 100,
 				});
 
+				// const fistsEntity = world.entity();
+				// server.set_networked(fistsEntity);
+
 				// print(world.get(playerEntity, Components.Blood));
 				task.delay(1, () => {
+					//replicated components
 					world.set(playerEntity, Components.Health, { current: 100, max: 100 });
 					world.set(playerEntity, Components.Blood, { current: 100, max: 100 });
 					world.set(playerEntity, Components.Stamina, { current: 100, max: 100 });
+					world.set(playerEntity, Components.ActiveStatusEffects, defaultDebuffs);
+					// world.set(playerEntity, pair(Components.CurrentlyEquipped, fistsEntity ), "fists");
 				});
-
-				//Unhandled Promise rejection:
-				// ReplicatedStorage.rbxts_include.node_modules.@rbxts.replecs.out.replecs.server:2040: attempt to compare number < table
-				// ReplicatedStorage.rbxts_include.RuntimeLib:146
-
-				// server.set_reliable(playerEntity, Components.Blood);
-
-				// world.set(playerEntity, Components.Test, "test");
-				// print("test comp ", world.get(playerEntity, Components.Test));
-				// print("scheduler", scheduler);
 
 				const defaultDebuffs: StatusEffect[] = [
 					{
@@ -196,8 +197,6 @@ class StartUpService implements OnStart {
 					},
 				];
 
-				world.set(playerEntity, Components.ActiveStatusEffects, defaultDebuffs);
-
 				new Dash(wcsCharacter);
 				new Mark(wcsCharacter);
 				new MeleeLight(wcsCharacter);
@@ -225,6 +224,7 @@ class StartUpService implements OnStart {
 				humanoid.BreakJointsOnDeath = false;
 				humanoid.SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false);
 
+				initMedicalStats(playerEntity);
 				this.inventoryService.onCharacterReady(plr);
 
 				// const lol = pair(Components.CurrentlyEquipped, Wildcard) as Id;
@@ -335,37 +335,6 @@ class StartUpService implements OnStart {
 		//ragdoll test
 		// const l = Workspace.FindFirstChild("ragdoll1") as Model;
 		// ragdollCharacter(l);
-
-		//the axe
-
-		//the npc
-		// const testNPC = ref(Workspace.TestNPC);
-		// const npcR6 = promiseR6(Workspace.TestNPC).then((npcR6) => {
-		// 	world.set(testNPC, Name, "testNPC");
-		// 	world.set(testNPC, Components.Health, {
-		// 		current: npcR6.Humanoid.Health,
-		// 		max: npcR6.Humanoid.MaxHealth,
-		// 	});
-		// 	world.set(testNPC, Components.WCSCharacter, new Character(npcR6));
-		// 	world.set(testNPC, Components.Character, npcR6);
-		// 	world.set(testNPC, Components.Transform, npcR6.HumanoidRootPart.CFrame);
-		// 	world.set(testNPC, Components.Animator, npcR6.Humanoid.Animator);
-		// 	// world.add(testNPC, pair(Components.NPCHasAbility, Components.NPCGrenade)); //this makes npc throw grenades
-
-		// 	return npcR6;
-		// });
-
-		// task.wait(3);
-		// print("adding curr equipped");
-		// world.set(testNPC, pair(Components.CurrentlyEquipped, batEntity) as Id, "Baseballbat");
-
-		// task.wait(3);
-		// print("removing curr equipped");
-		// world.remove(testNPC, pair(Components.CurrentlyEquipped, Wildcard));
-
-		// task.wait(3);
-		// print("adding curr equipped");
-		// world.set(testNPC, pair(Components.CurrentlyEquipped, batEntity) as Id, "Baseballbat");
 	}
 }
 

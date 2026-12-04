@@ -60,7 +60,7 @@ export class EcsService implements OnStart {
 			warn("[EcsService] RespawnEvilWilly: rejected invalid config");
 			return;
 		}
-		const old = Workspace.FindFirstChild("EvilWilly") as Model | undefined;
+		const old = Workspace.Characters.EvilWilly as Model | undefined;
 		if (old !== undefined) {
 			const e = ref.find(old);
 			if (e !== undefined) world.delete(e); // entity first so OnRemove hooks still see the model

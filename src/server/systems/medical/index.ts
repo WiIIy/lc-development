@@ -4,4 +4,11 @@ import { scheduler } from "shared/scheduler";
 import { HealthRegenSystem, StatResolveSystem } from "./MedicalSystems";
 
 // order matters: resolve stats first so regen always reads fresh FinalStats
-scheduler.addSystems([StatResolveSystem, HealthRegenSystem], Phases.Update);
+scheduler.addSystems(
+	[
+		StatResolveSystem,
+		HealthRegenSystem,
+		//
+	],
+	Phases.Update,
+);

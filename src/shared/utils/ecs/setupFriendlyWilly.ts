@@ -12,7 +12,7 @@ export const FRIENDLY_WILLY_NAME = "FriendlyWilly";
 
 /** Server-side. Mirrors setupEvilWilly's base components, then adds the medical set. No combat/ai components. */
 export function setupFriendlyWilly(overrides: MedicalOverrides = {}): Model | undefined {
-	const model = Workspace.WaitForChild(FRIENDLY_WILLY_NAME, 10) as Model | undefined;
+	const model = Workspace.Characters.FriendlyWilly;
 	if (model === undefined) {
 		warn(`[setupFriendlyWilly] Workspace.${FRIENDLY_WILLY_NAME} not found after 10s, medical dummy disabled`);
 		return undefined;
