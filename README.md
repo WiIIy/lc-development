@@ -6,13 +6,15 @@ node_modules\rbxts-transformer-flamework\out\transformer.js
 to
 ```.filter(function (diag) { return diag.file !== undefined && diag.start !== undefined; })```
 
-node_modules\@rbxts\react-charm\init.ts
+node_modules\@rbxts\react-charm\src\init.luau
 
 ```return Charm.listen(getter, setBinding :: (T, T?) -> ())```
 to
+```return Charm.subscribe(getter, setValue :: (T, T?) -> ())```
+
 ```return Charm.subscribe(getter, setBinding :: (T, T?) -> ())```
 
-node_modules\@rbxts\jabby\jecs.ts
+node_modules\@rbxts\jabby\jecs.luau
 ``` local jecs = TS.import(script, TS.getModule(script, "@rbxts", "jecs").jecs) ```
 to
 ``` local jecs = TS.import(script, TS.getModule(script, "@rbxts", "jecs").src.jecs) ```
@@ -38,3 +40,19 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 notes
 - if react elements are straight up crashing the entire renderer, check for empty elements like <> </> in the code. that's usually the cause
+
+=======
+
+
+node_modules\@willy\jecs-utils\init.luau
+
+local jecs = require(script.Parent.jecs)
+
+to 
+
+local a = script.Parent.Parent["@rbxts"].jecs.src.jecs
+print(a)
+local jecs = require(a)
+
+rest of the children too
+local a = script.Parent.Parent.Parent["@rbxts"].jecs.src.jecs
