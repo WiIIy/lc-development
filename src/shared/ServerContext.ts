@@ -1,6 +1,6 @@
 import { ReplicatedStorage } from "@rbxts/services";
 import { Profile } from "@rbxts/profile-store";
-import { Entity } from "@rbxts/replecs/out/jecs";
+import { Entity } from "@rbxts/jecs";
 
 // shared interface for server stuff
 export interface IInventoryService {

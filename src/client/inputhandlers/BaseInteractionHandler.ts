@@ -47,7 +47,7 @@ export const BaseInteractionHandlers: Partial<
 			const blockSkill = char.GetSkillFromConstructor(MeleeShove);
 			blockSkill!.meleeShove();
 		}
-	},
+},
 	[Action.ShiftClick]: (char, input, active) => {
 		print("shiftclick");
 	},
@@ -68,5 +68,8 @@ export const BaseInteractionHandlers: Partial<
 	[Action.KillBind]: (char, input, active) => {
 		if (!active) return;
 		RemoteEvents.requestKeybindDeath.fire();
+	},
+	[Action.TestArms]: (char, input, active) => {
+		if (!active) return;
 	},
 };

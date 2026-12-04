@@ -25,6 +25,7 @@ export const ITEM_ICON_MAP: Readonly<Record<string, string>> = {
 	Walkman: PLACEHOLDER_BLTH_ICON,
 	Droneremote: "rbxassetid://76352217384662",
 	Antler: PLACEHOLDER_BLTH_ICON,
+	Hammer: PLACEHOLDER_BLTH_ICON,
 
 	//NO MODELS YET
 	Gauntlet: "rbxassetid://88661322005904",

@@ -76,6 +76,8 @@ export enum Action {
 	HideViewmodel = "HideViewmodel", //H
 	SeeEnemyHidingSpots = "SeeEnemyHidingSpots", //N
 
+	TestArms = "TestArms", //F
+
 	KillBind = "KillBind", //0
 }
 
@@ -158,6 +160,7 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.LoadoutSelector]: [Enum.KeyCode.L],
 	[Action.HideViewmodel]: [Enum.KeyCode.H],
 	[Action.SeeEnemyHidingSpots]: [Enum.KeyCode.N],
+	[Action.TestArms]: [Enum.KeyCode.F],
 
 	[Action.KillBind]: [Enum.KeyCode.Zero],
 };

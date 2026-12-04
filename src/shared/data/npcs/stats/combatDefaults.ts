@@ -18,8 +18,8 @@ export const DEFAULT_RESPONSE_WEIGHT = 5;
 export const DEFAULT_DISABLE_PARRY_LENGTH = 2; // how long an npc shove stops a player parrying
 
 export const DEFAULT_COMBAT_ANIMATIONS = {
-	parry: assets["anims/character/npc/item/fists/fistsblock.rbxm"],
-	shove: assets["anims/character/npc/item/fists/fistsshove.rbxm"],
+	parry: assets["anims/character/item/fists/fistsblock.rbxm"],
+	shove: assets["anims/character/item/fists/fistsshove.rbxm"],
 	// TODO: placeholder, there is no stagger asset yet. ow1 is a flinch
 	stagger: assets["anims/character/npc/takehit/ow1.rbxm"],
 };

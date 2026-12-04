@@ -30,10 +30,10 @@ export const PlayerMeleeWeaponStats: { [id: string]: PlayerMeleeWeapon } = {
 		parryStunDuration: 1.5,
 		shoveStunDuration: 1.5,
 		animations: {
-			light: assets["anims/character/npc/item/fists/fistslight.rbxm"], // marker: hit
-			heavy: assets["anims/character/npc/item/fists/fistsheavy.rbxm"], // marker: hit
-			shove: assets["anims/character/npc/item/fists/fistsshove.rbxm"], // marker: hit
-			block: assets["anims/character/npc/item/fists/fistsblock.rbxm"], // held pose
+			light: assets["anims/character/item/fists/fistslight.rbxm"], // marker: hit
+			heavy: assets["anims/character/item/fists/fistsheavy.rbxm"], // marker: hit
+			shove: assets["anims/character/item/fists/fistsshove.rbxm"], // marker: hit
+			block: assets["anims/character/item/fists/fistsblock.rbxm"], // held pose
 		},
 	},
 };

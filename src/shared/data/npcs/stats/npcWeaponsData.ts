@@ -12,11 +12,11 @@ const fistMoves = {
 
 const fistAnimations = {
 	moves: {
-		light: assets["anims/character/npc/item/fists/fistslight.rbxm"], // event: hit
-		heavy: assets["anims/character/npc/item/fists/fistsheavy.rbxm"], // event: hit
+		light: assets["anims/character/item/fists/fistslight.rbxm"], // event: hit
+		heavy: assets["anims/character/item/fists/fistsheavy.rbxm"], // event: hit
 	},
-	parry: assets["anims/character/npc/item/fists/fistsblock.rbxm"],
-	shove: assets["anims/character/npc/item/fists/fistsshove.rbxm"], // event: hit
+	parry: assets["anims/character/item/fists/fistsblock.rbxm"],
+	shove: assets["anims/character/item/fists/fistsshove.rbxm"], // event: hit
 	// stagger: omitted, uses the default
 };
 

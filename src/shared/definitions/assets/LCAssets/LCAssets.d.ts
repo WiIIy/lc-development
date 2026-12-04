@@ -15,5 +15,10 @@ type LCAssets = {
 				dash3: Sound;
 			};
 		};
+		Items: Items;
 	};
+};
+
+type ItemAsset = Model & {
+	handle: BasePart;
 };

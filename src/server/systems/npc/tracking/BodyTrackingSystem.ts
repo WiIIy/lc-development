@@ -3,7 +3,7 @@
 import { scheduler } from "shared/scheduler";
 import world from "shared/world";
 import { Components } from "shared/components";
-import { OnAdd, OnRemove } from "@rbxts/replecs/out/jecs";
+import { OnAdd, OnRemove } from "@rbxts/jecs";
 import { getLookPoint } from "../utils/lookPoint";
 
 const TURN_RATE = 24;
