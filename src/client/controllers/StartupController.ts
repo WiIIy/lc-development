@@ -131,9 +131,6 @@ export class StartUpController implements OnStart {
 			});
 		});
 
-		setupEvilWilly();
-		setupFriendlyWilly();
-
 		const bubbleConfig = TextChatService.WaitForChild("BubbleChatConfiguration") as BubbleChatConfiguration;
 		bubbleConfig.AdorneeName = "DroneChatProxy";
 
@@ -174,5 +171,9 @@ export class StartUpController implements OnStart {
 		// // Custom shake:
 		// print("bump  ");
 		// camShake.Shake(CameraShaker.Presets.Bump);
+
+		setupEvilWilly();
+		setupFriendlyWilly();
 	}
 }
+ 

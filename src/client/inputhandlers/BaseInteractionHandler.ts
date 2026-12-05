@@ -27,21 +27,23 @@ export const BaseInteractionHandlers: Partial<
 	[Action.LightAttack]: (char, input, active) => {
 		if (active) {
 			// AnimationUtils.loadAnim(char.Humanoid.Parent as Model, "light", ANIMATION_IDS.actions.light);
-			print("attempt light attack")
 			const lightSkill = char.GetSkillFromConstructor(MeleeLight);
-			print(lightSkill?.GetName());
-			lightSkill!.meleeLight();
+			if (lightSkill) {
+				lightSkill!.meleeLight();
+			}
 		}
 	},
 	[Action.HeavyAttack]: (char, input, active) => {
 		if (active) {
 			const heavySkill = char.GetSkillFromConstructor(MeleeHeavy);
-			heavySkill!.meleeHeavy();
+			if (heavySkill) {
+				heavySkill!.meleeHeavy();
+			}
 		}
 	},
 	[Action.Parry]: (char, input, active) => {
 		const blockSkill = char.GetSkillFromConstructor(MeleeBlock);
-		if (active) {
+		if (active && blockSkill) {
 			blockSkill!.meleeBlockStart();
 		} else {
 			blockSkill!.meleeBlockEnd();
@@ -50,7 +52,9 @@ export const BaseInteractionHandlers: Partial<
 	[Action.Shove]: (char, input, active) => {
 		if (active) {
 			const blockSkill = char.GetSkillFromConstructor(MeleeShove);
-			blockSkill!.meleeShove();
+			if (blockSkill) {
+				blockSkill!.meleeShove();
+			}
 		}
 	},
 	[Action.ShiftClick]: (char, input, active) => {

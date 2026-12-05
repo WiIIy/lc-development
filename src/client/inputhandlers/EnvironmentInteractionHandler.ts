@@ -132,28 +132,18 @@ export const EnvironmentInteractionHandlers: Partial<
 	[Action.SitUnsit]: (char, input, active) => {
 		if (!active) return;
 
-		print(pointedInstance(), pointedItem(), pointedInstance()?.Name.sub(7));
+		const humanoid = Players.LocalPlayer.Character?.FindFirstChildOfClass("Humanoid");
+		if (!humanoid) return;
+		print(pointedInstance())
 
-		const humanoid =
-			(Players.LocalPlayer.Character?.FindFirstChild("Humanoid") as Humanoid) ||
-			(Players.LocalPlayer.CharacterAdded.Wait()[0].FindFirstChild("Humanoid") as Humanoid);
-
-		if (humanoid.Sit) {
-			// print("humanoid.Sit");
-			const seat = humanoid.SeatPart as Seat;
-
-			seat.Disabled = true;
-
-			humanoid.Sit = false;
-		} else if (pointedInstance() && pointedInstance()?.IsA("Seat")) {
-			// print("sitting", pointedInstance(), pointedItem());
-
-			const seat = pointedInstance() as Seat;
-
-			seat.Disabled = false;
-			RemoteEvents.requestSitUnsit.fire(seat);
-
-			seat.Sit(humanoid);
+		if (humanoid.SeatPart) {
+			// request unsit; server decides
+			RemoteEvents.requestSitUnsit.fire(undefined);
+		} else {
+			const seat = pointedInstance();
+			if (seat && seat.IsA("Seat")) {
+				RemoteEvents.requestSitUnsit.fire(seat);
+			}
 		}
 	},
 };

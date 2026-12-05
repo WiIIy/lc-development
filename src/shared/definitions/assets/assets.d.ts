@@ -14,7 +14,7 @@ type Tracer = Model & {
 	};
 };
 
-type BaseItem = { baseModel: BaseItemModel; soundFolder: ItemSounds }; 
+// type BaseItem = { baseModel: BaseItemModel; soundFolder: ItemSounds }; 
 type GameMap = Folder & {
 	SitPoints: Folder & {};
 	WalkPoints: Folder & {};

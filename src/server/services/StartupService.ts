@@ -77,7 +77,7 @@ class StartUpService implements OnStart {
 				// world.set(playerEntity, Components.Character, charR6); //i feel like ths is a ton of data to save and be iterated
 				// world.set(playerEntity, Components.Model, charR6); //to fix
 				world.set(playerEntity, Components.Transform, charR6.HumanoidRootPart.CFrame);
-				world.set(playerEntity, Components.Player, plr); //doesnt need serdes. i dont think
+				world.set(playerEntity, Components.Player, plr);
 				charR6.PrimaryPart = charR6.HumanoidRootPart;
 
 				// const rArmCollidePart = charR6["Right Arm"].Clone();
@@ -149,6 +149,7 @@ class StartUpService implements OnStart {
 				// print(world.get(playerEntity, Components.Blood));
 				task.delay(1, () => {
 					//replicated components
+					// world.set(playerEntity, Components.Player, plr); //doesnt need serdes. i dont think 
 					world.set(playerEntity, Components.Health, { current: 100, max: 100 });
 					world.set(playerEntity, Components.Blood, { current: 100, max: 100 });
 					world.set(playerEntity, Components.Stamina, { current: 100, max: 100 });

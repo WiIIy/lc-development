@@ -37,7 +37,7 @@ export class NPCFirearmSkill extends Skill {
 		print("setting up gun data for entity", entity, itemEntity);
 		if (itemEntity !== undefined) {
 			const modelComponent = world.get(itemEntity, Components.ItemModel);
-			const handle = modelComponent?.baseModel?.FindFirstChild("handle") as BasePart;
+			const handle = modelComponent?.FindFirstChild("handle") as BasePart;
 
 			this.firearmName = getNPCCururentlyHeldItem(this.Character.Instance as Model);
 			this.firearmSettings = FIREARM_SETTINGS[this.firearmName as keyof typeof FIREARM_SETTINGS];

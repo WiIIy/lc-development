@@ -6,7 +6,7 @@ export enum Action {
 	Shove = "Shove",
 	Dash = "Dash", //shift
 	Parry = "Parry", //R
-	Yell = "Yell", //V
+	Yell = "Yell", //B
 	Mark = "Mark", //Z
 	Crouch = "Crouch", //ctrl
 
@@ -77,7 +77,7 @@ export enum Action {
 	HideViewmodel = "HideViewmodel", //H
 	SeeEnemyHidingSpots = "SeeEnemyHidingSpots", //N
 
-	TestArms = "TestArms", //F
+	TestArms = "TestArms", //V
 
 	KillBind = "KillBind", //0
 }
@@ -94,7 +94,7 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.Shove]: [Enum.KeyCode.Q],
 	[Action.Dash]: [Enum.KeyCode.LeftShift],
 	[Action.Parry]: [Enum.KeyCode.R],
-	[Action.Yell]: [Enum.KeyCode.V],
+	[Action.Yell]: [Enum.KeyCode.B],
 	[Action.Mark]: [Enum.KeyCode.Z],
 	[Action.Crouch]: [Enum.KeyCode.LeftControl],
 	[Action.PickupItem]: [Enum.KeyCode.E],
@@ -162,7 +162,7 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.LoadoutSelector]: [Enum.KeyCode.L],
 	[Action.HideViewmodel]: [Enum.KeyCode.H],
 	[Action.SeeEnemyHidingSpots]: [Enum.KeyCode.N],
-	[Action.TestArms]: [Enum.KeyCode.F],
+	[Action.TestArms]: [Enum.KeyCode.V],
 
 	[Action.KillBind]: [Enum.KeyCode.Zero],
 };

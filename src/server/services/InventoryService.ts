@@ -164,7 +164,8 @@ export class InventoryService implements OnStart {
 				world.remove(itemEntity, Components.InventoryItem);
 				world.add(itemEntity, Components.WorldItem);
 
-				const dropCFrame = player.Character?.PrimaryPart?.CFrame.mul(new CFrame(0, 0, -5)) ?? new CFrame();
+				const root = player.Character?.PrimaryPart;
+				const dropCFrame = root !== undefined ? root.CFrame.mul(new CFrame(0, 0.5, -4)) : new CFrame();
 				world.set(itemEntity, Components.Transform, dropCFrame);
 			}
 
@@ -246,10 +247,7 @@ export class InventoryService implements OnStart {
 		character.SetAttribute(HELD_HAND_ATTRIBUTE, hand); // animations mirror off this
 		if (weldItemToHand(model, character, hand)) {
 			ref.set(model, itemEntity);
-			world.set(itemEntity, Components.ItemModel, {
-				baseModel: model,
-				soundFolder: AUDIO_PATH.ItemSounds.Melee.Fists as ItemSounds,
-			});
+			world.set(itemEntity, Components.ItemModel, model);
 		} else {
 			model.Destroy(); // never leave an unwelded ghost on the character
 			warn(`[equipModel] could not weld "${itemName}" (missing C0 offset in c0Offsets.ts?)`);
@@ -268,7 +266,7 @@ export class InventoryService implements OnStart {
 		const effective = resolveHeldHand(playerEntity, hand);
 		character.SetAttribute(HELD_HAND_ATTRIBUTE, effective);
 		const itemEntity = world.target(playerEntity, Components.CurrentlyEquipped);
-		const model = itemEntity !== undefined ? world.get(itemEntity, Components.ItemModel)?.baseModel : undefined;
+		const model = itemEntity !== undefined ? world.get(itemEntity, Components.ItemModel) : undefined;
 		if (model !== undefined) weldItemToHand(model, character, effective);
 	}
 
@@ -761,7 +759,7 @@ export class InventoryService implements OnStart {
 		if (oldItemEntity === undefined) return;
 
 		world.remove(playerEntity, pair(Components.CurrentlyEquipped, oldItemEntity));
-		world.get(oldItemEntity, Components.ItemModel)?.baseModel.Destroy(); // don't rely on the monitor
+		world.get(oldItemEntity, Components.ItemModel)?.Destroy(); // don't rely on the monitor
 
 		if (fistsEntities.has(oldItemEntity)) {
 			fistsEntities.delete(oldItemEntity);

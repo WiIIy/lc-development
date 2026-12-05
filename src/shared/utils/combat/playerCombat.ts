@@ -82,7 +82,6 @@ function npcTargets(): Map<Instance, Entity> {
 }
 
 export function resolvePlayerHit(player: Entity, character: Model, attack: PlayerAttackName, flinches: string[]) {
-	print("resolve")
 	const active = world.get(player, Components.Attacking);
 	const weapon = getPlayerMeleeWeapon(player);
 	if (active === undefined || active.action !== attack || weapon === undefined) return;
