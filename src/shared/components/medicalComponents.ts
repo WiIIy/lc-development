@@ -1,7 +1,7 @@
 // src/shared/components/medicalcomponents.ts
 import world from "../world";
 import { component } from "shared/utils/ecs/componentUtil";
-
+ 
 export const MedicalComponents = {
 	// moved here from PlayerComponents (delete it there)
 	ActiveStatusEffects: component<StatusEffect[]>(),

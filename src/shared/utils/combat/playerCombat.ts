@@ -4,10 +4,10 @@
 import { Entity, pair } from "@rbxts/jecs";
 import world from "shared/world";
 import { Components } from "shared/components";
-import { DEFAULT_PARRY_STUN, DEFAULT_SHOVE_STUN, getMeleeStats, PlayerMeleeWeaponStats } from "shared/data/items/playerMeleeWeaponStats";
 import { meleeCast } from "./meleeCast";
 import { damageNpc, rollStatusEffects, showDamageNumber } from "./damage";
 import { applyStun } from "./stun";
+import { getMeleeStats, DEFAULT_SHOVE_STUN, DEFAULT_PARRY_STUN } from "shared/data/items/playerStats/melee";
 
 const MAX_SWING_SECONDS = 2; // safety net if the client never reports the end
 const NETWORK_TOLERANCE = 0.15; // two remotes can arrive closer together than they were sent

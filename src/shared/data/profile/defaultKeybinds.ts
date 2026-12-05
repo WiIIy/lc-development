@@ -4,7 +4,7 @@ export enum Action {
 	ShiftClick = "ShiftClick", //shiftclick
 	HeavyAttack = "HeavyAttack", //RMB
 	Shove = "Shove",
-	Dash = "Dash", //shift
+	Dash = "Dash", //space
 	Parry = "Parry", //R
 	Yell = "Yell", //B
 	Mark = "Mark", //Z
@@ -92,7 +92,7 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.ShiftClick]: [Enum.UserInputType.MouseButton1, Enum.KeyCode.LeftShift],
 	[Action.HeavyAttack]: [Enum.UserInputType.MouseButton2],
 	[Action.Shove]: [Enum.KeyCode.Q],
-	[Action.Dash]: [Enum.KeyCode.LeftShift],
+	[Action.Dash]: [Enum.KeyCode.Space],
 	[Action.Parry]: [Enum.KeyCode.R],
 	[Action.Yell]: [Enum.KeyCode.B],
 	[Action.Mark]: [Enum.KeyCode.Z],

@@ -12,12 +12,12 @@ import {
 	weldItemToHand,
 } from "shared/data/items/weldItems";
 import assets from "shared/assets";
-import { getMeleeStats, PlayerMeleeWeaponStats } from "shared/data/items/playerMeleeWeaponStats";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { ref } from "@willy/jecs-utils";
 import { Wildcard } from "@rbxts/jecs";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { resolveHeldHand } from "shared/utils/medical/armState";
+import { getMeleeStats } from "shared/data/items/playerStats/melee";
 
 const PREDICTION_TIMEOUT = 1;
 const HIDDEN_ATTRIBUTE = "LocallyHidden";

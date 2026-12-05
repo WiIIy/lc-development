@@ -10,7 +10,6 @@ import { promiseR6 } from "@rbxts/promise-character";
 import { Character } from "@rbxts/wcs";
 import { RemoteEvents } from "server/network";
 import Make from "@rbxts/make";
-import { InventoryService } from "./InventoryService";
 import { ref } from "@willy/jecs-utils";
 import { carryRagdolledCharacter } from "shared/utils/npc/interaction/carryRagdollCharacter";
 import { dragRagdolledCharacter } from "shared/utils/npc/interaction/dragRagdollCharacter";
@@ -22,6 +21,7 @@ import { setupEvilWilly } from "shared/utils/ecs/setupEvilWilly";
 import { setupFriendlyWilly } from "shared/utils/ecs/setupFriendlyWilly";
 import { initMedicalStats } from "shared/utils/medical/medicalStats";
 import { Dash, Mark } from "shared/skills";
+import { InventoryService } from "./player/InventoryService";
 
 interface AnimationValue extends StringValue {
 	WalkAnim: Animation;

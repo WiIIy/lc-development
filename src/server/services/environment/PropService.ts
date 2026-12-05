@@ -12,7 +12,7 @@ import { AUDIO_PATH } from "shared/data/paths";
 import { findItemBySlot } from "shared/utils/profile/findInventoryItem";
 import { setDescendantCollisionGroup } from "shared/utils/world/setDescendant";
 import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";
-import { InventoryService } from "./InventoryService";
+import { InventoryService } from "../player/InventoryService";
 
 /**
  * Handles carried props (items that are never stored in the inventory).

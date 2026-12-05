@@ -3,7 +3,7 @@ import { Entity } from "@rbxts/jecs";
 import { promiseR6 } from "@rbxts/promise-character";
 import { Players, UserInputService, Workspace } from "@rbxts/services";
 import { isThirdPerson } from "client/clientAtoms";
-import { hideUnhideAccessories, registerAccessory } from "client/clientutils/hideUnhideAccessories";
+import { hideUnhideAccessories, registerAccessory, watchCharacter } from "client/clientutils/hideUnhideAccessories";
 
 export let localPlayerEntity: Entity | undefined;
 
@@ -19,6 +19,9 @@ export class ViewmodelController implements OnStart, OnRender {
 	private pitch = 0;
 	private readonly fov = 90;
 
+	private cleanupWatch?: () => void;
+
+
 	onStart(): void {
 		const player = Players.LocalPlayer;
 		player.CharacterAdded.Connect((character) => this.bindCharacter(character));
@@ -28,6 +31,9 @@ export class ViewmodelController implements OnStart, OnRender {
 	}
 
 	private unbind() {
+		this.cleanupWatch?.();
+		this.cleanupWatch = undefined;
+
 		for (const c of this.connections) c.Disconnect();
 		this.connections.clear();
 		this.character = undefined;
@@ -60,7 +66,7 @@ export class ViewmodelController implements OnStart, OnRender {
 		this.yaw = startYaw;
 		this.pitch = 0;
 
-		this.connections.push(character.ChildAdded.Connect((child) => this.checkChild(child)));
+		this.cleanupWatch = watchCharacter(character);
 		for (const child of character.GetChildren()) this.checkChild(child);
 
 		this.applyArmOffset(r6.Torso); // shoulder joints are recreated on every respawn
@@ -73,7 +79,7 @@ export class ViewmodelController implements OnStart, OnRender {
 		if (head === undefined || torso === undefined || head.Parent === undefined) return;
 
 		// re-apply every frame: the default camera / wall proximity resets LocalTransparencyModifier
-		hideUnhideAccessories(!isThirdPerson());
+		// hideUnhideAccessories(!isThirdPerson());
 
 		if (isThirdPerson()) {
 			if (this.cam.CameraType !== Enum.CameraType.Custom) this.cam.CameraType = Enum.CameraType.Custom;

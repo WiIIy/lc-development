@@ -6,8 +6,11 @@ export namespace GameRouter {
 		version: string;
 	}
 
-	export const gameProducer = createProducer({
-		releaseType: "dev",
-		version: "0.1.0",
-	} satisfies GameState as GameState, {});
+	export const gameProducer = createProducer(
+		{
+			releaseType: "dev",
+			version: "0.1.0",
+		} satisfies GameState as GameState,
+		{},
+	);
 }

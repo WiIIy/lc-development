@@ -21,9 +21,107 @@ export function registerAccessory(accessory: Accessory) {
 	applyAccessoryTransparency(accessory, !isThirdPerson());
 }
 
-/** hide = true for first person, false for third person. Callable from anywhere. */
+const trackedParts = new Set<BasePart>();
+const partConns = new Map<BasePart, RBXScriptConnection>();
+
+const FACE_ATTACHMENTS = [
+	"HatAttachment",
+	"FaceFrontAttachment",
+	"HairAttachment",
+	"BodyFrontAttachment",
+	"FaceCenterAttachment",
+
+	//rid of torso stuff too cause they can block your view
+	"BodyBackAttachment",
+	"BodyFrontAttachment",
+	"LeftCollarAttachment",
+	"NeckAttachment",
+	"RightCollarAttachment",
+	"WaistBackAttachment",
+	"WaistCenterAttachment",
+	"WaistFrontAttachment",
+];
+
+function isHeadGear(accessory: Accessory): boolean {
+	const handle = accessory.FindFirstChild("Handle");
+	if (!handle) return false;
+	return FACE_ATTACHMENTS.some((n) => handle.FindFirstChild(n) !== undefined);
+}
+
+function trackPart(part: BasePart) {
+	if (trackedParts.has(part)) return;
+	trackedParts.add(part);
+
+	const apply = () => {
+		part.LocalTransparencyModifier = isThirdPerson() ? 0 : 1;
+	};
+	apply();
+
+	// Roblox resets this property from time to time; re-assert only when it actually changes
+	partConns.set(
+		part,
+		part.GetPropertyChangedSignal("LocalTransparencyModifier").Connect(() => {
+			const want = isThirdPerson() ? 0 : 1;
+			if (part.LocalTransparencyModifier !== want) part.LocalTransparencyModifier = want;
+		}),
+	);
+
+	part.Destroying.Connect(() => {
+		trackedParts.delete(part);
+		partConns.get(part)?.Disconnect();
+		partConns.delete(part);
+	});
+}
+
+function trackAccessory(accessory: Accessory) {
+	for (const d of accessory.GetDescendants()) if (d.IsA("BasePart")) trackPart(d);
+	// parts that stream in later
+	accessory.DescendantAdded.Connect((d) => {
+		if (d.IsA("BasePart")) trackPart(d);
+	});
+}
+
+/** Call once per character. Returns a cleanup function. */
+export function watchCharacter(character: Model): () => void {
+	const conns: RBXScriptConnection[] = [];
+
+	const consider = (inst: Instance) => {
+		if (!inst.IsA("Accessory")) return;
+		// attachments may not be parented yet, so check now and again when they appear
+		if (isHeadGear(inst)) {
+			trackAccessory(inst);
+			return;
+		}
+		const handle = inst.FindFirstChild("Handle");
+		const check = () => {
+			if (isHeadGear(inst)) trackAccessory(inst);
+		};
+		if (handle) {
+			conns.push(handle.ChildAdded.Connect(check));
+		} else {
+			conns.push(
+				inst.ChildAdded.Connect((c) => {
+					if (c.Name === "Handle") {
+						check();
+						conns.push(c.ChildAdded.Connect(check));
+					}
+				}),
+			);
+		}
+	};
+
+	conns.push(character.ChildAdded.Connect(consider));
+	for (const c of character.GetChildren()) consider(c);
+
+	return () => {
+		for (const c of conns) c.Disconnect();
+		for (const [, c] of partConns) c.Disconnect();
+		partConns.clear();
+		trackedParts.clear();
+	};
+}
+
 export function hideUnhideAccessories(hide: boolean) {
-	for (const accessory of trackedAccessories) {
-		applyAccessoryTransparency(accessory, hide);
-	}
+	const v = hide ? 1 : 0;
+	for (const part of trackedParts) part.LocalTransparencyModifier = v;
 }
