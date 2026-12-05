@@ -1,7 +1,7 @@
 //src/client/inputhandlers/BaseInteractionHandler.ts
 import { Players, ContextActionService, Workspace } from "@rbxts/services";
 import { Character } from "@rbxts/wcs";
-import { pointedItem, isDragging } from "client/clientAtoms";
+import { pointedItem, isDragging, pointedInstance } from "client/clientAtoms";
 import { RemoteEvents } from "client/network";
 import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";
 import { HIGHLIGHTABLE_ITEMS } from "shared/data/items/highlightable";
@@ -17,6 +17,9 @@ import { mouseRaycast } from "shared/utils/input/mouseRaycast";
 import { sayMonologue } from "shared/utils/ui/sayMonologue";
 import { MeleeBlock } from "shared/skills/base/block";
 import { MeleeShove } from "shared/skills/base/shove";
+import { predictEquip, toggleHand } from "client/clientutils/heldItem";
+import { ALL_PROPS, ALL_ITEMS, DRONE_ITEM, ALL_STACKABLE_ITEMS } from "shared/data/items/all";
+import { InventoryStore } from "client/ui/stores/InventoryStore";
 
 export const BaseInteractionHandlers: Partial<
 	Record<Action, (char: Character, input: InputObject, active: boolean) => void>
@@ -47,11 +50,11 @@ export const BaseInteractionHandlers: Partial<
 			const blockSkill = char.GetSkillFromConstructor(MeleeShove);
 			blockSkill!.meleeShove();
 		}
-},
+	},
 	[Action.ShiftClick]: (char, input, active) => {
 		print("shiftclick");
 	},
-	[Action.Crouch]: (char, input, active) => { },
+	[Action.Crouch]: (char, input, active) => {},
 	[Action.Dash]: (char, input, active) => active && char.GetSkillFromConstructor(Dash)?.Dash(),
 
 	[Action.Yell]: (char, input, active) => {
@@ -71,5 +74,25 @@ export const BaseInteractionHandlers: Partial<
 	},
 	[Action.TestArms]: (char, input, active) => {
 		if (!active) return;
+		toggleHand();
+	},
+
+	[Action.PickupItem]: (char, input, active) => {
+		if (!active) return;
+		const target = pointedInstance();
+		if (target === undefined) return;
+		if (!ALL_PROPS.includes(target.Name) && !ALL_ITEMS.includes(target.Name)) return;
+
+		RemoteEvents.requestPickUpItem(target); // TODO: distance check, server should also verify
+
+		// optional prediction: only when the server will put the item in the empty current slot and equip it
+		if (
+			ALL_ITEMS.includes(target.Name) &&
+			!DRONE_ITEM.includes(target.Name) &&
+			!ALL_STACKABLE_ITEMS.includes(target.Name) &&
+			InventoryStore.getHotbarItemName() === undefined
+		) {
+			predictEquip(target.Name);
+		}
 	},
 };

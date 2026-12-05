@@ -1,4 +1,6 @@
+//src/client/ui/stores/InventoryStore.ts
 import { RemoteEvents } from "client/network";
+import { EMPTY_ITEM_NAME } from "shared/data/items/all";
 import { defaultProfileData } from "shared/data/profile/defaultProfileData";
 
 // 1. Reactive mechanisms (BindableEvents)
@@ -38,6 +40,11 @@ export namespace InventoryStore {
 	export function getCurrentEquippedItem(): ItemData | undefined {
 		const slotId = mapSlotNumberToSlotId(currentSlot);
 		return inventoryItems.find((item) => item.slot === slotId);
+	}
+
+	export function getHotbarItemName(slotNumber: string = currentSlot): string | undefined {
+		const item = inventoryItems.find((i) => i.slot === mapSlotNumberToSlotId(slotNumber));
+		return item === undefined || item.name === EMPTY_ITEM_NAME ? undefined : item.name;
 	}
 }
 

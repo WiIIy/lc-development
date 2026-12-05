@@ -3,20 +3,32 @@ import React from "@rbxts/react";
 
 // eslint-disable-next-line prettier/prettier
 const every_bind_ever: string[] = [
-	// "M   - GameMenu",
 	"Tab - Inventory",
-	// "C   - Commands",
-	"Q   - Dash",
-	// "G   - Grenade",
-	// "I   - View Actions",
-	"N   - Accesory",
-	// "T   - Get Tracks",
-	// "~   - Debug Menu",
+	"Lmb - Light/Fire/Throw",
+	"Rmb - Heavy/Aim/Throwmode",
+	"R - Parry/Reload",
+	"E - Interact",
+	"Q - Shove",
+	"G - Drop",
+	"X - Mag out",
+	"V - Switch arms",
+	"Space - Dash",
+	"Shift - Sprint",
+	"Ctrl - Crouch",
+	"Backspace - Drop Item",
 	"P  - Third Person",
-	// "J   - Dossier Menu",
-	// "L   - Loadout Selector",
 	"0 - KillBind",
 	"Z - Mark",
+	// "M   - GameMenu",
+	// "C   - Commands",
+	// "G   - Grenade",
+	// "I   - View Actions",
+	// "N   - Accesory",
+	// "T   - Get Tracks",
+	// "~   - Debug Menu",
+
+	// "J   - Dossier Menu",
+	// "L   - Loadout Selector",
 ];
 
 export function BindsList(): Element {

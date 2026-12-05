@@ -1,5 +1,6 @@
 import { Controller, OnInit } from "@flamework/core";
 import { ContextActionService } from "@rbxts/services";
+import { predictSlot } from "client/clientutils/heldItem";
 import { RemoteEvents } from "client/network";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { VALID_HOTBAR_SLOTS } from "shared/data/items/all";
@@ -56,6 +57,7 @@ export class HotbarController implements OnInit {
 		const slotNumber = slotNumberMatch[0];
 
 		if (slotNumber !== undefined && VALID_HOTBAR_SLOTS.includes(tostring(slotNumber))) {
+			predictSlot(tostring(slotNumber));
 			RemoteEvents.requestSetCurrentSlot.fire(tostring(slotNumber));
 			return Enum.ContextActionResult.Sink;
 		}

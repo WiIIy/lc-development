@@ -172,7 +172,7 @@ export class AnimationUtil {
 					loadPromises.push(
 						new Promise<void>((subResolve) => {
 							const animation = Make("Animation", {
-								AnimationId: ASSET_ID_PREFIX + animId,
+								AnimationId: animId.sub(0, 1) === "r" ? animId : ASSET_ID_PREFIX + animId,
 								Parent: contextParent || animator,
 							});
 

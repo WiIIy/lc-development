@@ -1,21 +1,28 @@
-//src/client/controllers/HeldItemController.ts
-import { observer, ref } from "@willy/jecs-utils";
+import { Controller, OnStart } from "@flamework/core";
+import { Players } from "@rbxts/services";
+import { Entity, Wildcard, pair } from "@rbxts/jecs";
 import world from "shared/world";
-import { scheduler } from "shared/scheduler";
-import { Controller, OnRender, OnStart, OnTick } from "@flamework/core";
-import Make from "@rbxts/make";
-import { Workspace } from "@rbxts/services";
-import { pointedInstance, pointedItem } from "client/clientAtoms";
-import { mouseRaycast } from "shared/utils/input/mouseRaycast";
-import { HIGHLIGHTABLE_ITEMS } from "shared/data/items/highlightable";
 import Components from "shared/components";
-import { Wildcard, pair } from "@rbxts/jecs";
+import { observer, monitor, ref } from "@willy/jecs-utils";
+import { updateHeldItem, watchCharacter } from "client/clientutils/heldItem";
 
 @Controller()
 export class HeldItemController implements OnStart {
 	onStart(): void {
-		const currentlyEquippedObserver = observer(world.query(pair(Components.CurrentlyEquipped, Wildcard)), (e) => {
-			print("currentlyEquipped", world.target(e, Components.CurrentlyEquipped));
+		// equip / unequip / swap. Test that removal fires (see below)
+		const isLocal = (e: Entity) => e === ref.find(Players.LocalPlayer);
+
+		observer(world.query(pair(Components.CurrentlyEquipped, Wildcard)), (e) => {
+			if (isLocal(e)) updateHeldItem();
 		});
+
+		monitor(world.query(pair(Components.CurrentlyEquipped, Wildcard))).removed((e) => {
+			// defer: removal hooks can run before the data is actually gone
+			if (isLocal(e)) task.defer(updateHeldItem);
+		});
+
+		const player = Players.LocalPlayer;
+		player.CharacterAdded.Connect((character) => watchCharacter(character));
+		if (player.Character) watchCharacter(player.Character);
 	}
 }

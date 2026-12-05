@@ -50,6 +50,7 @@ export enum Action {
 	OpenBackpack = "OpenBackpack", //tab
 	OpenMenu = "OpenMenu", //M
 	CharacterInteract = "CharacterInteract", //E
+	PickupItem = "PickupItem", // E
 	EnvironmentInteract = "EnvironmentInteract", //E
 	DoorPull = "DoorPull", //F
 	ContinueDialogue = "ContinueDialogue", //space
@@ -96,6 +97,7 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.Yell]: [Enum.KeyCode.V],
 	[Action.Mark]: [Enum.KeyCode.Z],
 	[Action.Crouch]: [Enum.KeyCode.LeftControl],
+	[Action.PickupItem]: [Enum.KeyCode.E],
 
 	//items
 	[Action.Grenade]: [Enum.KeyCode.G],

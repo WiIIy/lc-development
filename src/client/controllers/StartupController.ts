@@ -21,6 +21,7 @@ import { setupJabby } from "shared/systems/jabby";
 import { setupEvilWilly } from "client/clientutils/clientSetupEvilWilly";
 import assets from "shared/assets";
 import { setupFriendlyWilly } from "client/clientutils/clientSetupFriendlyWilly";
+import { predictSlot } from "client/clientutils/heldItem";
 
 @Controller({})
 export class StartUpController implements OnStart {
@@ -65,7 +66,7 @@ export class StartUpController implements OnStart {
 				}
 			});
 
-			AnimationUtils.loadAnim(charR6, "squaredup", ANIMATION_IDS.actions.squared_up, 0, true);
+			// AnimationUtils.loadAnim(charR6, "squaredup", ANIMATION_IDS.actions.squared_up, 0, true);
 
 			const wcsChar = Character.GetCharacterFromInstance(character);
 
@@ -89,6 +90,7 @@ export class StartUpController implements OnStart {
 
 			const currentSlot = InventoryStore.getCurrentSlot();
 			if (currentSlot !== undefined) {
+				predictSlot(tostring(currentSlot));
 				RemoteEvents.requestSetCurrentSlot.fire(tostring(currentSlot));
 			}
 

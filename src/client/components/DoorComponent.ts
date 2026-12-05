@@ -5,7 +5,7 @@ import { TweenService, CollectionService, Players } from "@rbxts/services";
 import { RemoteEvents } from "client/network";
 
 //open slightly still not giving physics property
-// add grab handle to pull? F physics state is useless 
+// add grab handle to pull? F physics state is useless
 export interface DoorInstance extends Model {
 	Door: BasePart & {
 		WeldConstraint?: WeldConstraint;

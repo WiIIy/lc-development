@@ -23,6 +23,7 @@ export const ALL_MELEE_WEAPONS = [
 	"Hammer",
 	"Lobotomizer",
 	"Teeth", //teeth the chainsaw has melee behaviors so its registered here too, maybe extend chainsaw class from basemelee? hm
+	"BallisticShield",
 ] as const;
 
 //-- MEDICAL ---------------------------------------------------------------------

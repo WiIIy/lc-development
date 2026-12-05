@@ -86,6 +86,8 @@ interface ClientToServerEvents {
 
 	requestMedicalLogHistory: () => void;
 	selectMedicalButton: (button: BasePart, effect: DebuffId, bodyPart: DebuffBodyPart, target: MedicalTarget) => void;
+	requestSetHand: (hand: "Right" | "Left") => void;
+	requestSitUnsit: (seat?: Seat) => void;
 }
 
 interface ServerToClientEvents {

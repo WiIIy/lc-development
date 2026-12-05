@@ -15,8 +15,8 @@ type LCAssets = {
 				dash3: Sound;
 			};
 		};
-		Items: Items;
 	};
+	Items: Items;
 };
 
 type ItemAsset = Model & {

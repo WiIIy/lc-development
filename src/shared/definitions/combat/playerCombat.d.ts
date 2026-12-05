@@ -10,6 +10,8 @@ type PlayerAttackData = {
 	minHitDelay: number; // server ignores a hit reported sooner than this after the swing starts
 };
 
+type PlayerAnimationSet = { light: string; heavy: string; shove: string; block: string };
+
 type PlayerMeleeWeapon = {
 	id: string;
 	light: PlayerAttackData;
@@ -20,7 +22,9 @@ type PlayerMeleeWeapon = {
 	parryStunDuration?: number;
 	/** stun on an npc you shove. Omitted = 1.5 */
 	shoveStunDuration?: number;
-	animations: { light: string; heavy: string; shove: string; block: string };
+	animations?: Partial<PlayerAnimationSet>;
+	animationsLeft?: Partial<PlayerAnimationSet>;
+	idle?: { right: string; left?: string };
 };
 
 type StunSource = "parry" | "shove";

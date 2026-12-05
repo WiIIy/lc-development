@@ -1,6 +1,8 @@
 // CLIENT: animation playback and local swing gating for the player's melee skills.
 // The server makes the real decision. These checks only stop animations it would refuse anyway.
+import { allAnimationIds, resolveAnimationId } from "shared/data/items/placeholderAnimations";
 import { PlayerMeleeWeaponStats } from "shared/data/items/playerMeleeWeaponStats";
+import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
 
 export const PLAYER_WEAPON_ATTRIBUTE = "MeleeWeapon"; // written by PlayerCombatSystem
 export const PARRY_DISABLED_ATTRIBUTE = "ParryDisabled";
@@ -51,12 +53,16 @@ function getTrack(current: State, animationId: string): AnimationTrack | undefin
 	return track;
 }
 
+
+function currentHand(character: Model): Hand {
+	return character.GetAttribute(HELD_HAND_ATTRIBUTE) === "Left" ? "Left" : "Right";
+}
+
 export function preloadWeapon(character: Model) {
 	const weapon = getClientWeapon(character);
 	if (weapon === undefined) return;
 	const current = getState(character);
-	const { light, heavy, shove, block } = weapon.animations;
-	for (const id of [light, heavy, shove, block]) getTrack(current, id);
+	for (const id of allAnimationIds(weapon)) getTrack(current, id);
 }
 
 /** `onStart` tells the server first, so the swing exists there before the hit can arrive */
@@ -73,7 +79,7 @@ export function playSwing(
 	const now = os.clock();
 	if (current.swinging !== 0 || current.blockTrack !== undefined) return;
 	if (now < (current.readyAt[attack] ?? 0)) return;
-	const track = getTrack(current, weapon.animations[attack]);
+	const track = getTrack(current, resolveAnimationId(weapon, currentHand(character), attack));
 	if (track === undefined) return;
 
 	lastSwing += 1;
@@ -122,7 +128,7 @@ export function playBlock(character: Model, onStart: () => void) {
 	const current = getState(character);
 	if (current.swinging !== 0 || current.blockTrack !== undefined) return;
 	if (character.GetAttribute(PARRY_DISABLED_ATTRIBUTE) === true) return;
-	const track = getTrack(current, weapon.animations.block);
+	const track = getTrack(current, resolveAnimationId(weapon, currentHand(character), "block"));
 	if (track === undefined) return;
 
 	current.blockTrack = track;

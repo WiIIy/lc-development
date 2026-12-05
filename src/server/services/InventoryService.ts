@@ -27,6 +27,7 @@ import { findItemBySlot, findFirstEmptySlotIndex } from "shared/utils/profile/fi
 import { FIREARM_SETTINGS } from "shared/data/items/stats/gunStats";
 import { createEmptyItem } from "shared/utils/profile/createEmptyItem";
 import { AccessoryService } from "./AccessoryService";
+import { HELD_HAND_ATTRIBUTE, prepareItemModel, weldItemToHand } from "shared/data/items/weldItems";
 
 const PROFILE_STORE_NAME = "PlayerInventoryData";
 
@@ -70,6 +71,7 @@ export class InventoryService implements OnStart {
 	private readonly profileLoadedListeners: ProfileListener[] = [];
 	private readonly characterReadyListeners: ProfileListener[] = [];
 	private readonly readyCharacters = new Set<Player>();
+	private readonly heldHands = new Map<Player, Hand>();
 
 	constructor(private readonly accessoryService: AccessoryService) {
 		ServerContext.InventoryService = this;
@@ -102,6 +104,7 @@ export class InventoryService implements OnStart {
 
 		Players.PlayerRemoving.Connect((p) => {
 			this.readyCharacters.delete(p)
+			this.heldHands.delete(p)
 
 			const startTime = SessionStart.get(p);
 			SessionStart.delete(p);
@@ -199,6 +202,22 @@ export class InventoryService implements OnStart {
 				this.addItemToProfile(player, instance.Name, ITEM_ICON_MAP[instance.Name], itemEntity);
 			}
 		});
+
+		RemoteEvents.requestSetHand.connect((player, hand) => {
+			if (hand !== "Right" && hand !== "Left") return;
+			this.setHeldHand(player, hand);
+		});
+	}
+
+	public setHeldHand(player: Player, hand: Hand) {
+		this.heldHands.set(player, hand);
+		const character = player.Character;
+		const playerEntity = ref.find(player);
+		if (character === undefined || playerEntity === undefined) return;
+		character.SetAttribute(HELD_HAND_ATTRIBUTE, hand); // replicates, animations pick the mirrored set
+		const itemEntity = world.target(playerEntity, Components.CurrentlyEquipped);
+		const model = itemEntity !== undefined ? world.get(itemEntity, Components.ItemModel)?.baseModel : undefined;
+		if (model !== undefined) weldItemToHand(model, character, hand);
 	}
 
 	private playerAdded(player: Player) {
@@ -304,7 +323,8 @@ export class InventoryService implements OnStart {
 		world.set(playerEntity, pair(Components.CurrentlyEquipped, itemEntity) as Id, currentSlotItem.name);
 
 		const item = world.get(itemEntity, Components.ItemModel);
-		const char = world.get(playerEntity, Components.Model);
+		const root = world.get(playerEntity, Components.Basepart) as BasePart;
+		const char = root.Parent as Model;
 
 		if (!item || !char) {
 			print("no item or model component");
@@ -314,6 +334,10 @@ export class InventoryService implements OnStart {
 		if (item?.baseModel) {
 			item!.baseModel.Parent = char;
 		}
+
+		const hand = this.heldHands.get(player) ?? "Right";
+		prepareItemModel(item.baseModel);
+		weldItemToHand(item.baseModel, char as Model, hand);
 
 		if (!wcsCharacter) {
 			print("no wcs character");

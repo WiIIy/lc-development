@@ -16,7 +16,7 @@ type Tracer = Model & {
 	};
 };
 
-type BaseItem = { baseModel: BaseItemModel; soundFolder: ItemSounds };
+// type BaseItem = { baseModel: BaseItemModel; soundFolder: ItemSounds };
 type GameMap = Folder & {
 	SitPoints: Folder & {};
 	WalkPoints: Folder & {};
@@ -35,6 +35,8 @@ interface ReplicatedStorage {
 		statusEffects: Folder & {};
 	};
 }
+
+type Hand = "Right" | "Left";
 
 interface Workspace {
 	// TestNPC: Model; fdfdf
