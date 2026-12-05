@@ -2,10 +2,14 @@
 -- It is not intended for manual editing.
 local assets = {
 	["anims/character/holdingItem.rbxm"] = "rbxassetid://97355706169967",
+	["anims/character/holdingItem_left.rbxm"] = "rbxassetid://126568941179049",
 	["anims/character/item/fists/fistsblock.rbxm"] = "rbxassetid://70757335994422",
 	["anims/character/item/fists/fistsheavy.rbxm"] = "rbxassetid://126503219405843",
+	["anims/character/item/fists/fistsheavy_left.rbxm"] = "rbxassetid://135828386159246",
 	["anims/character/item/fists/fistslight.rbxm"] = "rbxassetid://131797068039740",
+	["anims/character/item/fists/fistslight_left.rbxm"] = "rbxassetid://134767984510770",
 	["anims/character/item/fists/fistsshove.rbxm"] = "rbxassetid://129710927546848",
+	["anims/character/item/fists/fistsshove_right.rbxm"] = "rbxassetid://107260891357586",
 	["anims/character/item/hammer/hammeridle_left.rbxm"] = "rbxassetid://130839349900238",
 	["anims/character/item/hammer/hammeridle_right.rbxm"] = "rbxassetid://108895954251137",
 	["anims/character/npc/movement/crosssarmidle.rbxm"] = "rbxassetid://125778479487842",

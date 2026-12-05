@@ -1,7 +1,16 @@
+//src/shared/utils/combat/playerAnimations.ts
 // CLIENT: animation playback and local swing gating for the player's melee skills.
 // The server makes the real decision. These checks only stop animations it would refuse anyway.
-import { allAnimationIds, resolveAnimationId } from "shared/data/items/placeholderAnimations";
-import { PlayerMeleeWeaponStats } from "shared/data/items/playerMeleeWeaponStats";
+import { Players } from "@rbxts/services";
+import { ref } from "@willy/jecs-utils";
+// import { allAnimationIds, resolveAnimationId } from "shared/data/items/placeholderAnimations";
+import {
+	getAllAnimationIds,
+	getMeleeStats,
+	PlayerMeleeWeaponStats,
+	resolveBlockAnimation,
+	resolveMoveAnimation,
+} from "shared/data/items/playerMeleeWeaponStats";
 import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
 
 export const PLAYER_WEAPON_ATTRIBUTE = "MeleeWeapon"; // written by PlayerCombatSystem
@@ -35,7 +44,7 @@ export function getClientWeapon(character: Model): PlayerMeleeWeapon | undefined
 		warn(`[playerAnimations] no "${PLAYER_WEAPON_ATTRIBUTE}" attribute. Is a weapon equipped on the server?`);
 		return undefined;
 	}
-	return PlayerMeleeWeaponStats[id];
+	return getMeleeStats(id); // explicit stats, else default melee / default item
 }
 
 function getTrack(current: State, animationId: string): AnimationTrack | undefined {
@@ -53,7 +62,6 @@ function getTrack(current: State, animationId: string): AnimationTrack | undefin
 	return track;
 }
 
-
 function currentHand(character: Model): Hand {
 	return character.GetAttribute(HELD_HAND_ATTRIBUTE) === "Left" ? "Left" : "Right";
 }
@@ -62,7 +70,7 @@ export function preloadWeapon(character: Model) {
 	const weapon = getClientWeapon(character);
 	if (weapon === undefined) return;
 	const current = getState(character);
-	for (const id of allAnimationIds(weapon)) getTrack(current, id);
+	for (const id of getAllAnimationIds(weapon)) getTrack(current, id);
 }
 
 /** `onStart` tells the server first, so the swing exists there before the hit can arrive */
@@ -75,11 +83,14 @@ export function playSwing(
 ) {
 	const weapon = getClientWeapon(character);
 	if (weapon === undefined) return;
+	if (weapon.canAttack === false) return; // carry-only item (the default item)
 	const current = getState(character);
 	const now = os.clock();
 	if (current.swinging !== 0 || current.blockTrack !== undefined) return;
 	if (now < (current.readyAt[attack] ?? 0)) return;
-	const track = getTrack(current, resolveAnimationId(weapon, currentHand(character), attack));
+	const animationId = pickSwingAnimation(character, weapon, attack);
+	if (animationId === undefined) return;
+	const track = getTrack(current, animationId);
 	if (track === undefined) return;
 
 	lastSwing += 1;
@@ -128,7 +139,9 @@ export function playBlock(character: Model, onStart: () => void) {
 	const current = getState(character);
 	if (current.swinging !== 0 || current.blockTrack !== undefined) return;
 	if (character.GetAttribute(PARRY_DISABLED_ATTRIBUTE) === true) return;
-	const track = getTrack(current, resolveAnimationId(weapon, currentHand(character), "block"));
+	const animationId = resolveBlockAnimation(weapon);
+	if (animationId === undefined) return; // carry-only item: nothing to parry with
+	const track = getTrack(current, animationId);
 	if (track === undefined) return;
 
 	current.blockTrack = track;
@@ -137,11 +150,22 @@ export function playBlock(character: Model, onStart: () => void) {
 	track.Looped = true;
 	track.Play(BLOCK_FADE);
 }
-
 export function stopBlock(character: Model): boolean {
 	const current = getState(character);
 	if (current.blockTrack === undefined) return false;
 	current.blockTrack.Stop(BLOCK_FADE);
 	current.blockTrack = undefined;
 	return true;
+}
+
+/** animation for a move, taking held hand and limp arms into account */
+function pickSwingAnimation(character: Model, weapon: PlayerMeleeWeapon, attack: PlayerAttackName): string | undefined {
+	const playerEntity = ref.find(Players.LocalPlayer);
+	if (playerEntity === undefined) {
+		warn("[playerAnimations] no ECS entity for the local player");
+		return undefined;
+	}
+	// fists = bare hands, both arms free. Anything else is welded to the held hand.
+	const heldHand = weapon.id === "fists" ? undefined : currentHand(character);
+	return resolveMoveAnimation(weapon, attack as MoveName, playerEntity, heldHand).animation;
 }

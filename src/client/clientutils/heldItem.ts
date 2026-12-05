@@ -1,3 +1,4 @@
+//src/client/clientutils/heldItem.ts
 import { Players } from "@rbxts/services";
 import { Entity, pair } from "@rbxts/jecs";
 import world from "shared/world";
@@ -11,11 +12,12 @@ import {
 	weldItemToHand,
 } from "shared/data/items/weldItems";
 import assets from "shared/assets";
-import { PlayerMeleeWeaponStats } from "shared/data/items/playerMeleeWeaponStats";
+import { getMeleeStats, PlayerMeleeWeaponStats } from "shared/data/items/playerMeleeWeaponStats";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { ref } from "@willy/jecs-utils";
 import { Wildcard } from "@rbxts/jecs";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
+import { resolveHeldHand } from "shared/utils/medical/armState";
 
 const PREDICTION_TIMEOUT = 1;
 const HIDDEN_ATTRIBUTE = "LocallyHidden";
@@ -101,13 +103,18 @@ export function updateHeldItem() {
 		else desired = prediction.name;
 	}
 
-	syncHeldModel(character, desired);
+	const effectiveHand = resolveHeldHand(e, hand); // limp right arm -> left
+	if (character.GetAttribute(HELD_HAND_ATTRIBUTE) !== effectiveHand) {
+		character.SetAttribute(HELD_HAND_ATTRIBUTE, effectiveHand);
+	}
+
+	syncHeldModel(character, desired, effectiveHand);
 	// nothing in hand = fists, which have their own idle in PlayerMeleeWeaponStats
-	playIdle(character, getIdleId(desired ?? "fists", hand));
+	playIdle(character, getIdleId(desired ?? "fists", effectiveHand));
 }
 
 function getIdleId(itemName: string, handSide: Hand): string {
-	const set = PlayerMeleeWeaponStats[itemName]?.idle ?? UNIVERSAL_IDLE;
+	const set = getMeleeStats(itemName).idle!;
 	if (handSide === "Left") {
 		if (set.left !== undefined) return set.left;
 		warnOnce(`[heldItem] no left-hand idle for "${itemName}", using the right-hand pose`);
@@ -141,12 +148,12 @@ function warnOnce(msg: string) {
 	warn(msg);
 }
 
-function syncHeldModel(character: Model, desired: string | undefined) {
+function syncHeldModel(character: Model, desired: string | undefined, handSide: Hand) {
 	const upToDate =
 		held !== undefined &&
 		held.character === character &&
 		held.name === desired &&
-		held.hand === hand &&
+		held.hand === handSide &&
 		held.model.Parent === character;
 	if (upToDate || (held === undefined && desired === undefined)) return;
 
@@ -158,9 +165,9 @@ function syncHeldModel(character: Model, desired: string | undefined) {
 	clone.SetAttribute(CLIENT_CLONE_ATTRIBUTE, true);
 	prepareItemModel(clone);
 	clone.Parent = character;
-	if (!weldItemToHand(clone, character, hand)) {
+	if (!weldItemToHand(clone, character, handSide)) {
 		clone.Destroy();
 		return;
 	}
-	held = { character, name: desired, hand, model: clone };
+	held = { character, name: desired, hand: handSide, model: clone };
 }

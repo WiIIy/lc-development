@@ -8,29 +8,20 @@ import { Entity, Id, Name, OnChange, OnRemove, pair, Tag, TagDiscriminator, Wild
 import Replecs from "@rbxts/replecs";
 import { promiseR6 } from "@rbxts/promise-character";
 import { Character } from "@rbxts/wcs";
-import { Dash } from "shared/skills/dash";
 import { RemoteEvents } from "server/network";
-import { Mark } from "shared/skills/mark";
 import Make from "@rbxts/make";
-// import { Crouch } from "shared/skills/crouch";
 import { InventoryService } from "./InventoryService";
 import { ref } from "@willy/jecs-utils";
 import { carryRagdolledCharacter } from "shared/utils/npc/interaction/carryRagdollCharacter";
 import { dragRagdolledCharacter } from "shared/utils/npc/interaction/dragRagdollCharacter";
 import { dropCarriedCharacter } from "shared/utils/npc/interaction/dropRagdollCharacter";
 import { ragdollCharacter } from "shared/utils/npc/interaction/ragdollCharacter";
-import { AnimationUtils } from "shared/utils/visual/animationUtil";
-import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";
-import { MeleeLight } from "shared/skills/base/light";
-import { MeleeHeavy } from "shared/skills/base/heavy";
-import { MeleeBlock } from "shared/skills/base/block";
-import { MeleeShove } from "shared/skills/base/shove";
-import { scheduler } from "shared/scheduler";
 import { setupJabby } from "shared/systems/jabby";
 import { server } from "shared/network";
 import { setupEvilWilly } from "shared/utils/ecs/setupEvilWilly";
 import { setupFriendlyWilly } from "shared/utils/ecs/setupFriendlyWilly";
 import { initMedicalStats } from "shared/utils/medical/medicalStats";
+import { Dash, Mark } from "shared/skills";
 
 interface AnimationValue extends StringValue {
 	WalkAnim: Animation;
@@ -182,12 +173,12 @@ class StartUpService implements OnStart {
 						startTime: os.time(),
 						type: "debuff",
 					},
-					{
-						id: "Fracture",
-						bodyPart: "Right Arm",
-						startTime: os.time(),
-						type: "debuff",
-					},
+					// {
+					// 	id: "Fracture",
+					// 	bodyPart: "Right Arm",
+					// 	startTime: os.time(),
+					// 	type: "debuff",
+					// },
 					{
 						id: "Bleeding",
 						bodyPart: "Left Leg",
@@ -209,10 +200,10 @@ class StartUpService implements OnStart {
 
 				new Dash(wcsCharacter);
 				new Mark(wcsCharacter);
-				new MeleeLight(wcsCharacter);
-				new MeleeHeavy(wcsCharacter);
-				new MeleeBlock(wcsCharacter);
-				new MeleeShove(wcsCharacter);
+				// new MeleeLight(wcsCharacter);
+				// new MeleeHeavy(wcsCharacter);
+				// new MeleeBlock(wcsCharacter);
+				// new MeleeShove(wcsCharacter);
 
 				// new Crouch(wcsCharacter);
 

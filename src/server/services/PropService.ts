@@ -32,68 +32,56 @@ export class PropService implements OnStart {
 			return true; // handled, InventoryService skips its normal drop logic
 		});
 
-		RemoteEvents.requestPickUpItem.connect((player, instance) => {
-			// Regular items / drone are handled by InventoryService
-			if (ALL_ITEMS.includes(instance.Name)) return;
-			if (!PICKUPABLE_PROPS.includes(instance.Name)) return;
+		this.inventoryService.registerPickupInterceptor((player, playerEntity, instance) => {
+			if (world.get(playerEntity, Components.CarriedProp) !== undefined) return true;
 
-			const playerEntity = ref.find(player);
-			if (playerEntity === undefined) return;
-
-			print("PROP PICKUP");
-			if (world.get(playerEntity, Components.CarriedProp) !== undefined) return;
-
-			// Reject if the current hotbar slot is occupied
 			const profile = this.inventoryService.getProfile(player);
-			if (!profile) return;
-			const currentSlotItem = findItemBySlot(profile.Data.Items, "H" + profile.Data.currentSlot);
+			if (!profile) return true;
+			const current = findItemBySlot(profile.Data.Items, "H" + profile.Data.currentSlot);
+			if (current && current.name !== EMPTY_ITEM_NAME) return true; // hand not empty
 
-			if (currentSlotItem && currentSlotItem.name !== EMPTY_ITEM_NAME) {
-				return; // Current hand is not empty!
-			}
-
-			// Pick up and equip the prop
 			const propName = instance.Name;
 			instance.Destroy();
 			this.equipProp(player, playerEntity, propName);
+			return true; // handled, even when rejected
 		});
 	}
 
 	public equipProp(player: Player, playerEntity: Entity, propName: string) {
 		const propEntity = world.entity(); // Create ECS Entity for the Prop
-		world.set(propEntity, Name, propName); //Props are items not stored in the inventory
+		world.set(propEntity, Name, propName);
 		world.add(propEntity, Components.Prop);
 
-		// Mark the player as carrying this specific prop
 		world.set(playerEntity, Components.CarriedProp, propEntity);
-
-		// Clear existing currently equipped item (safeguard)
 		this.inventoryService.clearEquipped(playerEntity);
+		this.inventoryService.equipModel(player, playerEntity, propEntity, propName);
 
 		// Assign model and equip (similar to regular items)
 		const assetModel = ItemAssets[propName];
-		if (assetModel) {
-			const soundFolder = AUDIO_PATH.ItemSounds.Melee.Fists as ItemSounds;
 
-			world.set(propEntity, Components.ItemModel, {
-				baseModel: assetModel,
-				soundFolder: soundFolder,
-			});
-
-			// Setting this pair automatically triggers the ViewmodelController on the client
-			world.set(playerEntity, pair(Components.CurrentlyEquipped, propEntity) as Id, propName);
-
-			// Apply Prop Animations
-			const itemAnims = ANIMATION_IDS.item[propName as keyof typeof ANIMATION_IDS.item];
-			if (itemAnims) {
-				const fullSequence: string[] = [];
-				if (itemAnims.equipping) fullSequence.push(itemAnims.equipping);
-				if (itemAnims.idling) fullSequence.push(itemAnims.idling);
-				world.set(playerEntity, Components.AnimationQueue, fullSequence);
-			} else {
-				world.set(playerEntity, Components.AnimationQueue, []);
-			}
+		const itemAnims = ANIMATION_IDS.item[propName as keyof typeof ANIMATION_IDS.item];
+		if (itemAnims) {
+			const fullSequence: string[] = [];
+			if (itemAnims.equipping) fullSequence.push(itemAnims.equipping);
+			if (itemAnims.idling) fullSequence.push(itemAnims.idling);
+			world.set(playerEntity, Components.AnimationQueue, fullSequence);
+		} else {
+			world.set(playerEntity, Components.AnimationQueue, []);
 		}
+		// if (assetModel) {
+		// 	const soundFolder = AUDIO_PATH.ItemSounds.Melee.Fists as ItemSounds;
+
+		// 	world.set(propEntity, Components.ItemModel, {
+		// 		baseModel: assetModel,
+		// 		soundFolder: soundFolder,
+		// 	});
+
+		// 	// Setting this pair automatically triggers the ViewmodelController on the client
+		// 	world.set(playerEntity, pair(Components.CurrentlyEquipped, propEntity) as Id, propName);
+
+		// 	// Apply Prop Animations
+
+		// }
 	}
 
 	public dropProp(player: Player, playerEntity: Entity, propEntity: Entity) {

@@ -27,7 +27,9 @@ export const BaseInteractionHandlers: Partial<
 	[Action.LightAttack]: (char, input, active) => {
 		if (active) {
 			// AnimationUtils.loadAnim(char.Humanoid.Parent as Model, "light", ANIMATION_IDS.actions.light);
+			print("attempt light attack")
 			const lightSkill = char.GetSkillFromConstructor(MeleeLight);
+			print(lightSkill?.GetName());
 			lightSkill!.meleeLight();
 		}
 	},

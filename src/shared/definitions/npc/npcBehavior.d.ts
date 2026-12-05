@@ -82,6 +82,7 @@ type NpcWeapon = {
 		shove?: string; // optional override of the default
 		stagger?: string; // optional, played while stunned
 	};
+	sounds?: MeleeItemSounds;
 };
 
 /** what a brain asks for. Consumed (accepted or rejected) in the same frame, so it is never a queue */

@@ -12,6 +12,15 @@ type PlayerAttackData = {
 
 type PlayerAnimationSet = { light: string; heavy: string; shove: string; block: string };
 
+type MoveName = "light" | "heavy" | "shove";
+
+type MoveAnimSet = {
+	light?: string;
+	heavy?: string;
+	shove?: string;
+	block?: string;
+};
+
 type PlayerMeleeWeapon = {
 	id: string;
 	light: PlayerAttackData;
@@ -23,8 +32,11 @@ type PlayerMeleeWeapon = {
 	/** stun on an npc you shove. Omitted = 1.5 */
 	shoveStunDuration?: number;
 	animations?: Partial<PlayerAnimationSet>;
-	animationsLeft?: Partial<PlayerAnimationSet>;
 	idle?: { right: string; left?: string };
+	canAttack?: boolean; // false = carry only, skills should early-return
+	defaultArms?: Partial<Record<MoveName, Hand>>; // which arm does each move when both arms are free (default Right)
+	animationsRight?: MoveAnimSet; // "right arm only" variants (fall back to `animations`)
+	animationsLeft?: MoveAnimSet; // "left arm only" variants (fall back to `animations`)
 };
 
 type StunSource = "parry" | "shove";

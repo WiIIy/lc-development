@@ -1,4 +1,5 @@
 import { MAX_RESPONSE_WEIGHT } from "shared/data/npcs/stats/combatDefaults";
+import { getMeleeSounds } from "shared/data/soundsId";
 
 type Definition<K extends string> = {
 	id: string;
@@ -10,12 +11,17 @@ type Definition<K extends string> = {
 	shoveBehavior?: ShoveBehavior;
 	reactive?: ReactiveBehavior<NoInfer<K> | BuiltInAction>;
 	animations: { moves: Record<NoInfer<K>, string>; parry?: string; shove?: string; stagger?: string };
+	sounds?: MeleeItemSounds;
 };
 
 const RESERVED = ["idle", "parry", "shove", "weaponMove", "any"];
 
 export function defineNpcWeapon<K extends string>(definition: Definition<K>): NpcWeapon {
-	return validateNpcWeapon(definition);
+	const weapon: NpcWeapon = {
+		...definition,
+		sounds: definition.sounds ?? getMeleeSounds(definition.id),
+	};
+	return validateNpcWeapon(weapon);
 }
 
 /** typo-checks move names at compile time, and fails loudly at startup for what types cannot catch */

@@ -4,7 +4,7 @@
 import { Entity, pair } from "@rbxts/jecs";
 import world from "shared/world";
 import { Components } from "shared/components";
-import { DEFAULT_PARRY_STUN, DEFAULT_SHOVE_STUN, PlayerMeleeWeaponStats } from "shared/data/items/playerMeleeWeaponStats";
+import { DEFAULT_PARRY_STUN, DEFAULT_SHOVE_STUN, getMeleeStats, PlayerMeleeWeaponStats } from "shared/data/items/playerMeleeWeaponStats";
 import { meleeCast } from "./meleeCast";
 import { damageNpc, rollStatusEffects, showDamageNumber } from "./damage";
 import { applyStun } from "./stun";
@@ -36,9 +36,7 @@ export function getPlayerMeleeWeapon(e: Entity): PlayerMeleeWeapon | undefined {
 		warnOnce(`[playerCombat] entity ${e} has nothing in pair(CurrentlyEquipped, item)`);
 		return undefined;
 	}
-	const weapon = PlayerMeleeWeaponStats[id];
-	if (weapon === undefined) warnOnce(`[playerCombat] "${id}" has no entry in PlayerMeleeWeaponStats`);
-	return weapon;
+	return getMeleeStats(id); // explicit stats, else default melee / default item
 }
 
 function cannotAct(e: Entity): boolean {
@@ -84,6 +82,7 @@ function npcTargets(): Map<Instance, Entity> {
 }
 
 export function resolvePlayerHit(player: Entity, character: Model, attack: PlayerAttackName, flinches: string[]) {
+	print("resolve")
 	const active = world.get(player, Components.Attacking);
 	const weapon = getPlayerMeleeWeapon(player);
 	if (active === undefined || active.action !== attack || weapon === undefined) return;

@@ -2,10 +2,14 @@
 // It is not intended for manual editing.
 declare const assets: {
 	"anims/character/holdingItem.rbxm": string
+	"anims/character/holdingItem_left.rbxm": string
 	"anims/character/item/fists/fistsblock.rbxm": string
 	"anims/character/item/fists/fistsheavy.rbxm": string
+	"anims/character/item/fists/fistsheavy_left.rbxm": string
 	"anims/character/item/fists/fistslight.rbxm": string
+	"anims/character/item/fists/fistslight_left.rbxm": string
 	"anims/character/item/fists/fistsshove.rbxm": string
+	"anims/character/item/fists/fistsshove_right.rbxm": string
 	"anims/character/item/hammer/hammeridle_left.rbxm": string
 	"anims/character/item/hammer/hammeridle_right.rbxm": string
 	"anims/character/npc/movement/crosssarmidle.rbxm": string

@@ -4,6 +4,7 @@ import { observer, ref } from "@willy/jecs-utils";
 import world from "shared/world";
 import Components from "shared/components";
 import assets from "shared/assets";
+import { isArmDisabled } from "shared/utils/medical/armState";
 
 const ARM_DISABLING = new Set<string>(["Fracture", "ProfuseBleeding", "Unsalvageable"]);
 const ARMS = ["Left Arm", "Right Arm"] as const;
@@ -62,9 +63,8 @@ export function reconcileArms(playerEntity: Entity, characterOverride?: Model) {
 		return;
 	}
 
-	const effects = world.get(playerEntity, Components.ActiveStatusEffects) ?? [];
 	for (const arm of ARMS) {
-		const disabled = effects.some((s) => ARM_DISABLING.has(s.id as string) && (s.bodyPart as string) === arm);
+		const disabled = isArmDisabled(playerEntity, arm === "Right Arm" ? "Right" : "Left");
 		if (disabled) playTrack(character, arm);
 		else stopTrack(character, arm);
 	}

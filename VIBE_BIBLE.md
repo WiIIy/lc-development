@@ -159,3 +159,20 @@ Important files check
 - Input Controller
 - Remote Events
 - System Registration Index
+
+========
+
+functionalities
+wasd - move
+x - take mag off (passive reload depending on bullet amount)
+c - put mag back in (gun)
+r - parry (melee and gun, yes you block the attack with your gun.)
+e - grab things, sit, open vents, charactter interact
+q - shove
+g - drop item
+f - switch arms(put item on left arm), will likely change this to like v or something making people able to hold things akimbo.
+m - menu
+~ - debug menu
+z - mark spot
+tab - inventory and health view
+lmb/rmb - light attack/heavy attack (melee), fire/aim (gun), rmb (enter throw mode) lmb (throw item) for throwable.

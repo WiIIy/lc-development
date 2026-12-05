@@ -1,7 +1,5 @@
 type BaseItemModel = Model & {
 	handle: BasePart | UnionOperation;
-	characterweld: Motor6D;
-	viewmodelweld: Motor6D;
 };
 //no imports allowed
 
@@ -16,7 +14,7 @@ type Tracer = Model & {
 	};
 };
 
-// type BaseItem = { baseModel: BaseItemModel; soundFolder: ItemSounds };
+type BaseItem = { baseModel: BaseItemModel; soundFolder: ItemSounds }; 
 type GameMap = Folder & {
 	SitPoints: Folder & {};
 	WalkPoints: Folder & {};

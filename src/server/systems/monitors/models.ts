@@ -18,7 +18,7 @@
 // });
 
 // heldItemMonitor.removed((e) => {
-// 	const ItemModel = world.get(e, Components.ItemModel) as BaseItem;
+// 	const ItemModel = world.get(e, Components.ItemModel) as BaseItem; 
 // 	if (ItemModel !== undefined) {
 // 		ItemModel.baseModel.Destroy();
 // 	}

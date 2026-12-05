@@ -8,7 +8,7 @@ import { ref } from "@willy/jecs-utils";
 import world from "shared/world";
 import Components from "shared/components";
 import { Entity, Id, Name, pair } from "@rbxts/jecs";
-import { Character } from "@rbxts/wcs";
+import { Character, Skill } from "@rbxts/wcs";
 import { ServerContext } from "shared/ServerContext";
 import {
 CHAINSAW,
@@ -28,6 +28,13 @@ import { FIREARM_SETTINGS } from "shared/data/items/stats/gunStats";
 import { createEmptyItem } from "shared/utils/profile/createEmptyItem";
 import { AccessoryService } from "./AccessoryService";
 import { HELD_HAND_ATTRIBUTE, prepareItemModel, weldItemToHand } from "shared/data/items/weldItems";
+import { PICKUPABLE_PROPS } from "shared/data/items/all";
+import { resolveHeldHand } from "shared/utils/medical/armState";
+import { getSkillsForItem, SkillClass } from "shared/data/items/SkillRegistry";
+
+export const EQUIPPED_CLONE_ATTRIBUTE = "EquippedClone";
+/** Return true if handled. Used by PropService so InventoryService never imports it. */
+export type PickupInterceptor = (player: Player, playerEntity: Entity, instance: Instance) => boolean;
 
 const PROFILE_STORE_NAME = "PlayerInventoryData";
 
@@ -72,6 +79,12 @@ export class InventoryService implements OnStart {
 	private readonly characterReadyListeners: ProfileListener[] = [];
 	private readonly readyCharacters = new Set<Player>();
 	private readonly heldHands = new Map<Player, Hand>();
+	private readonly pickupInterceptors: PickupInterceptor[] = [];
+	private readonly equippedSkills = new Map<Player, { character: Character; skills: Map<SkillClass, Skill> }>();
+
+	public registerPickupInterceptor(fn: PickupInterceptor) {
+		this.pickupInterceptors.push(fn);
+	}
 
 	constructor(private readonly accessoryService: AccessoryService) {
 		ServerContext.InventoryService = this;
@@ -111,6 +124,7 @@ export class InventoryService implements OnStart {
 
 			const profile = this.getProfile(p);
 			Profiles.delete(p);
+			this.equippedSkills.delete(p);
 
 			if (profile) {
 				if (startTime !== undefined) {
@@ -163,9 +177,17 @@ export class InventoryService implements OnStart {
 
 		RemoteEvents.requestPickUpItem.connect((player, instance) => {
 			const playerEntity = ref.find(player);
-
 			if (playerEntity === undefined) return;
-			const itemEntity = ref.find(instance); //reference to item entities is set to world items in itemhandling.ts
+
+			// 1. props never reach the item logic below
+			if (PICKUPABLE_PROPS.includes(instance.Name)) {
+				for (const interceptor of this.pickupInterceptors) {
+					if (interceptor(player, playerEntity, instance)) return;
+				}
+				return;
+			}
+
+			//reference to item entities is set to world items in itemhandling.ts
 
 			if (instance.Name === "Drone" && instance.Parent === Workspace) {
 				const inventory = world.get(playerEntity, Components.Inventory);
@@ -196,11 +218,10 @@ export class InventoryService implements OnStart {
 			}
 
 			// Prop pickups are handled by PropService
-			if (ALL_ITEMS.includes(instance.Name)) {
+			if (!ALL_ITEMS.includes(instance.Name)) return;
+				const itemEntity = ref.find(instance);
 				instance.Destroy();
-
 				this.addItemToProfile(player, instance.Name, ITEM_ICON_MAP[instance.Name], itemEntity);
-			}
 		});
 
 		RemoteEvents.requestSetHand.connect((player, hand) => {
@@ -209,15 +230,46 @@ export class InventoryService implements OnStart {
 		});
 	}
 
+	/** Clones, welds and registers the held model. The ONLY place a held model is created. */
+	public equipModel(player: Player, playerEntity: Entity, itemEntity: Entity, itemName: string): Model | undefined {
+		const template = ItemAssets[itemName];
+		const character = player.Character;
+		if (template === undefined || character === undefined) return undefined;
+
+		const model = template.Clone() as BaseItemModel;
+		model.SetAttribute(EQUIPPED_CLONE_ATTRIBUTE, true); // tells the models.ts monitor to leave it alone
+		prepareItemModel(model);
+		model.Parent = character;
+
+		// preferred hand (F key), switched to the working arm if it's limp
+		const hand = resolveHeldHand(playerEntity, this.heldHands.get(player) ?? "Right");
+		character.SetAttribute(HELD_HAND_ATTRIBUTE, hand); // animations mirror off this
+		if (weldItemToHand(model, character, hand)) {
+			ref.set(model, itemEntity);
+			world.set(itemEntity, Components.ItemModel, {
+				baseModel: model,
+				soundFolder: AUDIO_PATH.ItemSounds.Melee.Fists as ItemSounds,
+			});
+		} else {
+			model.Destroy(); // never leave an unwelded ghost on the character
+			warn(`[equipModel] could not weld "${itemName}" (missing C0 offset in c0Offsets.ts?)`);
+		}
+
+		// the pair is set even if the weld failed, so combat and skills still see the item
+		world.set(playerEntity, pair(Components.CurrentlyEquipped, itemEntity) as Id, itemName);
+		return model;
+	}
+
 	public setHeldHand(player: Player, hand: Hand) {
-		this.heldHands.set(player, hand);
+		this.heldHands.set(player, hand); // remember the PREFERENCE, not the resolved hand
 		const character = player.Character;
 		const playerEntity = ref.find(player);
 		if (character === undefined || playerEntity === undefined) return;
-		character.SetAttribute(HELD_HAND_ATTRIBUTE, hand); // replicates, animations pick the mirrored set
+		const effective = resolveHeldHand(playerEntity, hand);
+		character.SetAttribute(HELD_HAND_ATTRIBUTE, effective);
 		const itemEntity = world.target(playerEntity, Components.CurrentlyEquipped);
 		const model = itemEntity !== undefined ? world.get(itemEntity, Components.ItemModel)?.baseModel : undefined;
-		if (model !== undefined) weldItemToHand(model, character, hand);
+		if (model !== undefined) weldItemToHand(model, character, effective);
 	}
 
 	private playerAdded(player: Player) {
@@ -287,6 +339,15 @@ export class InventoryService implements OnStart {
 			world.set(playerEntity, Components.AnimationQueue, []);
 		}
 
+		// skills follow the item: empty slot = fists
+		if (wcsCharacter !== undefined) {
+			const equippedName =
+				currentSlotItem.name === undefined || currentSlotItem.name === EMPTY_ITEM_NAME
+					? FISTS_ID
+					: currentSlotItem.name;
+			this.applySkills(player, wcsCharacter, equippedName);
+		}
+
 		//========== Manage equipping item ====================//
 
 		const inventory = world.get(playerEntity, Components.Inventory);
@@ -312,48 +373,14 @@ export class InventoryService implements OnStart {
 		if (itemEntity === undefined) return;
 
 		//set new item before registering skill
-		const soundFolder = AUDIO_PATH.ItemSounds.Melee.Fists as ItemSounds;
+		const char = player.Character;
+		if (char === undefined) return;
 
-		world.set(itemEntity, Components.ItemModel, {
-			baseModel: assetModel, //the template is passed, not a clone, cloning is handled within observers
-			soundFolder: soundFolder,
-		});
-		//after it gets auto cloned the componnent correctly has the item
-
-		world.set(playerEntity, pair(Components.CurrentlyEquipped, itemEntity) as Id, currentSlotItem.name);
-
-		const item = world.get(itemEntity, Components.ItemModel);
-		const root = world.get(playerEntity, Components.Basepart) as BasePart;
-		const char = root.Parent as Model;
-
-		if (!item || !char) {
-			print("no item or model component");
-			return;
-		}
-
-		if (item?.baseModel) {
-			item!.baseModel.Parent = char;
-		}
-
-		const hand = this.heldHands.get(player) ?? "Right";
-		prepareItemModel(item.baseModel);
-		weldItemToHand(item.baseModel, char as Model, hand);
+		this.equipModel(player, playerEntity, itemEntity, currentSlotItem.name);
 
 		if (!wcsCharacter) {
 			print("no wcs character");
 			return;
-		}
-
-		// Skills etc. are assigned by listeners (LoadoutService)
-		for (const listener of this.equippedListeners) {
-			listener({
-				player,
-				playerEntity,
-				itemEntity,
-				itemName: currentSlotItem.name,
-				wcsCharacter,
-				charModel: char as Model,
-			});
 		}
 	}
 
@@ -733,13 +760,14 @@ export class InventoryService implements OnStart {
 		const oldItemEntity = world.target(playerEntity, Components.CurrentlyEquipped);
 		if (oldItemEntity === undefined) return;
 
-		world.remove(playerEntity, pair(Components.CurrentlyEquipped, oldItemEntity)); // sever the relationship first
+		world.remove(playerEntity, pair(Components.CurrentlyEquipped, oldItemEntity));
+		world.get(oldItemEntity, Components.ItemModel)?.baseModel.Destroy(); // don't rely on the monitor
 
 		if (fistsEntities.has(oldItemEntity)) {
 			fistsEntities.delete(oldItemEntity);
 			world.delete(oldItemEntity);
 		} else {
-			world.remove(oldItemEntity, Components.ItemModel); //prevent flinging when re-equipping
+			world.remove(oldItemEntity, Components.ItemModel);
 		}
 	}
 
@@ -777,5 +805,27 @@ export class InventoryService implements OnStart {
 	public registerSyncListener(fn: SyncListener) { this.syncListeners.push(fn); }
 	private notifySync(player: Player, profile: Profile<ProfileData>) {
 		for (const l of this.syncListeners) l(player, profile);
+	}
+
+	/** Makes the character's skills match what `itemName` needs. Only the difference is created or destroyed. */
+	private applySkills(player: Player, wcsCharacter: Character, itemName: string) {
+		let entry = this.equippedSkills.get(player);
+		if (entry === undefined || entry.character !== wcsCharacter) {
+			// first time, or respawn (the old Character and its skills are already destroyed)
+			entry = { character: wcsCharacter, skills: new Map<SkillClass, Skill>() };
+			this.equippedSkills.set(player, entry);
+		}
+
+		const wanted = getSkillsForItem(itemName);
+
+		for (const [skillClass, skill] of entry.skills) {
+			if (!wanted.includes(skillClass)) {
+				skill.Destroy();
+				entry.skills.delete(skillClass);
+			}
+		}
+		for (const skillClass of wanted) {
+			if (!entry.skills.has(skillClass)) entry.skills.set(skillClass, new skillClass(wcsCharacter));
+		}
 	}
 }

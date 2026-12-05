@@ -81,7 +81,7 @@ export const ALL_ITEMS = [
 	...ALL_FOODS,
 ];
 
-export type MeleeWeapons = typeof ALL_MELEE_WEAPONS[number];
+export type MeleeWeapons = (typeof ALL_MELEE_WEAPONS)[number];
 export const EMPTY_ITEM_NAME = "";
 
 export const HOTBAR_SLOT_NUMBERS = ["H1", "H2", "H3", "H4", "H5", "H6", "H7"];

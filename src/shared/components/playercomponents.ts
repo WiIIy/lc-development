@@ -21,7 +21,7 @@ export const PlayerComponents = {
 	CurrentlyEquipped: component<string>(),
 
 	IsMelee: world.entity(),
-	ItemModel: component<BaseItem>(),
+	ItemModel: component<BaseItem>(), 
 	AnimationQueue: component<string[]>(),
 	AnimationLayers: component<Record<string, string>>(),
 

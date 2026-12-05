@@ -53,6 +53,7 @@ export class MeleeLight extends Skill {
 		const playerEntity = this.getPlayerEntity();
 		const character = this.Player?.Character;
 		if (playerEntity === undefined || character === undefined) return;
+
 		resolvePlayerHit(playerEntity, character, "light", FLINCH_ANIMATIONS);
 	}
 

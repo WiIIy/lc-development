@@ -6,6 +6,7 @@ type LCAssets = {
 		ItemSounds: Folder & {
 			Melee: Folder & {
 				Fists: MeleeItemSounds;
+				Hammer: MeleeItemSounds;
 			};
 		};
 		ActionSounds: Folder & {

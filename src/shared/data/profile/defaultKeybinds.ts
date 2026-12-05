@@ -54,7 +54,7 @@ export enum Action {
 	EnvironmentInteract = "EnvironmentInteract", //E
 	DoorPull = "DoorPull", //F
 	ContinueDialogue = "ContinueDialogue", //space
-	DropItem = "DropItem", //Q
+	DropItem = "DropItem", //G
 	DossierMenu = "DossierMenu", //J
 	DossierMenuNew = "DossierMenuNew", //B
 	SitUnsit = "SitUnsit", //E
@@ -135,7 +135,7 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.EnvironmentInteract]: [Enum.KeyCode.E],
 	[Action.DoorPull]: [Enum.KeyCode.F],
 	[Action.ContinueDialogue]: [Enum.KeyCode.Space],
-	[Action.DropItem]: [Enum.KeyCode.Q],
+	[Action.DropItem]: [Enum.KeyCode.G],
 	[Action.DossierMenu]: [Enum.KeyCode.J],
 	[Action.DossierMenuNew]: [Enum.KeyCode.B],
 	[Action.SitUnsit]: [Enum.KeyCode.E],

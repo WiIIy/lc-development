@@ -1,9 +1,15 @@
 export * from "./dash";
+export * from "./mark";
+export * from "./base/block";
+export * from "./base/light";
+export * from "./base/heavy";
+export * from "./base/shove";
+
 // export * from "./grenade";
 // export * from "./pistol";
 // export * from "./smg";
 // export * from "./throw";
-export * from "./basemeleeweapon";
+// export * from "./basemeleeweapon";
 // export * from "./parry";
 // export * from "./rifle";
 // export * from "./sniper";

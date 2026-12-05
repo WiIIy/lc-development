@@ -192,7 +192,7 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 	useEffect(() => {
 		const slotsContainer = hotbarSlotsRef.current;
 		const inventoryContainer = inventoryRef.current;
-		print(slotsContainer, inventoryContainer)
+		// print(slotsContainer, inventoryContainer)
 		if (!slotsContainer || !inventoryContainer) return;
 
 		const calculateLayouts = () => {

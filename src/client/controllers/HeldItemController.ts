@@ -1,3 +1,4 @@
+//src/client/controllers/HeldItemController.ts
 import { Controller, OnStart } from "@flamework/core";
 import { Players } from "@rbxts/services";
 import { Entity, Wildcard, pair } from "@rbxts/jecs";

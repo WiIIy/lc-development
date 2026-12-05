@@ -103,9 +103,7 @@ export class LoadoutService {
 			// if (!ctx.wcsCharacter.GetSkillFromConstructor(Parry)) {
 			// 	new Parry(ctx.wcsCharacter);
 			// }
-
 			// animation handling is handled in animation.ts by an observer
-
 			//assign skill depending on item type within skill registry
 			// for (const entry of SKILL_REGISTRY) {
 			// 	const shouldHaveSkill = (entry.items as readonly string[]).includes(ctx.itemName);
