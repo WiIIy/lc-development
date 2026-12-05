@@ -1,6 +1,8 @@
+import { ALL_ITEMS } from "./all";
+
 export const PLACEHOLDER_BLTH_ICON = "rbxassetid://140024170331628";
 
-export const ITEM_ICON_MAP: Readonly<Record<string, string>> = {
+const EXPLICIT_ITEM_ICONS: Readonly<Record<string, string>> = {
 	Fireaxe: "rbxassetid://130034847070965",
 	Baseballbat: "rbxassetid://83592938464602",
 	Grenade: PLACEHOLDER_BLTH_ICON,
@@ -25,10 +27,30 @@ export const ITEM_ICON_MAP: Readonly<Record<string, string>> = {
 	Walkman: PLACEHOLDER_BLTH_ICON,
 	Droneremote: "rbxassetid://76352217384662",
 	Antler: PLACEHOLDER_BLTH_ICON,
+
 	Hammer: PLACEHOLDER_BLTH_ICON,
 
-	//NO MODELS YET
+	// NO MODELS YET
 	Gauntlet: "rbxassetid://88661322005904",
 	Detonator: PLACEHOLDER_BLTH_ICON,
 	Breach: PLACEHOLDER_BLTH_ICON,
 };
+
+function createItemIconMap(
+	items: readonly string[],
+	overrides: Readonly<Record<string, string>>,
+	fallbackIcon: string,
+): Readonly<Record<string, string>> {
+	const map: Record<string, string> = {};
+
+	for (const item of items) {
+		map[item] = fallbackIcon;
+	}
+
+	return {
+		...map,
+		...overrides,
+	};
+}
+
+export const ITEM_ICON_MAP = createItemIconMap(ALL_ITEMS, EXPLICIT_ITEM_ICONS, PLACEHOLDER_BLTH_ICON);

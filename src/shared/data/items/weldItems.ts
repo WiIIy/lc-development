@@ -18,18 +18,15 @@ export function prepareItemModel(item: Model) {
 }
 
 /** Welds item.handle to the hand's arm. Safe to call again to switch hands. */
+/** Welds item.handle to the hand's arm. Safe to call again to switch hands. */
 export function weldItemToHand(item: Model, character: Model, hand: Hand): boolean {
 	const handle = item.FindFirstChild("handle");
 	const arm = character.FindFirstChild(hand === "Right" ? "Right Arm" : "Left Arm");
-	const c0 = getItemC0(item.Name, hand);
 	if (handle === undefined || !handle.IsA("BasePart") || arm === undefined || !arm.IsA("BasePart")) return false;
-	if (c0 === undefined) {
-		warn(`[weldItem] no C0 offset for "${item.Name}" in c0Offsets.ts`);
-		return false;
-	}
+
+	const c0 = getItemC0(item.Name, hand) ?? new CFrame();
 
 	// remove the grip from BOTH arms (this is what makes switching hands work)
-	// in weldItemToHand, replace the cleanup loop with:
 	for (const armName of ["Right Arm", "Left Arm"]) {
 		const a = character.FindFirstChild(armName);
 		if (a === undefined) continue;
@@ -39,10 +36,12 @@ export function weldItemToHand(item: Model, character: Model, hand: Hand): boole
 				child.Name === GRIP_NAME &&
 				child.Part1 !== undefined &&
 				child.Part1.IsDescendantOf(item)
-			)
+			) {
 				child.Destroy();
+			}
 		}
 	}
+
 	const motor = new Instance("Motor6D");
 	motor.Name = GRIP_NAME;
 	motor.Part0 = arm;
