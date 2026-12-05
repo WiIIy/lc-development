@@ -20,6 +20,7 @@ import world from "shared/world";
 import { ClientContext } from "shared/ClientContext";
 import { RemoteEvents } from "client/network";
 import { Wildcard, pair } from "@rbxts/jecs";
+import { refreshColors } from "client/clientutils/clientSetupFriendlyWilly";
 
 type StateKey = keyof PlayerBehaviorState;
 type StateListener<K extends StateKey> = (newState: PlayerBehaviorState[K], oldState: PlayerBehaviorState[K]) => void;
@@ -121,6 +122,7 @@ export class PlayerStateController implements OnStart, OnRender {
 			const statusEffects = world.get(e, Components.ActiveStatusEffects);
 			if (statusEffects === undefined) return;
 			activeStatusEffectsAtom(statusEffects || []);
+			refreshColors();
 		});
 
 		observer(world.query(Components.Player), () => this.markPlayerListDirty());

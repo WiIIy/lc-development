@@ -18,6 +18,7 @@ type MedicalTarget = "self" | "npc";
 
 type MedicalAction =
 	| { kind: "inflict"; target: MedicalTarget; effect: DebuffId; bodyPart: DebuffBodyPart }
+	| { kind: "remove"; target: MedicalTarget; effect: DebuffId; bodyPart: DebuffBodyPart }
 	| { kind: "clear"; target: MedicalTarget }
 	| { kind: "randomize"; target: MedicalTarget };
 
@@ -26,4 +27,4 @@ type MedicalLogEntry = {
 	text: string;
 };
 
-type ChangeReason = "expired" | "cleared" | "replaced" | "external";
+type ChangeReason = "expired" | "cleared" | "replaced" | "external" | "removed";

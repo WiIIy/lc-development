@@ -14,6 +14,8 @@ local assets = {
 	["anims/character/npc/takehit/ow1.rbxm"] = "rbxassetid://107508997449829",
 	["anims/character/npc/takehit/ow2.rbxm"] = "rbxassetid://114432582362909",
 	["anims/character/npc/takehit/ow3.rbxm"] = "rbxassetid://134832181442990",
+	["anims/character/stiff_left.rbxm"] = "rbxassetid://116597779059555",
+	["anims/character/stiff_right.rbxm"] = "rbxassetid://115688876141284",
 	["img/dog.png"] = "rbxassetid://90154851965946",
 	["img/hikari.png"] = "rbxassetid://124942246359684",
 }

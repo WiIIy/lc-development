@@ -162,6 +162,16 @@ class StartUpService implements OnStart {
 					world.set(playerEntity, Components.Blood, { current: 100, max: 100 });
 					world.set(playerEntity, Components.Stamina, { current: 100, max: 100 });
 					world.set(playerEntity, Components.ActiveStatusEffects, defaultDebuffs);
+
+					//for disabling broken arms
+					// const newArmWeld = Make("WeldConstraint", {
+					// 	Name: "Lol",
+					// 	Parent: charR6.Torso,
+					// 	Part0: charR6.Torso,
+					// 	Part1: charR6["Right Arm"],
+					// });
+					// charR6["Torso"]["Right Shoulder"].Enabled = false;
+
 					// world.set(playerEntity, pair(Components.CurrentlyEquipped, fistsEntity ), "fists");
 				});
 
@@ -174,7 +184,7 @@ class StartUpService implements OnStart {
 					},
 					{
 						id: "Fracture",
-						bodyPart: "Left Leg",
+						bodyPart: "Right Arm",
 						startTime: os.time(),
 						type: "debuff",
 					},

@@ -16,7 +16,7 @@ const setLabel = (button: LabelButton, text: string) => {
 };
 
 const refreshers: (() => void)[] = [];
-const refreshColors = () => refreshers.forEach((r) => r());
+export const refreshColors = () => refreshers.forEach((r) => r());
 
 function getEffects(t: MedicalTarget): StatusEffect[] {
 	let result: StatusEffect[] = [];
@@ -49,7 +49,7 @@ export function setupFriendlyWilly() {
 	targetButton.ClickDetector.MouseClick.Connect(() => {
 		target = target === "npc" ? "self" : "npc";
 		setLabel(targetButton, targetLabel());
-		pushers.forEach((p) => p());
+		refreshColors();
 	});
 
 	buttons.ClearStats.ClickDetector.MouseClick.Connect(() => send({ kind: "clear", target }));
@@ -79,21 +79,26 @@ export function setupFriendlyWilly() {
 		let index = 0;
 		setLabel(row.cycler, parts[index]);
 
-		const push = () => RemoteEvents.selectMedicalButton.fire(row.inflict, row.effect, parts[index], target);
-		pushers.push(push);
+		const paint = () => {
+			row.inflict.Color = isActive(getEffects(target), row.effect, parts[index]) ? GREEN : RED;
+		};
+		refreshers.push(paint);
 
 		row.cycler.ClickDetector.MouseClick.Connect(() => {
 			index = (index + 1) % parts.size();
 			setLabel(row.cycler, parts[index]);
-			push();
+			paint();
 		});
 
-		row.inflict.ClickDetector.MouseClick.Connect(() =>
-			send({ kind: "inflict", target, effect: row.effect, bodyPart: parts[index] }),
-		);
+		row.inflict.ClickDetector.MouseClick.Connect(() => {
+			// self view: a green (active) button takes the effect off instead of adding it
+			const active = target === "self" && isActive(getEffects("self"), row.effect, parts[index]);
+			send({ kind: active ? "remove" : "inflict", target, effect: row.effect, bodyPart: parts[index] });
+		});
 
-		push(); // initial color
+		paint();
 	}
+	
 
 	const log = setupMedicalLog(buttons.MedicalLog.SurfaceGui.Frame.TextLabel, () => task.delay(0.3, refreshColors));
 

@@ -14,6 +14,8 @@ declare const assets: {
 	"anims/character/npc/takehit/ow1.rbxm": string
 	"anims/character/npc/takehit/ow2.rbxm": string
 	"anims/character/npc/takehit/ow3.rbxm": string
+	"anims/character/stiff_left.rbxm": string
+	"anims/character/stiff_right.rbxm": string
 	"img/dog.png": string
 	"img/hikari.png": string
 }

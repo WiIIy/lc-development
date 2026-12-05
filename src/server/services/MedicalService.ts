@@ -7,6 +7,7 @@ import { RemoteEvents } from "server/network";
 import Components from "shared/components";
 import world from "shared/world";
 import { DEBUFF_DURATION, DEBUFF_IDS, DEBUFF_RULES, canAffect } from "shared/data/medical/debuffRules";
+import { reconcileArms } from "server/systems/medical/DisableArm";
 
 const LOG_MAX = 50;
 const POLL = 0.25;
@@ -61,7 +62,7 @@ export class MedicalService implements OnStart {
 		});
 
 		task.spawn(() => {
-			// eslint-disable-next-line no-constant-condition
+			// eslint-disable-Next-line no-constant-condition
 			while (true) {
 				task.wait(POLL);
 				this.tick();
@@ -136,7 +137,8 @@ export class MedicalService implements OnStart {
 	/** every write in this service goes through here */
 	private writeEffects(e: Entity, list: StatusEffect[], reason: ChangeReason, actor?: Player) {
 		if (!this.snapshots.has(e)) this.snapshots.set(e, world.get(e, Components.ActiveStatusEffects) ?? []);
-		world.set(e, Components.ActiveStatusEffects, list); // always a new array
+		world.set(e, Components.ActiveStatusEffects, list);
+		reconcileArms(e);
 		this.diffAndLog(e, list, reason, actor);
 	}
 
@@ -171,7 +173,22 @@ export class MedicalService implements OnStart {
 
 		if (action.kind === "inflict") this.inflict(player, e, action.effect, action.bodyPart);
 		else if (action.kind === "clear") this.writeEffects(e, [], "cleared", player);
+		else if (action.kind === "remove") this.remove(player, e, action.effect, action.bodyPart);
 		else this.randomize(player, e);
+		
+	}
+
+	private remove(player: Player, e: Entity, effect: DebuffId, bodyPart: DebuffBodyPart) {
+		if (!canAffect(effect, bodyPart)) return;
+
+		const parts = expand(bodyPart) as string[];
+		const list = world.get(e, Components.ActiveStatusEffects) ?? [];
+		const Next = list.filter((s) => !((s.id as string) === effect && parts.includes(s.bodyPart as string)));
+		if (Next.size() === list.size()) return; // nothing was active
+
+		world.set(e, Components.ActiveStatusEffects, Next);
+		reconcileArms(e); // only matters for players, harmless for npcs without a Player component
+		this.writeEffects(e, Next, "removed", player);
 	}
 
 	private resolveTarget(player: Player, target: MedicalTarget, quiet = false): Entity | undefined {

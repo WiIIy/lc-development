@@ -25,7 +25,7 @@ import { predictSlot } from "client/clientutils/heldItem";
 
 @Controller({})
 export class StartUpController implements OnStart {
-	constructor(private readonly dialogueController: DialogueController) { }
+	constructor(private readonly dialogueController: DialogueController) {}
 
 	onStart(): void {
 		setupJabby();
@@ -36,8 +36,6 @@ export class StartUpController implements OnStart {
 		// loop.Play();
 		// 2. Define Character Setup logic
 
-		setupEvilWilly();
-		setupFriendlyWilly();
 		const willow = Workspace.Characters.WillowsInPain;
 		const animator = willow!.FindFirstChild("Humanoid")?.FindFirstChild("Animator") as Animator;
 		const willowAnim = Make("Animation", {
@@ -132,6 +130,9 @@ export class StartUpController implements OnStart {
 				}
 			});
 		});
+
+		setupEvilWilly();
+		setupFriendlyWilly();
 
 		const bubbleConfig = TextChatService.WaitForChild("BubbleChatConfiguration") as BubbleChatConfiguration;
 		bubbleConfig.AdorneeName = "DroneChatProxy";

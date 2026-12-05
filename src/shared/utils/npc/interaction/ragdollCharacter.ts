@@ -11,6 +11,10 @@ export async function ragdollCharacter(model: Model) {
 
 	const rigR6 = await promiseR6(model);
 
+	if (rigR6.Torso.FindFirstChildWhichIsA("WeldConstraint")){
+		const a = rigR6.Torso.FindFirstChildWhichIsA("WeldConstraint")?.Destroy();
+	}
+
 	const upperBodyParts: BasePart[] = [rigR6.Torso, rigR6.Head, rigR6["Right Arm"], rigR6["Left Arm"]];
 	// rigR6.FindFirstChild("Right Arm Collide Part")?.Destroy();
 	// rigR6.FindFirstChild("Left Arm Collide Part")?.Destroy();
