@@ -47,25 +47,45 @@ function setupComponentToggle(button: Button, component: Id<TagDiscriminator>) {
 	bindOnColor(button);
 }
 
-export function setupEvilWilly() {
-	task.wait(2);
-	const buttons = Workspace.FindFirstChild("Buttons")?.FindFirstChild("evilWillyButtons") as evilWillyButtons;
+// helper at the top of clientSetupEvilWilly.ts
+function waitForButton(folder: Instance, name: string, timeout = 10): Button | undefined {
+	const found = folder.WaitForChild(name, timeout);
+	if (found === undefined) {
+		warn(`[EvilWillyUI] button "${name}" never loaded in ${folder.GetFullName()}`);
+		return undefined;
+	}
+	return found as Button;
+}
 
-	const toggles: [Button, Id<TagDiscriminator>][] = [
-		[buttons["Sight Tracking"], tag(Components.SightTracking)],
-		[buttons["Tracking"], tag(Components.Tracking)],
-		[buttons["Body Tracking"], tag(Components.BodyTracking)],
-		[buttons["Pathfinding"], tag(Components.Pathfinding)],
-		[buttons["Melee Attacks"], tag(Components.MeleeAttacks)],
-		[buttons["Pathing Memory"], tag(Components.PathingMemory)],
-		[buttons["Stop Facing Wall"], tag(Components.StopFacingWalls)],
-		[buttons["Random Parrying"], tag(Components.RandomParrying)],
-		[buttons["Reactive Parrying"], tag(Components.PredictiveParrying)],
-		[buttons["Omniscient"], tag(Components.Omniscient)],
-		[buttons["Track Action State"], tag(Components.TrackTargetActionState)],
-		[buttons["Track Relative State"], tag(Components.TrackTargetRelativeState)],
-		[buttons["Test Reactive"], tag(Components.Reactive)],
+export function setupEvilWilly() {
+	const buttonsFolder = Workspace.WaitForChild("Buttons", 10)?.WaitForChild("evilWillyButtons", 10);
+	if (buttonsFolder === undefined) {
+		warn("[EvilWillyUI] evilWillyButtons folder never loaded");
+		return;
+	}
+	const buttons = buttonsFolder as evilWillyButtons;
+
+	const toggleDefs: [string, unknown][] = [
+		["Sight Tracking", Components.SightTracking],
+		["Tracking", Components.Tracking],
+		["Body Tracking", Components.BodyTracking],
+		["Pathfinding", Components.Pathfinding],
+		["Melee Attacks", Components.MeleeAttacks],
+		["Pathing Memory", Components.PathingMemory],
+		["Stop Facing Wall", Components.StopFacingWalls],
+		["Random Parrying", Components.RandomParrying],
+		["Reactive Parrying", Components.PredictiveParrying],
+		["Omniscient", Components.Omniscient],
+		["Track Action State", Components.TrackTargetActionState],
+		["Track Relative State", Components.TrackTargetRelativeState],
+		["Test Reactive", Components.Reactive],
 	];
+
+	const toggles: [Button, Id<TagDiscriminator>][] = [];
+	for (const [name, component] of toggleDefs) {
+		const button = waitForButton(buttonsFolder, name);
+		if (button !== undefined) toggles.push([button, tag(component)]);
+	}
 	for (const [button, component] of toggles) setupComponentToggle(button, component);
 
 	// --- the model is replaced on respawn, so animate whatever EvilWilly is current ---

@@ -98,15 +98,32 @@ export function setupFriendlyWilly() {
 
 		paint();
 	}
-	
 
-	const log = setupMedicalLog(buttons.MedicalLog.SurfaceGui.Frame.TextLabel, () => task.delay(0.3, refreshColors));
+	const medicalLog = setupLogPanel(
+		buttons.MedicalLog.SurfaceGui.Frame.TextLabel,
+		{
+			onHistory: (cb) => RemoteEvents.medicalLogHistory.connect(cb),
+			onEntry: (cb) => RemoteEvents.medicalLogEntry.connect(cb),
+			requestHistory: () => RemoteEvents.requestMedicalLogHistory.fire(),
+		},
+		() => task.delay(0.3, refreshColors),
+	);
 
+	const killLog = setupLogPanel(buttons.KillLog.SurfaceGui.Frame.TextLabel, {
+		onHistory: (cb) => RemoteEvents.killLogHistory.connect(cb),
+		onEntry: (cb) => RemoteEvents.killLogEntry.connect(cb),
+		requestHistory: () => RemoteEvents.requestKillLogHistory.fire(),
+	});
+
+	// one button hides both logs
+	let obscured = false;
 	const obscureButton = buttons["Obscure Logs"];
 	setLabel(obscureButton, "Obscure<br/>Logs");
 	obscureButton.ClickDetector.MouseClick.Connect(() => {
-		const nowObscured = log.toggleObscured();
-		setLabel(obscureButton, nowObscured ? "Reveal<br/>Logs" : "Obscure<br/>Logs");
+		obscured = !obscured;
+		medicalLog.setObscured(obscured);
+		killLog.setObscured(obscured);
+		setLabel(obscureButton, obscured ? "Reveal<br/>Logs" : "Obscure<br/>Logs");
 	});
 }
 
@@ -116,13 +133,22 @@ function obscure(text: string): string {
 	// keep spaces and punctuation so it still looks like a log, hide everything readable
 	return text.gsub("[%w]", "#")[0];
 }
+type LogEntry = { time: number; text: string };
 
-function setupMedicalLog(label: TextLabel, onEntry: () => void) {
+function setupLogPanel(
+	label: TextLabel,
+	source: {
+		onHistory: (cb: (entries: LogEntry[]) => void) => void;
+		onEntry: (cb: (entry: LogEntry) => void) => void;
+		requestHistory: () => void;
+	},
+	onEntry?: () => void,
+) {
 	label.TextXAlignment = Enum.TextXAlignment.Left;
 	label.TextYAlignment = Enum.TextYAlignment.Bottom;
 	label.TextWrapped = true;
 
-	let lines: MedicalLogEntry[] = [];
+	let lines: LogEntry[] = [];
 	let obscured = false;
 	const render = () => {
 		const out: string[] = [];
@@ -133,22 +159,21 @@ function setupMedicalLog(label: TextLabel, onEntry: () => void) {
 		label.Text = out.join("\n");
 	};
 
-	RemoteEvents.medicalLogHistory.connect((entries) => {
+	source.onHistory((entries) => {
 		lines = [...entries];
 		render();
 	});
-	RemoteEvents.medicalLogEntry.connect((entry) => {
+	source.onEntry((entry) => {
 		lines.push(entry);
 		render();
-		onEntry();
+		onEntry?.();
 	});
-	RemoteEvents.requestMedicalLogHistory.fire();
+	source.requestHistory();
 
 	return {
-		toggleObscured: () => {
-			obscured = !obscured;
+		setObscured: (value: boolean) => {
+			obscured = value;
 			render();
-			return obscured;
 		},
 	};
 }

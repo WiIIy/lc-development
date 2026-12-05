@@ -88,6 +88,7 @@ interface ClientToServerEvents {
 	selectMedicalButton: (button: BasePart, effect: DebuffId, bodyPart: DebuffBodyPart, target: MedicalTarget) => void;
 	requestSetHand: (hand: "Right" | "Left") => void;
 	requestSitUnsit: (seat?: Seat) => void;
+	requestKillLogHistory: () => void;
 }
 
 interface ServerToClientEvents {
@@ -117,6 +118,9 @@ interface ServerToClientEvents {
 	profileSync: (data: ProfileData) => void;
 	medicalLogEntry: (entry: MedicalLogEntry) => void;
 	medicalLogHistory: (entries: MedicalLogEntry[]) => void;
+
+	killLogEntry: (entry: KillLogEntry) => void;
+	killLogHistory: (entries: KillLogEntry[]) => void;
 }
 
 interface ClientToServerFunctions {

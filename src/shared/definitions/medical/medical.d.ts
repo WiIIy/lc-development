@@ -28,3 +28,5 @@ type MedicalLogEntry = {
 };
 
 type ChangeReason = "expired" | "cleared" | "replaced" | "external" | "removed";
+
+type KillLogEntry = { time: number; text: string };

@@ -3,6 +3,7 @@ import { Controller, OnStart } from "@flamework/core";
 import Make from "@rbxts/make";
 import { HttpService, Workspace } from "@rbxts/services";
 import { RemoteEvents } from "client/network";
+import { PLACEHOLDER_BLTH_ICON } from "shared/data/items/icons";
 
 const FACE = Enum.NormalId.Front; // change if the text shows up on the wrong side of the part
 const CANVAS = new Vector2(1000, 700);
@@ -48,7 +49,7 @@ function itemCell(item: ItemData): Frame {
 				Position: new UDim2(0, 6, 0, 6),
 				Size: new UDim2(1, -12, 1, -36),
 				BackgroundTransparency: 1,
-				Image: item.icon,
+				Image: item.icon === PLACEHOLDER_BLTH_ICON ? "" : item.icon,
 				ScaleType: Enum.ScaleType.Fit,
 			}),
 			Make("TextLabel", {

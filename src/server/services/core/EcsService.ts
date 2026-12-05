@@ -8,6 +8,7 @@ import Components from "shared/components";
 import { Id, TagDiscriminator } from "@rbxts/jecs";
 import { equipNpcWeapon, setupEvilWilly } from "shared/utils/ecs/setupEvilWilly";
 import { BASE_WEAPON_IDS } from "shared/data/npcs/stats/npcWeaponsData";
+import { getSetting } from "shared/data/settings/serverSettings";
 
 const DIFFICULTIES = ["easy", "normal", "hard"];
 
@@ -66,7 +67,8 @@ export class EcsService implements OnStart {
 			if (e !== undefined) world.delete(e); // entity first so OnRemove hooks still see the model
 			old.Destroy();
 		}
-		setupEvilWilly(config);
+		// the server-wide difficulty wins over whatever the test panel sent
+		setupEvilWilly({ ...config, difficulty: getSetting("difficulty") });
 	}
 
 	setModelPosition(model: Model, position: Vector3) {

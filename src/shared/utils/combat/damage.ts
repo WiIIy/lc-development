@@ -1,22 +1,32 @@
 import { Entity } from "@rbxts/jecs";
 import world from "shared/world";
 import { Components } from "shared/components";
+import { reportDamage, reportDeath } from "./killFeed";
+import { canDamage } from "shared/data/settings/settingRules";
 
 const Debris = game.GetService("Debris");
 
 /** the Health component is the source of truth, the Humanoid mirrors it. Returns undefined if nothing was damaged */
-export function damageNpc(e: Entity, model: Model, amount: number): number | undefined {
+export function damageNpc(e: Entity, model: Model, amount: number, source?: DamageSource): number | undefined {
+	// print("damageNpc")
 	const health = world.get(e, Components.Health);
 	const humanoid = model.FindFirstChildOfClass("Humanoid");
+	if (source !== undefined && !canDamage(source.attacker, e)) return undefined;
 	if (health === undefined || humanoid === undefined) {
 		warn(`[damageNpc] ${model.Name} needs both a Health component and a Humanoid`);
 		return undefined;
 	}
+	const wasDead = world.has(e, Components.Dead);
 	const current = math.max(0, health.current - amount);
 	world.set(e, Components.Health, { current, max: health.max });
 	humanoid.MaxHealth = health.max;
 	humanoid.Health = current;
-	if (current <= 0) world.add(e, Components.Dead);
+
+	if (source !== undefined) reportDamage(e, source);
+	if (current <= 0 && !wasDead) {
+		world.add(e, Components.Dead);
+		reportDeath(e);
+	}
 	return current;
 }
 

@@ -31,6 +31,7 @@ import { HELD_HAND_ATTRIBUTE, prepareItemModel, weldItemToHand } from "shared/da
 import { PICKUPABLE_PROPS } from "shared/data/items/all";
 import { resolveHeldHand } from "shared/utils/medical/armState";
 import { getSkillsForItem, SkillClass } from "shared/data/items/SkillRegistry";
+import { canPickUpItem, clearDeathDrop } from "shared/utils/world/dropOwnership";
 
 export const EQUIPPED_CLONE_ATTRIBUTE = "EquippedClone";
 /** Return true if handled. Used by PropService so InventoryService never imports it. */
@@ -221,6 +222,8 @@ export class InventoryService implements OnStart {
 			// Prop pickups are handled by PropService
 			if (!ALL_ITEMS.includes(instance.Name)) return;
 				const itemEntity = ref.find(instance);
+				if (!canPickUpItem(player, itemEntity)) return; // someone else's death drop while griefing is off
+				if (itemEntity !== undefined) clearDeathDrop(itemEntity);
 				instance.Destroy();
 				this.addItemToProfile(player, instance.Name, ITEM_ICON_MAP[instance.Name], itemEntity);
 		});
@@ -629,44 +632,59 @@ export class InventoryService implements OnStart {
 		return true;
 	}
 
-	/** Drops every item the player owns around their character. Used on killbind. */
-	public dropAllItems(player: Player) {
+	/** Takes every item out of the player's inventory WITHOUT deleting the entities. The caller decides where they go. */
+	public detachAllItems(player: Player): DetachedItem[] {
+		const detached: DetachedItem[] = [];
 		const playerEntity = ref.find(player);
 		const profile = this.getProfile(player);
-		if (playerEntity === undefined || profile === undefined) return;
+		if (playerEntity === undefined || profile === undefined) return detached;
 
-		const root = player.Character?.PrimaryPart;
+		// snapshot first, removeItemFromProfile mutates the list as we go
+		const snapshot = profile.Data.Items.filter((i) => i.name !== EMPTY_ITEM_NAME).map((i) => ({
+			slot: i.slot,
+			data: { ...i } as ItemData,
+		}));
 
-		// snapshot the slots first, removeItemFromProfile mutates the list as we go
-		const slots = profile.Data.Items.filter((i) => i.name !== EMPTY_ITEM_NAME).map((i) => i.slot);
-
-		for (const slot of slots) {
+		for (const { slot, data } of snapshot) {
 			const inventory = world.get(playerEntity, Components.Inventory);
 			const itemEntity = inventory?.find((e) => world.get(e, Components.InventoryItem)?.slot === slot);
-
 			if (itemEntity !== undefined) {
-				// move the entity from the player's inventory into the world (same as requestDropItem)
 				world.set(
 					playerEntity,
 					Components.Inventory,
 					inventory!.filter((e) => e !== itemEntity),
 				);
 				world.remove(itemEntity, Components.InventoryItem);
-				world.add(itemEntity, Components.WorldItem);
-
-				// scatter in a ring so items don't spawn inside each other and get launched
-				const angle = math.random() * math.pi * 2;
-				const radius = 2 + math.random() * 2;
-				const dropCFrame =
-					root !== undefined
-						? root.CFrame.mul(new CFrame(math.cos(angle) * radius, 0.5, math.sin(angle) * radius))
-						: new CFrame();
-				world.set(itemEntity, Components.Transform, dropCFrame);
+				detached.push({ entity: itemEntity, data });
 			}
-
-			// clears the profile slot (entity is already out of the inventory, so it isn't deleted)
+			// clears the profile slot (the entity is already out of the inventory, so it isn't deleted)
 			this.removeItemFromProfile(player, slot);
 		}
+		return detached;
+	}
+
+	/** Turns a detached item entity into a world item at `cframe` (the models.ts monitor spawns the model). */
+	public dropEntityInWorld(entity: Entity, cframe: CFrame) {
+		world.add(entity, Components.WorldItem);
+		world.set(entity, Components.Transform, cframe);
+	}
+
+	/** 	/** Drops every item the player owns around their character. Used on killbind. Returns the dropped entities. */
+	public dropAllItems(player: Player): Entity[] {
+		const root = player.Character?.PrimaryPart;
+		const dropped: Entity[] = [];
+		for (const { entity } of this.detachAllItems(player)) {
+			// scatter in a ring so items don't spawn inside each other and get launched
+			const angle = math.random() * math.pi * 2;
+			const radius = 2 + math.random() * 2;
+			const cframe =
+				root !== undefined
+					? root.CFrame.mul(new CFrame(math.cos(angle) * radius, 0.5, math.sin(angle) * radius))
+					: new CFrame();
+			this.dropEntityInWorld(entity, cframe);
+			dropped.push(entity);
+		}
+		return dropped;
 	}
 
 	public refreshCurrentSlot(player: Player) {

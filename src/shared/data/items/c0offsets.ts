@@ -12,7 +12,63 @@ const RIGHT_HAND_OFFSETS: Record<string, Offset> = {
 		orientation: new Vector3(0, 90, -90),
 		leftSpin: new Vector3(0, 0, 180), // start here, tune per item
 	},
-}
+	Brick: {
+		position: new Vector3(0.041, -1.02, -0.35),
+		orientation: new Vector3(75, -90, 0),
+		leftSpin: new Vector3(),
+	},
+	Sandwich: {
+		position: new Vector3(-0.26, -1.251, -0.58),
+		orientation: new Vector3(0, -90, 90),
+		leftSpin: new Vector3(),
+	},
+	Splint: {
+		position: new Vector3(-0.044, -0.871, -0.459),
+		orientation: new Vector3(-90, 90, 0),
+		leftSpin: new Vector3(),
+	},
+	IFAK: {
+		position: new Vector3(-0.241, -1.02, -0.55),
+		orientation: new Vector3(-90, 90, 0),
+		leftSpin: new Vector3(),
+	},
+	Magnesium: {
+		position: new Vector3(-0.188, -0.749, -0.466),
+		orientation: new Vector3(-0, -90, 90),
+		leftSpin: new Vector3(),
+	},
+	"Duct Tape": {
+		position: new Vector3(-0.238, -0.841, -0.541),
+		orientation: new Vector3(-90, 0, 0),
+		leftSpin: new Vector3(),
+	},
+	Gauze: {
+		position: new Vector3(-0.083, -0.858, -0.521),
+		orientation: new Vector3(0, -90, 90),
+		leftSpin: new Vector3(),
+	},
+	Bandage: {
+		position: new Vector3(-0.085, -0.763, -0.516),
+		orientation: new Vector3(0, -90, 90),
+		leftSpin: new Vector3(),
+	},
+	Epi: {
+		position: new Vector3(-0.067, -0.691, -0.355),
+		orientation: new Vector3(0, -90, 180),
+		leftSpin: new Vector3(),
+	},
+	Tourniquet: {
+		position: new Vector3(-0.041, -0.75, -0.53),
+		orientation: new Vector3(-0, 85, -90),
+		leftSpin: new Vector3(),
+	},
+
+	// Tourniquet: {
+	// 	position: new Vector3(),
+	// 	orientation: new Vector3(),
+	// 	leftSpin: new Vector3(),
+	// },
+};
 /** reflect across the character's X axis: M * cf * M with M = diag(-1, 1, 1) */
 export function mirrorCFrame(cf: CFrame): CFrame {
 	const [x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22] = cf.GetComponents();

@@ -4,6 +4,9 @@ import { Players } from "@rbxts/services";
 import { RemoteEvents } from "server/network";
 import { ServerContext } from "shared/ServerContext";
 import { InventoryService } from "./InventoryService";
+import { GraveService } from "./GraveService";
+import { ref } from "@willy/jecs-utils";
+import { reportDeath } from "shared/utils/combat/killFeed";
 
 /** sentinel cause: counted in Deaths.keybind, never in Deaths.total / Deaths.causes */
 export const KEYBIND_CAUSE = "__keybind";
@@ -17,7 +20,10 @@ type MarkedCause = { cause: string; at: number };
 export class StatCounterService implements OnStart {
 	private readonly lastCause = new Map<Player, MarkedCause>();
 
-	constructor(private readonly inventoryService: InventoryService) {
+	constructor(
+		private readonly inventoryService: InventoryService,
+		private readonly graveService: GraveService
+	) {
 		ServerContext.StatCounterService = this;
 	}
 
@@ -39,8 +45,7 @@ export class StatCounterService implements OnStart {
 			const humanoid = player.Character?.FindFirstChildOfClass("Humanoid");
 			if (humanoid === undefined || humanoid.Health <= 0) return;
 			this.markDamageSource(player, KEYBIND_CAUSE);
-			this.inventoryService.dropAllItems(player); // drop BEFORE dying
-			humanoid.Health = 0;
+			humanoid.Health = 0; // recordDeath -> GraveService.handleDeath decides what happens to the items
 		});
 	}
 
@@ -94,6 +99,13 @@ export class StatCounterService implements OnStart {
 		} else {
 			deaths.total += 1;
 			deaths.causes[cause] = (deaths.causes[cause] ?? 0) + 1;
+		}
+
+		// Died fires while the character still exists, so the grave / drop position is valid here
+		this.graveService.handleDeath(player);
+		const victim = ref.find(player);
+		if (victim !== undefined) {
+			reportDeath(victim, cause === KEYBIND_CAUSE ? "suicide" : cause === UNKNOWN_CAUSE ? undefined : cause);
 		}
 
 		print(`[StatCounterService] ${player.Name} died (${cause})`);

@@ -8,6 +8,7 @@ import { meleeCast } from "./meleeCast";
 import { damageNpc, rollStatusEffects, showDamageNumber } from "./damage";
 import { applyStun } from "./stun";
 import { getMeleeStats, DEFAULT_SHOVE_STUN, DEFAULT_PARRY_STUN } from "shared/data/items/playerStats/melee";
+import { canDamage } from "shared/data/settings/settingRules";
 
 const MAX_SWING_SECONDS = 2; // safety net if the client never reports the end
 const NETWORK_TOLERANCE = 0.15; // two remotes can arrive closer together than they were sent
@@ -71,10 +72,11 @@ export function endPlayerAttack(e: Entity, attack: PlayerAttackName) {
 	world.remove(e, Components.Attacking);
 }
 
-/** every living npc: model -> entity */
-function npcTargets(): Map<Instance, Entity> {
+/** every living entity the attacker is allowed to hit: model -> entity */
+function npcTargets(attacker: Entity): Map<Instance, Entity> {
 	const targets = new Map<Instance, Entity>();
-	for (const [e, root] of world.query(Components.Basepart).without(Components.Player, Components.Dead)) {
+	for (const [e, root] of world.query(Components.Basepart).without(Components.Dead)) {
+		if (!canDamage(attacker, e)) continue; // self, and friendly targets while FriendlyFire is off
 		const model = root.Parent;
 		if (model?.IsA("Model") && model.FindFirstChildOfClass("Humanoid")) targets.set(model, e);
 	}
@@ -98,7 +100,7 @@ export function resolvePlayerHit(player: Entity, character: Model, attack: Playe
 	const root = character.FindFirstChild("HumanoidRootPart");
 	if (root === undefined || !root.IsA("BasePart")) return;
 
-	const targets = npcTargets();
+	const targets = npcTargets(player);
 	const candidates: Instance[] = [];
 	for (const [model] of targets) candidates.push(model);
 	const hit = meleeCast(root.CFrame, character, candidates, data.blockcast);
@@ -119,7 +121,7 @@ export function resolvePlayerHit(player: Entity, character: Model, attack: Playe
 	}
 
 	if (data.damage <= 0) return;
-	const remaining = damageNpc(npc, hit.model, data.damage);
+	const remaining = damageNpc(npc, hit.model, data.damage, { attacker: player, item: weapon.id });
 	if (remaining === undefined) return;
 	showDamageNumber(hit.model, `-${data.damage}  (${remaining})`);
 	rollStatusEffects(npc, data, hit.part.Name);
