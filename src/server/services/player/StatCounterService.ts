@@ -34,11 +34,12 @@ export class StatCounterService implements OnStart {
 
 		// the client controller may start after the first server sync, so it can ask again
 		RemoteEvents.requestProfileSync.connect((player) => this.pushProfile(player));
-
+		
 		RemoteEvents.requestKeybindDeath.connect((player) => {
 			const humanoid = player.Character?.FindFirstChildOfClass("Humanoid");
 			if (humanoid === undefined || humanoid.Health <= 0) return;
 			this.markDamageSource(player, KEYBIND_CAUSE);
+			this.inventoryService.dropAllItems(player); // drop BEFORE dying
 			humanoid.Health = 0;
 		});
 	}

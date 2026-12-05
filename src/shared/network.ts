@@ -83,7 +83,7 @@ interface ClientToServerEvents {
 	requestProfileSync: () => void;
 	requestKeybindDeath: () => void;
 	requestMedicalAction: (action: MedicalAction) => void;
- 
+
 	requestMedicalLogHistory: () => void;
 	selectMedicalButton: (button: BasePart, effect: DebuffId, bodyPart: DebuffBodyPart, target: MedicalTarget) => void;
 	requestSetHand: (hand: "Right" | "Left") => void;

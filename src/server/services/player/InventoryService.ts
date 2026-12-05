@@ -625,8 +625,48 @@ export class InventoryService implements OnStart {
 		inventory[droppedIndex] = createEmptyItem(item.slot, item.slotType);
 
 		this.syncClientInventory(player);
-		print(`[RemoveItem] Player ${player.Name} dropped item ${item.name} from slot ${slot}`);
+		// print(`[RemoveItem] Player ${player.Name} dropped item ${item.name} from slot ${slot}`);
 		return true;
+	}
+
+	/** Drops every item the player owns around their character. Used on killbind. */
+	public dropAllItems(player: Player) {
+		const playerEntity = ref.find(player);
+		const profile = this.getProfile(player);
+		if (playerEntity === undefined || profile === undefined) return;
+
+		const root = player.Character?.PrimaryPart;
+
+		// snapshot the slots first, removeItemFromProfile mutates the list as we go
+		const slots = profile.Data.Items.filter((i) => i.name !== EMPTY_ITEM_NAME).map((i) => i.slot);
+
+		for (const slot of slots) {
+			const inventory = world.get(playerEntity, Components.Inventory);
+			const itemEntity = inventory?.find((e) => world.get(e, Components.InventoryItem)?.slot === slot);
+
+			if (itemEntity !== undefined) {
+				// move the entity from the player's inventory into the world (same as requestDropItem)
+				world.set(
+					playerEntity,
+					Components.Inventory,
+					inventory!.filter((e) => e !== itemEntity),
+				);
+				world.remove(itemEntity, Components.InventoryItem);
+				world.add(itemEntity, Components.WorldItem);
+
+				// scatter in a ring so items don't spawn inside each other and get launched
+				const angle = math.random() * math.pi * 2;
+				const radius = 2 + math.random() * 2;
+				const dropCFrame =
+					root !== undefined
+						? root.CFrame.mul(new CFrame(math.cos(angle) * radius, 0.5, math.sin(angle) * radius))
+						: new CFrame();
+				world.set(itemEntity, Components.Transform, dropCFrame);
+			}
+
+			// clears the profile slot (entity is already out of the inventory, so it isn't deleted)
+			this.removeItemFromProfile(player, slot);
+		}
 	}
 
 	public refreshCurrentSlot(player: Player) {
