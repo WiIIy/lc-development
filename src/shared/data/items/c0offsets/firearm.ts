@@ -1,7 +1,7 @@
 // src/shared/data/items/c0offsets/firearm.ts
 
 export const FIREARM_OFFSETS: Record<string, C0Offset> = {
-	A300: {
+	"A300": {
 		position: new Vector3(0.257, -0.842, 0.393),
 		orientation: new Vector3(-5, 0, 0),
 		leftSpin: new Vector3(),

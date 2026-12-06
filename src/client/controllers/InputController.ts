@@ -43,6 +43,11 @@ function isModifierActive(keyCode: Enum.KeyCode): boolean {
 	return UserInputService.IsKeyDown(keyCode);
 }
 
+// actions that must NOT fire while Shift is held (unless their own bind includes Shift)
+const SHIFT_INTOLERANT = new Set<Action>([
+	// e.g. Action.PickupItem, Action.OpenBackpack
+]);
+
 export function isActionBound(action: Action, input: InputObject): boolean {
 	const binds = KEYBINDS[action];
 	if (!binds || binds.size() === 0) return false;
@@ -79,8 +84,9 @@ export function isActionBound(action: Action, input: InputObject): boolean {
 		UserInputService.IsKeyDown(Enum.KeyCode.LeftControl) || UserInputService.IsKeyDown(Enum.KeyCode.RightControl);
 	const altPressed =
 		UserInputService.IsKeyDown(Enum.KeyCode.LeftAlt) || UserInputService.IsKeyDown(Enum.KeyCode.RightAlt);
+	const tolerateShift = !SHIFT_INTOLERANT.has(action) && !antlerDebuggerDisplaying();
 
-	if (shiftPressed && !hasShift) return false;
+	if (shiftPressed && !hasShift && !tolerateShift) return false;
 	if (ctrlPressed && !hasCtrl) return false;
 	if (altPressed && !hasAlt) return false;
 

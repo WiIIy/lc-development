@@ -431,9 +431,9 @@ export class InventoryService implements OnStart {
 				const currentAmount = inventory[existingStackIndex].amount || 1;
 				inventory[existingStackIndex].amount = currentAmount + 1;
 
-				print(
-					`[AddItem] Player ${player.Name} stacked ${itemName}. New amount: ${inventory[existingStackIndex].amount}`,
-				);
+				// print(
+				// 	`[AddItem] Player ${player.Name} stacked ${itemName}. New amount: ${inventory[existingStackIndex].amount}`,
+				// );
 				this.syncClientInventory(player);
 				return true;
 			}
@@ -483,11 +483,11 @@ export class InventoryService implements OnStart {
 			this.makeItemToEntity(player, inventory[targetIndex], existingEntity);
 
 			if (isUpdatingCurrentSlot) {
-				print(
-					`[AddItem] Player ${player.Name} automatically placed ${itemName} into current slot: ${fullHotbarSlotId}`,
-				);
+				// print(
+				// 	`[AddItem] Player ${player.Name} automatically placed ${itemName} into current slot: ${fullHotbarSlotId}`,
+				// );
 			} else {
-				print(`[AddItem] Player ${player.Name} placed ${itemName} into empty slot at index: ${targetIndex}`);
+				// print(`[AddItem] Player ${player.Name} placed ${itemName} into empty slot at index: ${targetIndex}`);
 			}
 
 			this.syncClientInventory(player);
@@ -591,7 +591,7 @@ export class InventoryService implements OnStart {
 		};
 
 		this.syncClientInventory(player);
-		print(`[MoveOrSwap] Player ${player.Name} moved ${draggedSlot} to ${targetSlot}`);
+		// print(`[MoveOrSwap] Player ${player.Name} moved ${draggedSlot} to ${targetSlot}`);
 		return true;
 	}
 

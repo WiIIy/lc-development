@@ -224,7 +224,7 @@ export const SHOTGUN_SETTINGS = {
 };
 
 export const FLARE_SETTINGS = {
-	A300: {
+	Flare: {
 		FIRE_MODE: "SEMI" as FireMode,
 		CAPACITY: 1,
 		DAMAGE: 30,
@@ -262,6 +262,7 @@ export const FIREARM_SETTINGS = {
 	...RIFLE_SETTINGS,
 	...SNIPER_SETTINGS,
 	...FLARE_SETTINGS,
+	...SHOTGUN_SETTINGS,
 };
 
 export const BULLET_CONTAINER = Workspace.Containers.BulletContainer;
