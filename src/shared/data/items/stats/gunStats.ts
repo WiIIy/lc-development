@@ -190,11 +190,78 @@ export const SNIPER_SETTINGS = {
 	},
 };
 
+export const SHOTGUN_SETTINGS = {
+	A300: {
+		FIRE_MODE: "SEMI" as FireMode,
+		CAPACITY: 8,
+		DAMAGE: 30,
+		HEAD_DAMAGE: 80,
+		BULLET_TYPE: ".45 ACP",
+		COOLDOWN: 0.5,
+
+		GRAVITY: new Vector3(0, -1, 0),
+		MAX_DISTANCE: 1000,
+		VELOCITY: 100,
+		ROTATION_OFFSET: CFrame.Angles(0, 0, 0),
+		BULLET_HOLE_DECAL_ID: "rbxassetid://140024170331628",
+		BULLET_HOLE_SIZE: new Vector3(0.1, 0.1, 0.01),
+
+		RECOIL_STRENGTH: 10, // Vertical climb velocity
+		RECOIL_HORIZONTAL_MAX: 15, // Random range for X axis
+		RECOIL_DAMPING: 8,
+
+		// FLASH: tracerFolder.Flash,
+		// TRACER: tracerFolder.Beam1,
+		// CASING: casingFolder[762],
+		// FIRE_SOUND: firearmSoundFolder.R50.fire.fire1,
+		FIRE_SOUND_RADIUS: 30,
+
+		DELAY_BETWEEN_SHOTS: 0.1,
+		NPC_DELAY_BETWEEN_SHOTS: 0.3,
+		NPC_RELOAD_TIME: 5,
+		NPC_INITIAL_PERCEPTION: 1,
+	},
+};
+
+export const FLARE_SETTINGS = {
+	A300: {
+		FIRE_MODE: "SEMI" as FireMode,
+		CAPACITY: 1,
+		DAMAGE: 30,
+		HEAD_DAMAGE: 80,
+		BULLET_TYPE: ".45 ACP",
+		COOLDOWN: 0.5,
+
+		GRAVITY: new Vector3(0, -1, 0),
+		MAX_DISTANCE: 1000,
+		VELOCITY: 100,
+		ROTATION_OFFSET: CFrame.Angles(0, 0, 0),
+		BULLET_HOLE_DECAL_ID: "rbxassetid://140024170331628",
+		BULLET_HOLE_SIZE: new Vector3(0.1, 0.1, 0.01),
+
+		RECOIL_STRENGTH: 10, // Vertical climb velocity
+		RECOIL_HORIZONTAL_MAX: 15, // Random range for X axis
+		RECOIL_DAMPING: 8,
+
+		// FLASH: tracerFolder.Flash,
+		// TRACER: tracerFolder.Beam1,
+		// CASING: casingFolder[762],
+		// FIRE_SOUND: firearmSoundFolder.R50.fire.fire1,
+		FIRE_SOUND_RADIUS: 30,
+
+		DELAY_BETWEEN_SHOTS: 0.1,
+		NPC_DELAY_BETWEEN_SHOTS: 0.3,
+		NPC_RELOAD_TIME: 5,
+		NPC_INITIAL_PERCEPTION: 1,
+	},
+};
+
 export const FIREARM_SETTINGS = {
 	...PISTOL_SETTINGS,
 	...SMG_SETTINGS,
 	...RIFLE_SETTINGS,
 	...SNIPER_SETTINGS,
+	...FLARE_SETTINGS,
 };
 
 export const BULLET_CONTAINER = Workspace.Containers.BulletContainer;

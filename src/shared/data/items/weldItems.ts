@@ -1,4 +1,4 @@
-import { getItemC0 } from "./c0offsets";
+import { getItemC0 } from "./c0offsets/c0offsets";
 
 export const HELD_HAND_ATTRIBUTE = "HeldHand";
 export const CLIENT_CLONE_ATTRIBUTE = "ClientHeldItem";
