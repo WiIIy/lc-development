@@ -11,7 +11,11 @@ interface HotbarItemProps extends ItemData {
 	onDropGround: (item: ItemData) => void; //drop item outside of UI
 	initialPos: UDim2;
 	initialSize: UDim2;
+	onQuickMove: (item: ItemData) => void;
 }
+
+const isShiftHeld = () =>
+	UserInputService.IsKeyDown(Enum.KeyCode.LeftShift) || UserInputService.IsKeyDown(Enum.KeyCode.RightShift);
 
 const getSlotIdFromName = (name: string, expectedPrefix: string, expectedSlotPrefix: string): string | undefined => {
 	const parts = name.split("_");
@@ -35,6 +39,7 @@ export function HotbarItem(props: HotbarItemProps): Element {
 	}
 
 	function onDragStart() {
+		if (isShiftHeld()) return;
 		if (frameRef.current) {
 			frameRef.current.ZIndex = 100;
 			setItemNameVisible(false);
@@ -42,6 +47,7 @@ export function HotbarItem(props: HotbarItemProps): Element {
 	}
 
 	function onDrag(rbx: UIDragDetector, dragOffset: Vector2) {
+		if (isShiftHeld()) return;
 		if (frameRef.current) {
 			frameRef.current.Position = UDim2.fromOffset(dragOffset.X, dragOffset.Y);
 		}
@@ -50,6 +56,7 @@ export function HotbarItem(props: HotbarItemProps): Element {
 	function onDragEnd() {
 		if (!frameRef.current) return;
 
+		if (isShiftHeld()) return;
 		frameRef.current.ZIndex = 10;
 		setDragKey((k) => k + 1);
 
@@ -109,6 +116,12 @@ export function HotbarItem(props: HotbarItemProps): Element {
 
 	const isEmpty = props.name === "";
 
+	function onInputBegan(rbx: Frame, input: InputObject) {
+		if (input.UserInputType !== Enum.UserInputType.MouseButton1) return;
+		if (!isShiftHeld() || isEmpty) return;
+		props.onQuickMove(props);
+	}
+
 	return (
 		<frame
 			key={props.slot}
@@ -122,6 +135,7 @@ export function HotbarItem(props: HotbarItemProps): Element {
 			Event={{
 				MouseEnter: onMouseEnter,
 				MouseLeave: onMouseLeave,
+				InputBegan: onInputBegan,
 			}}
 		>
 			{/*forgot why i set zindex 10 but i believe the zindex here isnt affecting shit so i resorted to moving everything else back by -1 instead of using this*/}

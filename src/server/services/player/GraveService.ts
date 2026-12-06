@@ -55,6 +55,25 @@ export class GraveService implements OnStart {
 		part.SetAttribute("OwnerUserId", player.UserId);
 		part.SetAttribute("OwnerName", player.Name);
 
+		const surfaceGui = new Instance("SurfaceGui");
+		surfaceGui.Name = "GraveInscription";
+		surfaceGui.Face = Enum.NormalId.Front;
+		surfaceGui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud;
+		surfaceGui.PixelsPerStud = 50;
+		surfaceGui.LightInfluence = 0.3;
+		surfaceGui.Parent = part;
+
+		const label = new Instance("TextLabel");
+		label.Name = "InscriptionLabel";
+		label.Size = UDim2.fromScale(0.9, 0.8);
+		label.Position = UDim2.fromScale(0.05, 0.1);
+		label.BackgroundTransparency = 1;
+		label.Text = `Here lies ${player.Name}`;
+		label.TextColor3 = Color3.fromRGB(235, 235, 240);
+		label.TextScaled = true;
+		label.Font = Enum.Font.Antique;
+		label.Parent = surfaceGui;
+
 		const prompt = new Instance("ProximityPrompt");
 		prompt.KeyboardKeyCode = Enum.KeyCode.E;
 		prompt.ActionText = "Collect belongings";

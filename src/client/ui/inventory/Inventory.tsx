@@ -6,7 +6,7 @@ import { HotbarSlot } from "./HotbarSlot";
 import { RemoteEvents } from "client/network";
 import { BackpackSlot } from "./BackpackSlot";
 import { ItemActionsInfo } from "./ItemActionsInfo";
-import { BodyStats } from "./BodyStats";;
+import { BodyStats } from "./BodyStats";
 import { PlayerList } from "./PlayerList";
 import { UICONSTS } from "../Uistyle";
 import { SpareItem, SpareItems } from "./SpareItems";
@@ -188,6 +188,23 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 		RemoteEvents.requestDropItem.fire(item.slot);
 	};
 
+	//shift click
+	const handleQuickMove = (item: ItemData) => {
+		if (item.name === "") return;
+
+		// hotbar -> backpack, backpack -> hotbar
+		const targetSlots = item.slotType === "Hotbar" ? BACKPACK_SLOT_NUMBERS : HOTBAR_SLOT_NUMBERS;
+
+		const emptySlot = targetSlots.find((slotId) => {
+			const found = inventoryStore.find((i) => i.slot === slotId);
+			return found !== undefined && found.name === "";
+		});
+
+		if (emptySlot === undefined) return; // target section is full, do nothing
+
+		RemoteEvents.requestMoveOrSwapItem.fire(item.slot, emptySlot);
+	};
+
 	//-- useEffect calls are for calculating positions when screen is resized
 	useEffect(() => {
 		const slotsContainer = hotbarSlotsRef.current;
@@ -338,6 +355,7 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 						amount={item.amount}
 						visible={isVisible}
 						onDrop={handleDrop}
+						onQuickMove={handleQuickMove}
 						onDropGround={handleDropGround}
 						initialSize={size}
 						initialPos={centeredPosition}

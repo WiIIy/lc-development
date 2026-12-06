@@ -134,7 +134,7 @@ export const EnvironmentInteractionHandlers: Partial<
 
 		const humanoid = Players.LocalPlayer.Character?.FindFirstChildOfClass("Humanoid");
 		if (!humanoid) return;
-		print(pointedInstance())
+		// print(pointedInstance())
 
 		if (humanoid.SeatPart) {
 			// request unsit; server decides

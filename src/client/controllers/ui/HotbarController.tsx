@@ -1,3 +1,4 @@
+//src/client/controllers/ui/HotbarController.ts
 import { Controller, OnInit } from "@flamework/core";
 import { ContextActionService } from "@rbxts/services";
 import { predictSlot } from "client/clientutils/heldItem";
@@ -8,6 +9,7 @@ import { hotbarLocked } from "shared/sharedAtoms";
 
 // Type for the action functions, matching ContextActionService signature
 type ActionHandler = (actionName: string, state: Enum.UserInputState, input: InputObject) => Enum.ContextActionResult;
+const SCROLL_ACTION_NAME = "ScrollHotbarSlot";
 
 // Keys for slots 1-7
 const SLOT_KEYCODES: Enum.KeyCode[] = [
@@ -30,6 +32,7 @@ export class HotbarController implements OnInit {
 
 	onInit() {
 		this.setupSlotSelectionBindings(); // Setup Slot Selection Bindings (Keys 1-7)
+		this.setupScrollBinding();
 
 		InventoryStore.onCurrentSlotChange((newSlotNumber) => {
 			this.updateItemActionBindings(); // Subscribe to InventoryStore changes
@@ -91,5 +94,37 @@ export class HotbarController implements OnInit {
 		if (this.currentBoundActions.size() > 0) {
 			print(`[HotbarController] Equipped ${equippedItem.name}. Bound: ${this.currentBoundActions.join(", ")}`);
 		}
+	}
+
+
+	private handleScroll: ActionHandler = (actionName, state, input) => {
+		// if (InventoryStore.getHotbarItemName() === "Needlegun") return Enum.ContextActionResult.Pass;
+		if (state !== Enum.UserInputState.Change) return Enum.ContextActionResult.Pass;
+
+		if (hotbarLocked()) return Enum.ContextActionResult.Sink;
+
+		// input.Position.Z is +1 for scroll up, -1 for scroll down
+		const direction = input.Position.Z > 0 ? 1 : -1;
+
+		const count = VALID_HOTBAR_SLOTS.size();
+		const current = tonumber(InventoryStore.getCurrentSlot()) ?? 1;
+
+		// wrap around 1..count (convert to 0-based, step, wrap, convert back)
+		const Next = ((current - 1 + direction + count) % count) + 1;
+		const NextSlot = tostring(Next);
+
+		predictSlot(NextSlot);
+		RemoteEvents.requestSetCurrentSlot.fire(NextSlot);
+
+		return Enum.ContextActionResult.Sink;
+	};
+
+	private setupScrollBinding() {
+		ContextActionService.BindAction(
+			SCROLL_ACTION_NAME,
+			this.handleScroll,
+			false,
+			Enum.UserInputType.MouseWheel,
+		);
 	}
 }

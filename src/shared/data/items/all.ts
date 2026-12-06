@@ -24,12 +24,22 @@ export const ALL_MELEE_WEAPONS = [
 	"Lobotomizer",
 	"Teeth", //teeth the chainsaw has melee behaviors so its registered here too, maybe extend chainsaw class from basemelee? hm
 	"BallisticShield",
+	"ComicallyHugeKnife",
 ] as const;
 
 //-- MEDICAL ---------------------------------------------------------------------
 export const ALL_SERUMS = ["15", "Abx", "Cs", "Cyn", "G", "Hcl", "Stem", "Tar", "Tpn"];
 
-export const ALL_MEDICAL_ITEMS = ["IFAK", "Bandage", "Gauze", "Tourniquet", "Epi", "Magnesium", ...ALL_SERUMS];
+export const ALL_MEDICAL_ITEMS = [
+	"IFAK",
+	"Bandage",
+	"Gauze",
+	"Tourniquet",
+	"Epi",
+	"Magnesium",
+	"Splint",
+	...ALL_SERUMS,
+];
 
 //-- GUN ---------------------------------------------------------------------
 export const ALL_PISTOLS = ["Vag73", "Silenced Pistol", "Taurus", "Flare"];
@@ -47,7 +57,7 @@ export const ALL_THROWABLES = [...EMBEDDED_THROWABLES, ...NONEMBEDDED_THROWABLES
 //-- MISC ---------------------------------------------------------------------
 export const WALKMAN = ["Walkman"];
 export const DRONE_ITEM = ["Drone"]; //stored here so it gets highlighted and you can pick it up
-export const CHAINSAW = ["Teeth"];
+export const CHAINSAW = ["Chainsaw"];
 export const MOLOTOV = ["Molotov"];
 export const FLASHLIGHT = ["Flashlight"];
 export const JERRYCAN = ["Jerrycan"];

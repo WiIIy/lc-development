@@ -57,7 +57,7 @@ const ITEMS: ItemData[] = [
 	{ text: "Kitchen Knife", active: true, types: ["Melee", "Throwable"] },
 	{ text: "Baseball Bat", active: false, types: ["Melee"] },
 	{ text: "The Lobotomizer", active: false, types: ["Melee"] },
-	{ text: "Teeth", active: false, types: ["Melee"] },
+	{ text: "Chainsaw", active: false, types: ["Melee"] },
 	{ text: "Big News", active: false, types: ["Melee", "Throwable"] },
 
 	// Stims
