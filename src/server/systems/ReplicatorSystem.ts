@@ -1,3 +1,4 @@
+//src/server/systems/ReplicatorSystem.ts
 import type { World } from "@rbxts/jecs";
 import { NetworkRoutes } from "shared/network";
 import Log from "@rbxts/log";
@@ -20,21 +21,35 @@ function setupReplicator(_world: World): void {
 	server.init();
 }
 
-function updateReliableReplicator(_world: World): void {
+function handleInitialSync(_world: World): void {
 	const { server } = replicator;
-
+	if (!server.inited) return; // request arrived before init, client must retry
 	for (const [_, player] of NetworkRoutes.ReplecsInitialSyncRoute.query()) {
 		const plr = player as Player;
 
-		const [buf, variants] = server.get_full(plr);
+		server.mark_player_ready(plr); // activate first
+		const [buf, variants] = server.get_full(plr); // now includes Willy
 
-		// Pack exactly like the reliable route for consistency
-		const payload = { buf: buf as unknown, variants: (variants || []) as unknown };
-		NetworkRoutes.ReplecsInitialSyncRoute.send(payload as unknown as buffer).to(plr);
-
-		server.mark_player_ready(plr);
+		NetworkRoutes.ReplecsInitialSyncRoute.send({ buf, variants: variants ?? [] } as unknown as buffer).to(plr);
 		Log.Debug(`[Network] Sent full snapshot to ${plr.Name}`);
 	}
+}
+
+function updateReliableReplicator(_world: World): void {
+	const { server } = replicator;
+
+	// for (const [_, player] of NetworkRoutes.ReplecsInitialSyncRoute.query()) {
+	// 	const plr = player as Player;
+
+	// 	const [buf, variants] = server.get_full(plr);
+
+	// 	// Pack exactly like the reliable route for consistency
+	// 	const payload = { buf: buf as unknown, variants: (variants || []) as unknown };
+	// 	NetworkRoutes.ReplecsInitialSyncRoute.send(payload as unknown as buffer).to(plr);
+
+	// 	server.mark_player_ready(plr);
+	// 	Log.Debug(`[Network] Sent full snapshot to ${plr.Name}`);
+	// }
 
 	// Handle standard component updates (This can stay throttled at 10Hz)
 	for (const [player, buf, variants] of server.collect_updates()) {
@@ -75,3 +90,5 @@ scheduler.addSystem(
 	},
 	Phases.PostUpdate as unknown as Phase,
 );
+
+scheduler.addSystem(handleInitialSync, Phases.PostUpdate as unknown as Phase);

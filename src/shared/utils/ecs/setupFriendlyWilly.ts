@@ -1,21 +1,22 @@
 // src/shared/utils/ecs/setupFriendlyWilly.ts
-import { Workspace } from "@rbxts/services";
+import { Players, Workspace } from "@rbxts/services";
 import { ref } from "@willy/jecs-utils";
 import Components from "shared/components";
 import world from "shared/world";
 import { initMedicalStats } from "shared/utils/medical/medicalStats";
 import { server } from "shared/network";
 import Replecs from "@rbxts/replecs";
-import { Entity, Id, Name, TagDiscriminator } from "@rbxts/jecs";
+import { Entity, Id, Name, pair, TagDiscriminator } from "@rbxts/jecs";
 
 export const FRIENDLY_WILLY_NAME = "FriendlyWilly";
 
 /** Server-side. Mirrors setupEvilWilly's base components, then adds the medical set. No combat/ai components. */
 export function setupFriendlyWilly(overrides: MedicalOverrides = {}): Model | undefined {
-	// print("setup")
 	const model = Workspace.Characters.FriendlyWilly;
 	if (model === undefined) {
-		warn(`[setupFriendlyWilly] Workspace.${FRIENDLY_WILLY_NAME} not found after 10s, medical dummy disabled`);
+		warn(
+			`[setupFriendlyWilly] Workspace.Characters.${FRIENDLY_WILLY_NAME} not found after 10s, medical dummy disabled`,
+		);
 		return undefined;
 	}
 	const hrp = model.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
@@ -25,8 +26,7 @@ export function setupFriendlyWilly(overrides: MedicalOverrides = {}): Model | un
 		return undefined;
 	}
 
-	const entity = world.entity();
-	ref.set(model, entity); // set before anything that looks the entity up by model
+	const entity = ref(model); // set before anything that looks the entity up by model
 	server.set_networked(entity);
 	server.set_reliable(entity, Components.Ally);
 	server.set_reliable(entity, Components.Health);
@@ -44,6 +44,7 @@ export function setupFriendlyWilly(overrides: MedicalOverrides = {}): Model | un
 			highlightColor: new Color3(0.43, 0.24, 0.13),
 		});
 	});
+
 	const animator = humanoid.FindFirstChildOfClass("Animator");
 	if (animator !== undefined) world.set(entity, Components.Animator, animator);
 

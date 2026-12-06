@@ -1,7 +1,7 @@
 //prime server-side testing ground file
 //src/server/services/StartupService.ts
 import { OnStart, Service } from "@flamework/core";
-import world from "shared/world";
+import world, { replicator } from "shared/world";
 import { Players, RunService, Workspace } from "@rbxts/services";
 import { Components } from "shared/components";
 import { Entity, Id, Name, OnChange, OnRemove, pair, Tag, TagDiscriminator, Wildcard } from "@rbxts/jecs";
@@ -63,6 +63,8 @@ class StartUpService implements OnStart {
 
 			server.set_reliable(playerEntity, Components.Player);
 			server.set_reliable(playerEntity, Components.ActiveStatusEffects);
+
+			// server.set_reliable(playerEntity, Components.UserId);
 
 			// world.set(playerEntity, Components.PlayerString, plr.Name);
 			// print("set player string");
@@ -147,27 +149,6 @@ class StartUpService implements OnStart {
 				// const fistsEntity = world.entity();
 				// server.set_networked(fistsEntity);
 
-				// print(world.get(playerEntity, Components.Blood));
-				task.delay(1, () => {
-					//replicated components
-					// world.set(playerEntity, Components.Player, plr); //doesnt need serdes. i dont think 
-					world.set(playerEntity, Components.Health, { current: 100, max: 100 });
-					world.set(playerEntity, Components.Blood, { current: 100, max: 100 });
-					world.set(playerEntity, Components.Stamina, { current: 100, max: 100 });
-					world.set(playerEntity, Components.ActiveStatusEffects, defaultDebuffs);
-
-					//for disabling broken arms
-					// const newArmWeld = Make("WeldConstraint", {
-					// 	Name: "Lol",
-					// 	Parent: charR6.Torso,
-					// 	Part0: charR6.Torso,
-					// 	Part1: charR6["Right Arm"],
-					// });
-					// charR6["Torso"]["Right Shoulder"].Enabled = false;
-
-					// world.set(playerEntity, pair(Components.CurrentlyEquipped, fistsEntity ), "fists");
-				});
-
 				const defaultDebuffs: StatusEffect[] = [
 					{
 						id: "Fracture",
@@ -199,6 +180,28 @@ class StartUpService implements OnStart {
 						type: "debuff",
 					},
 				];
+
+				// print(world.get(playerEntity, Components.Blood));
+				// task.delay(1, () => {
+				//replicated components
+				// world.set(playerEntity, Components.Player, plr); //doesnt need serdes. i dont think
+				world.set(playerEntity, Components.Health, { current: 100, max: 100 });
+				world.set(playerEntity, Components.Blood, { current: 100, max: 100 });
+				world.set(playerEntity, Components.Stamina, { current: 100, max: 100 });
+				world.set(playerEntity, Components.ActiveStatusEffects, defaultDebuffs);
+				// world.set(playerEntity, Components.UserId, plr.UserId);
+
+				//for disabling broken arms
+				// const newArmWeld = Make("WeldConstraint", {
+				// 	Name: "Lol",
+				// 	Parent: charR6.Torso,
+				// 	Part0: charR6.Torso,
+				// 	Part1: charR6["Right Arm"],
+				// });
+				// charR6["Torso"]["Right Shoulder"].Enabled = false;
+
+				// world.set(playerEntity, pair(Components.CurrentlyEquipped, fistsEntity ), "fists");
+				// });
 
 				new Dash(wcsCharacter);
 				new Mark(wcsCharacter);
@@ -295,8 +298,8 @@ class StartUpService implements OnStart {
 			}
 		});
 
-		setupEvilWilly();
 		setupFriendlyWilly();
+		setupEvilWilly();
 
 		RemoteEvents.equipAccessoryOnHumanoid.connect((plr, humanoid: Humanoid, accessory: Accessory) => {
 			humanoid.AddAccessory(accessory);
