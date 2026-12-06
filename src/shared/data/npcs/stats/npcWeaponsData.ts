@@ -58,6 +58,7 @@ export const baseWeapons = {
 			],
 		},
 		animations: fistAnimations,
+		dashStunnable: true,
 	}),
 
 	/** same moves and callbacks, never parries or shoves */

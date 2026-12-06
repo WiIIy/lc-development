@@ -1,4 +1,4 @@
-// PLAYER melee stats. NPC stats stay in data/npcs/stats/weaponsData.ts, so each side tunes separately.
+//src/shared/data/items/playerStats/melee/index.ts
 import assets from "shared/assets";
 import { Entity } from "@rbxts/jecs";
 import { isArmDisabled } from "shared/utils/medical/armState";

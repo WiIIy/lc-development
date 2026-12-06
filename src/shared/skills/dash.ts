@@ -1,102 +1,112 @@
 import { Message, Skill, SkillDecorator } from "@rbxts/wcs";
-import { CollectionService, ReplicatedStorage, RunService, Workspace } from "@rbxts/services";
+import { CollectionService, Players, RunService, Workspace } from "@rbxts/services";
 import world from "shared/world";
 import { Components } from "shared/components";
 import { ref } from "@willy/jecs-utils";
 import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";
-import { AUDIO_PATH } from "shared/data/paths";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
+import { DASH_STAMINA_COST, canAct, trySpendStamina } from "shared/utils/combat/stamina";
+import { applyStun } from "shared/utils/combat/stun";
+import { getNpcWeapon } from "shared/utils/npc/attack/getNpcWeapon";
+
+const NETWORK_TOLERANCE = 0.15;
 
 @SkillDecorator
 export class Dash extends Skill {
-	// WCS handles cooldowns automatically if you set this!
-	protected Cooldown = 1.5;
-
+	private readonly DASH_COOLDOWN = 1.5;
 	private readonly DASH_FORCE = 50;
 	private readonly DASH_TIME = 0.3;
+	private readonly DASH_STUN_DURATION = 3;
 
 	private readonly characterModel = this.Character.Instance;
 
-	// We only need to implement OnStartClient because movement relies on the
-	// local Camera and needs to be instant (lag-free).
+	/** client: os.clock() time the next dash is allowed */
+	private readyAt = 0;
+	/** client: aborts the dash in progress if the server refuses it */
+	private cancelDash: (() => void) | undefined;
+	/** server: same, authoritative */
+	private serverReadyAt = 0;
+
 	Dash(): void {
 		const humanoid = this.characterModel.FindFirstChild("Humanoid") as Humanoid;
 		const rootPart = this.characterModel.FindFirstChild("HumanoidRootPart") as BasePart;
+		if (!humanoid || !rootPart || humanoid.Health <= 0) return;
 
-		if (!humanoid || !rootPart) return;
+		const now = os.clock();
+		if (now < this.readyAt) return;
 
-		// 1. Setup Physics
+		// prediction only: the server decides. Stops most refused dashes before they start
+		const playerEntity = ref.find(Players.LocalPlayer);
+		const stamina = playerEntity !== undefined ? world.get(playerEntity, Components.Stamina) : undefined;
+		if (stamina !== undefined && stamina.current < DASH_STAMINA_COST) return;
+
+		this.readyAt = now + this.DASH_COOLDOWN;
+
 		const attachment = new Instance("Attachment");
 		attachment.Parent = rootPart;
 
 		const lv = new Instance("LinearVelocity");
-		lv.MaxForce = 25000; //stops flinging
+		lv.MaxForce = 25000;
 		lv.Attachment0 = attachment;
 		lv.RelativeTo = Enum.ActuatorRelativeTo.World;
+		// plane mode: only X/Z are controlled, so gravity still works (Y = 0 used to cancel it = floating)
+		lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane;
+		lv.PrimaryTangentAxis = Vector3.xAxis;
+		lv.SecondaryTangentAxis = Vector3.zAxis;
 		lv.Parent = rootPart;
 
-		// 2. Manage the Dash Loop
 		const startTime = tick();
+		let finished = false;
 
-		this.serverDash();
-		// heartbeat connection to update direction dynamically
 		const connection = RunService.Heartbeat.Connect(() => {
 			const camera = Workspace.CurrentCamera;
 			if (!camera) return;
 
-			// Handle Duration
-			if (tick() - startTime > this.DASH_TIME) {
+			if (tick() - startTime > this.DASH_TIME || humanoid.Health <= 0) {
 				cleanup();
-
 				return;
 			}
 
-			let dashDirection = humanoid.MoveDirection; // Calculate Direction
-
+			let dashDirection = humanoid.MoveDirection;
 			if (dashDirection.Magnitude < 0.1) {
-				// If not moving, dash forward relative to camera
 				dashDirection = camera.CFrame.LookVector.mul(new Vector3(1, 0, 1)).Unit;
 			}
-
-			// Apply Velocity
-			lv.VectorVelocity = dashDirection.mul(this.DASH_FORCE);
+			lv.PlaneVelocity = new Vector2(dashDirection.X * this.DASH_FORCE, dashDirection.Z * this.DASH_FORCE);
 		});
 
 		const cleanup = () => {
+			if (finished) return;
+			finished = true;
 			connection.Disconnect();
 			lv.Destroy();
 			attachment.Destroy();
+			this.cancelDash = undefined;
 		};
+		this.cancelDash = cleanup;
+
+		this.serverDash();
 	}
 
-	@Message({
-		Type: "Event",
-		Destination: "Server",
-	})
+	@Message({ Type: "Event", Destination: "Client" })
+	protected clientDashDenied(): void {
+		this.cancelDash?.();
+		this.readyAt = 0;
+	}
+
+	@Message({ Type: "Event", Destination: "Server" })
 	protected serverDash() {
-		this.ApplyCooldown(1);
-		// const dashSounds = [
-		// 	AUDIO_PATH.ActionSounds.Dash.dash1,
-		// 	AUDIO_PATH.ActionSounds.Dash.dash2,
-		// 	AUDIO_PATH.ActionSounds.Dash.dash3,
-		// ];
-		// const randomSound = dashSounds[math.random(0, dashSounds.size() - 1)];
-		// const randomSoundClone = randomSound.Clone();
-		const torso = this.Character.Instance.FindFirstChild("Torso") as BasePart;
-		// randomSoundClone.Parent = torso;
-		// randomSoundClone.Play();
-
-		// const dashTrail = ReplicatedStorage.CAAssets.effects.DashTrail;
-		// const trailClone = dashTrail.Clone();
-		// trailClone.Parent = torso;
-		// trailClone.Attachment0 = torso.FindFirstChild("WaistFrontAttachment") as Attachment;
-		// trailClone.Attachment1 = torso.FindFirstChild("NeckAttachment") as Attachment;
-
-		// const conn = randomSoundClone.Ended.Connect(() => {
-		// 	randomSoundClone.Destroy();
-		// 	trailClone.Destroy();
-		// 	conn.Disconnect();
-		// });
+		const now = os.clock();
+		const playerEntity = this.Player !== undefined ? ref.find(this.Player) : undefined;
+		if (
+			playerEntity === undefined ||
+			now < this.serverReadyAt - NETWORK_TOLERANCE ||
+			!canAct(playerEntity) ||
+			!trySpendStamina(playerEntity, DASH_STAMINA_COST, now)
+		) {
+			this.clientDashDenied();
+			return;
+		}
+		this.serverReadyAt = now + this.DASH_COOLDOWN;
 
 		const root = this.Character.Instance.FindFirstChild("HumanoidRootPart") as BasePart;
 		if (!root) return;
@@ -105,24 +115,20 @@ export class Dash extends Skill {
 		const startTime = tick();
 
 		const connection = RunService.Heartbeat.Connect(() => {
-			if (tick() - startTime > this.DASH_TIME) {
+			if (tick() - startTime > this.DASH_TIME || !root.Parent) {
 				connection.Disconnect();
 				return;
 			}
 
-			const size = new Vector3(4, 5, 6); // dash hitbox size
-			const cf = root.CFrame.mul(new CFrame(0, 0, -3)); // in front of player
+			const size = new Vector3(4, 5, 6);
+			const cf = root.CFrame.mul(new CFrame(0, 0, -3));
 
-			const parts = Workspace.GetPartBoundsInBox(cf, size);
-
-			for (const part of parts) {
+			for (const part of Workspace.GetPartBoundsInBox(cf, size)) {
 				const model = part.FindFirstAncestorOfClass("Model");
-				if (!model) continue;
-
-				if (hitEnemies.has(model)) continue;
+				if (!model || hitEnemies.has(model)) continue;
 				if (!CollectionService.HasTag(model, "Enemy")) continue;
 
-				const humanoid = model.FindFirstChildOfClass("Humanoid") as Humanoid;
+				const humanoid = model.FindFirstChildOfClass("Humanoid");
 				const enemyRoot = model.FindFirstChild("HumanoidRootPart") as BasePart;
 				if (!humanoid || !enemyRoot) continue;
 
@@ -130,32 +136,21 @@ export class Dash extends Skill {
 				this.knockEnemy(model, enemyRoot);
 			}
 		});
-
-		// Optional: Play a sound or replicate VFX to other clients here
-		// console.log("Player dashed on server (cooldown started)");
 	}
 
 	private knockEnemy(model: Model, root: BasePart) {
-		const humanoid = model.FindFirstChildOfClass("Humanoid") as Humanoid;
+		const humanoid = model.FindFirstChildOfClass("Humanoid");
 		if (!humanoid) return;
 
-		// 1. Get ECS Entity for the model
-		// Assuming you have a helper or can find entity by model:
 		const enemyEntity = ref.find(model);
-		// print("stun", enemyEntity, " 3 seconds");
+		if (enemyEntity === undefined) return;
 
-		if (enemyEntity !== undefined) {
-			const now = tick();
-			// world.set(enemyEntity, Components.Stunned, {
-			// 	startTime: now,
-			// 	endTime: now + 3,
-			// });
-		}
+		// per-weapon setting (npcWeaponsData). Not dash stunnable = no stun and no knockdown
+		if (getNpcWeapon(enemyEntity)?.dashStunnable === false) return;
+		// stun cooldown: applyStun refuses non-parry stuns while the npc is immune
+		if (!applyStun(enemyEntity, this.DASH_STUN_DURATION, "dash")) return;
 
-		// 2. Play Knocked Down Animation
 		AnimationUtils.loadAnim(model, "knockedover", ANIMATION_IDS.character.knockedover);
-
-		// 3. Disable control & Physics Setup
 		humanoid.AutoRotate = false;
 
 		const attachment = new Instance("Attachment");
@@ -168,29 +163,20 @@ export class Dash extends Skill {
 
 		const humanoidRootPart = this.Player!.Character!.FindFirstChild("HumanoidRootPart")! as BasePart;
 		const dashDirection = humanoidRootPart.CFrame.LookVector;
-
 		bodyVel.VectorVelocity = dashDirection.mul(20).add(new Vector3(0, 0, -3));
 		bodyVel.Parent = root;
 
-		// 4. Handle Knockback Expiration & Friction Stopping
 		task.delay(0.3, () => {
 			bodyVel.Destroy();
 			attachment.Destroy();
-
-			// Zero-out linear velocity so momentum doesn't slide the enemy on the ground
 			root.AssemblyLinearVelocity = Vector3.zero;
 			root.AssemblyAngularVelocity = Vector3.zero;
-
-			// Force Humanoid to halt active MoveTo paths
 			humanoid.MoveTo(root.Position);
 		});
 
-		// 5. Recover from Stun state after 3 seconds
-		task.delay(3, () => {
+		// StunSystem lifts the stun itself, we only restore rotation
+		task.delay(this.DASH_STUN_DURATION, () => {
 			humanoid.AutoRotate = true;
-			if (enemyEntity !== undefined) {
-				world.remove(enemyEntity, Components.Stunned);
-			}
 		});
 	}
 }

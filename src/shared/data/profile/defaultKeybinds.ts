@@ -2,6 +2,7 @@ export enum Action {
 	//player gamme actions
 	LightAttack = "LightAttack", //LMB
 	ShiftClick = "ShiftClick", //shiftclick
+	ToggleSprint = "ToggleSprint",
 	HeavyAttack = "HeavyAttack", //RMB
 	Shove = "Shove",
 	Dash = "Dash", //space
@@ -90,6 +91,7 @@ export function inputIsKey(inp: InputObject, keycode: Enum.KeyCode | Enum.UserIn
 export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.LightAttack]: [Enum.UserInputType.MouseButton1],
 	[Action.ShiftClick]: [Enum.UserInputType.MouseButton1, Enum.KeyCode.LeftShift],
+	[Action.ToggleSprint]: [Enum.KeyCode.LeftShift],
 	[Action.HeavyAttack]: [Enum.UserInputType.MouseButton2],
 	[Action.Shove]: [Enum.KeyCode.Q],
 	[Action.Dash]: [Enum.KeyCode.Space],

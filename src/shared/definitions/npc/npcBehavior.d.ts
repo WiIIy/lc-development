@@ -83,6 +83,7 @@ type NpcWeapon = {
 		stagger?: string; // optional, played while stunned
 	};
 	sounds?: MeleeItemSounds;
+	dashStunnable?: boolean;
 };
 
 /** what a brain asks for. Consumed (accepted or rejected) in the same frame, so it is never a queue */

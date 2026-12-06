@@ -22,6 +22,7 @@ import { setupFriendlyWilly } from "shared/utils/ecs/setupFriendlyWilly";
 import { initMedicalStats } from "shared/utils/medical/medicalStats";
 import { Dash, Mark } from "shared/skills";
 import { InventoryService } from "./player/InventoryService";
+import { Sprint } from "shared/skills/base/sprint";
 
 interface AnimationValue extends StringValue {
 	WalkAnim: Animation;
@@ -201,6 +202,7 @@ class StartUpService implements OnStart {
 
 				new Dash(wcsCharacter);
 				new Mark(wcsCharacter);
+				new Sprint(wcsCharacter);
 				// new MeleeLight(wcsCharacter);
 				// new MeleeHeavy(wcsCharacter);
 				// new MeleeBlock(wcsCharacter);

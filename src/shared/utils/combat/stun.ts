@@ -2,9 +2,12 @@
 import { Entity } from "@rbxts/jecs";
 import world from "shared/world";
 import { Components } from "shared/components";
+import { isStunImmune } from "./stunImmunity";
 
 export function applyStun(e: Entity, duration: number, source: StunSource): boolean {
 	if (!world.contains(e) || world.has(e, Components.Stunned) || world.has(e, Components.Dead)) return false;
+	// stun cooldown: parry stuns are the only exception
+	if (source !== "parry" && isStunImmune(e, os.clock())) return false;
 	if (duration <= 0) {
 		warn(`[applyStun] ignored a ${source} stun with duration ${duration} on ${e}`);
 		return false;

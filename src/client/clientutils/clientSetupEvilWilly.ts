@@ -14,7 +14,10 @@ type Difficulty = "easy" | "normal" | "hard";
 const ON = Color3.fromRGB(5, 97, 36);
 const OFF = Color3.fromRGB(111, 36, 37);
 const tag = (c: unknown) => c as Id<TagDiscriminator>;
-const getWilly = () => Workspace.FindFirstChild("EvilWilly") as Model | undefined;
+
+function getWilly(): Model | undefined {
+	return Workspace.FindFirstChild("Characters")?.FindFirstChild("EvilWilly") as Model | undefined;
+}
 
 const state = {
 	difficulty: "normal" as Difficulty,

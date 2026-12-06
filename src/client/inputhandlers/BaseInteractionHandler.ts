@@ -20,6 +20,7 @@ import { MeleeShove } from "shared/skills/base/shove";
 import { predictEquip, toggleHand } from "client/clientutils/heldItem";
 import { ALL_PROPS, ALL_ITEMS, DRONE_ITEM, ALL_STACKABLE_ITEMS } from "shared/data/items/all";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
+import { Sprint } from "shared/skills/base/sprint";
 
 export const BaseInteractionHandlers: Partial<
 	Record<Action, (char: Character, input: InputObject, active: boolean) => void>
@@ -43,7 +44,8 @@ export const BaseInteractionHandlers: Partial<
 	},
 	[Action.Parry]: (char, input, active) => {
 		const blockSkill = char.GetSkillFromConstructor(MeleeBlock);
-		if (active && blockSkill) {
+		if (!blockSkill) return;
+		if (active) {
 			blockSkill!.meleeBlockStart();
 		} else {
 			blockSkill!.meleeBlockEnd();
@@ -59,6 +61,11 @@ export const BaseInteractionHandlers: Partial<
 	},
 	[Action.ShiftClick]: (char, input, active) => {
 		print("shiftclick");
+	},
+	[Action.ToggleSprint]: (char, input, active) => {
+		const sprint = char.GetSkillFromConstructor(Sprint);
+		if (active) sprint?.startSprint();
+		else sprint?.stopSprint();
 	},
 	[Action.Crouch]: (char, input, active) => {},
 	[Action.Dash]: (char, input, active) => active && char.GetSkillFromConstructor(Dash)?.Dash(),

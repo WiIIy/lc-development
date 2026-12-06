@@ -26,6 +26,13 @@ export class EcsService implements OnStart {
 		RemoteEvents.addComponentToEntityReference.connect(
 			(player, entityRef: Instance, component: Id<TagDiscriminator>, add: boolean, part:BasePart) => {
 				const e = ref.find(entityRef);
+				print("toggle", entityRef, e, component, add, part);
+				if (e === undefined) {
+					warn(`[EcsService] no entity for ${entityRef?.GetFullName()}`);
+					return;
+				} else{
+				print("entity actually exists")
+				}
 				if (add){
 					if (e !== undefined) {
 						world.add(e, component);

@@ -12,7 +12,7 @@ const every_bind_ever: string[] = [
 	"G - Drop Item",
 	"X - Mag out",
 	"V - Switch arms",
-	"Y - Yell",
+	"B - Yell",
 	"Space - Dash",
 	"Shift - Sprint",
 	"Ctrl - Crouch",
@@ -40,9 +40,9 @@ export function BindsList(): Element {
 			BackgroundColor3={new Color3(1, 1, 1)}
 			AutomaticSize={"Y"}
 		>
-			<uilistlayout HorizontalAlignment={"Center"} />
+			<uilistlayout HorizontalAlignment={"Center"} SortOrder={"LayoutOrder"} />
 			{every_bind_ever.map((bind) => (
-				<Label text={bind} />
+				<Label key={bind} text={bind} />
 			))}
 		</frame>
 	);

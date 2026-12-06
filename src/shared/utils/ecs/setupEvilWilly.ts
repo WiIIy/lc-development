@@ -33,7 +33,7 @@ export function setupEvilWilly(config: EvilWillyConfig = DEFAULT_CONFIG) {
 	} else {
 		model = template.Clone();
 		model.Name = "EvilWilly";
-		model.Parent = Workspace;
+		model.Parent = Workspace.Characters;
 	}
 
 	const entity = world.entity();

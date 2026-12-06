@@ -6,6 +6,7 @@ import world from "shared/world";
 import { Components } from "shared/components";
 import { DEFAULT_COMBAT_ANIMATIONS } from "shared/data/npcs/stats/combatDefaults";
 import { getNpcWeapon } from "shared/utils/npc/attack/getNpcWeapon";
+import { grantStunImmunity, pruneStunImmunity } from "shared/utils/combat/stunImmunity";
 
 type Effect = { track?: AnimationTrack; walkSpeed?: number; speedPending: boolean };
 
@@ -71,6 +72,7 @@ export const StunSystem = {
 	name: "StunSystem",
 	system: () => {
 		const now = os.clock();
+		pruneStunImmunity(now);
 		for (const [e] of world.query(Components.Stunned).without(Components.StunTimer)) {
 			warn(`[StunSystem] ${e} was tagged Stunned without applyStun(), removing it`);
 			world.remove(e, Components.Stunned);
@@ -97,6 +99,7 @@ export const StunSystem = {
 };
 
 world.set(Components.Stunned, OnRemove, (e: Entity) => {
+	if (world.contains(e) && !world.has(e, Components.Player)) grantStunImmunity(e); // npcs only
 	const effect = effects.get(e);
 	if (effect === undefined) return;
 	effects.delete(e);

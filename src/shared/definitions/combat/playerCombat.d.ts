@@ -39,5 +39,5 @@ type PlayerMeleeWeapon = {
 	animationsLeft?: MoveAnimSet; // "left arm only" variants (fall back to `animations`)
 };
 
-type StunSource = "parry" | "shove";
+type StunSource = "parry" | "shove" | "dash";
 type StunTimer = { duration: number; liftAt: number; source: StunSource };

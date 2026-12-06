@@ -166,7 +166,7 @@ const ActionHandlers = {
 			if (ClientContext.ViewmodelController) {
 				ClientContext.ViewmodelController.camera = Workspace.CurrentCamera!;
 			}
-			if (ClientContext.PlayerStateController){
+			if (ClientContext.PlayerStateController) {
 				ClientContext.PlayerStateController.refreshPlayerList(Players.LocalPlayer);
 			}
 
@@ -221,6 +221,9 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 		const held = getCurrentWCS_Character();
 		if (held && KEYBINDS[Action.Parry]?.some((key) => inputIsKey(input, key))) {
 			BaseInteractionHandlers[Action.Parry]!(held, input, false);
+		}
+		if (held && KEYBINDS[Action.ToggleSprint]?.some((key) => inputIsKey(input, key))) {
+			BaseInteractionHandlers[Action.ToggleSprint]!(held, input, false); //This stops sprint from sticking if shift is released while a text box has focus:
 		}
 	}
 	if (gameProcessed) return;

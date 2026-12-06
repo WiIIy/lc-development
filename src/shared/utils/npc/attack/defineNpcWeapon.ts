@@ -11,6 +11,7 @@ type Definition<K extends string> = {
 	shoveBehavior?: ShoveBehavior;
 	reactive?: ReactiveBehavior<NoInfer<K> | BuiltInAction>;
 	animations: { moves: Record<NoInfer<K>, string>; parry?: string; shove?: string; stagger?: string };
+	dashStunnable?: boolean;
 	sounds?: MeleeItemSounds;
 };
 
