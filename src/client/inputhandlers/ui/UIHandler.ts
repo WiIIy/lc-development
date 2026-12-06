@@ -1,6 +1,6 @@
 import { UserInputService } from "@rbxts/services";
 import { Character } from "@rbxts/wcs";
-import { updateHeldItem } from "client/clientutils/heldItem";
+import { predictEquip, updateHeldItem } from "client/clientutils/heldItem";
 import { RemoteEvents } from "client/network";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { Action } from "shared/data/profile/defaultKeybinds";
@@ -20,6 +20,7 @@ export const UIHandlers: Partial<Record<Action, (char: Character, input: InputOb
 	[Action.ContinueDialogue]: (char, input, active) => {},
 	[Action.DropItem]: (char, input, active) => {
 		RemoteEvents.requestDropItem("H" + InventoryStore.getCurrentSlot());
-		updateHeldItem();
+		predictEquip(undefined)
+		// updateHeldItem();
 	},
 };
