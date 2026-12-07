@@ -3,7 +3,7 @@ import { Debris, RunService, Workspace } from "@rbxts/services";
 import { ref } from "@willy/jecs-utils";
 import world from "shared/world";
 import Components from "shared/components";
-import { BaseEnemySkill } from "./baseEnemySkill";
+// import { BaseEnemySkill } from "./baseEnemySkill";
 import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";
 import { FIREARM_SETTINGS, FirearmBehavior, FirearmCaster } from "shared/data/items/stats/gunStats";
 import { getNPCCururentlyHeldItem } from "shared/utils/ecs/getHeldItem";
@@ -90,14 +90,14 @@ export class NPCFirearmSkill extends Skill {
 		}
 
 		// Aiming calculation
-		const baseSkill = this.Character.GetSkillFromConstructor(BaseEnemySkill);
+		// const baseSkill = this.Character.GetSkillFromConstructor(BaseEnemySkill);
 		const root = this.Character.Humanoid.Parent?.FindFirstChild("HumanoidRootPart") as BasePart;
-		if (baseSkill && root) {
-			const dir = targetPosition.sub(root.Position).Unit;
-			const localLook = root.CFrame.VectorToObjectSpace(dir);
-			const pitch = math.asin(math.clamp(localLook.Y, -1, 1));
-			baseSkill.updateArms(pitch, true);
-		}
+		// if (baseSkill && root) {
+		// 	const dir = targetPosition.sub(root.Position).Unit;
+		// 	const localLook = root.CFrame.VectorToObjectSpace(dir);
+		// 	const pitch = math.asin(math.clamp(localLook.Y, -1, 1));
+		// 	baseSkill.updateArms(pitch, true);
+		// }
 
 		const currentFireTime = os.clock();
 

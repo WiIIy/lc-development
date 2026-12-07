@@ -16,7 +16,7 @@ const MOVETO_REFRESH = 6; // re-issue MoveTo before Humanoid's 8s timeout
 const STUCK_TIME = 1.5;
 const STUCK_DIST = 0.75;
 
-const showNpcWaypoints = true;
+const showNpcWaypoints = false;
 
 const flat = (v: Vector3) => new Vector3(v.X, 0, v.Z);
 
