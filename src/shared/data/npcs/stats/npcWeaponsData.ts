@@ -34,7 +34,7 @@ export const baseWeapons = {
 		moveDelay: 0.3,
 		movesetDelay: 0.5,
 		parryBehavior: { reactionTime: 0.15, minLength: 0.8, maxLength: 2, stacking: true, timeout: 2 },
-		shoveBehavior: { reactionTime: 0.15, disableParryLength: 2, blockcast: FIST_BOX },
+		shoveBehavior: { reactionTime: 0.15, disableParryLength: 4, blockcast: FIST_BOX },
 		reactive: {
 			rules: [
 				// listed first so it wins ties against the movement rules below
@@ -72,9 +72,11 @@ export const baseWeapons = {
 		movesets: [
 			{ combo: ["light", "light", "heavy"], weight: 5 },
 			{ combo: ["heavy", "heavy"], weight: 3 },
+			{ combo: ["shove"] },
 		],
 		moveDelay: 0.3,
 		movesetDelay: 0.5,
+		shoveBehavior: { reactionTime: 0.15, disableParryLength: 4, blockcast: FIST_BOX },
 		reactive: {
 			rules: [
 				{
