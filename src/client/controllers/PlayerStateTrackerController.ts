@@ -16,11 +16,12 @@ import {
 	playerActionAtom,
 	playerListAtom,
 } from "client/clientAtoms";
-import world from "shared/world";
+import world, { replicator } from "shared/world";
 import { ClientContext } from "shared/ClientContext";
 import { RemoteEvents } from "client/network";
-import { Wildcard, pair } from "@rbxts/jecs";
+import { Entity, Wildcard, pair } from "@rbxts/jecs";
 import { refreshColors } from "client/clientutils/clientSetupFriendlyWilly";
+// import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
 
 type StateKey = keyof PlayerBehaviorState;
 type StateListener<K extends StateKey> = (newState: PlayerBehaviorState[K], oldState: PlayerBehaviorState[K]) => void;
@@ -75,55 +76,68 @@ export class PlayerStateController implements OnStart, OnRender {
 		if (player.Character) this.bindCharacter(player.Character);
 		player.CharacterAdded.Connect((char) => this.bindCharacter(char));
 
-		const playerObserver = observer(world.query(Components.Player), (e) => {
-			const player = world.get(e, Components.Player);
+		const syncAll = (e: Entity) => {
+			syncStamina(e);
+			syncHealth(e);
+			syncBlood(e);
+			syncStatusEffects(e);
+		};
 
-			if (player === Players.LocalPlayer) {
+		// observer(world.query(Components.UserId), (e) => {
+		// 	if (world.get(e, Components.UserId) === Players.LocalPlayer.UserId) {
+		// 		ref.set(Players.LocalPlayer, e);
+		// 		syncAll(e);
+		// 	}
+		// });
+
+		const syncStamina = (e: Entity) => {
+			if (e !== ref.find(Players.LocalPlayer)) return;
+			const s = world.get(e, Components.Stamina);
+			if (s === undefined) return;
+			currentStaminaAtom(s.current);
+			maxStaminaAtom(s.max);
+		};
+
+		const syncHealth = (e: Entity) => {
+			if (e !== ref.find(Players.LocalPlayer)) return;
+			const h = world.get(e, Components.Health);
+			if (h === undefined) return;
+			currentHealthAtom(h.current);
+			maxHealthAtom(h.max);
+		};
+
+		const syncBlood = (e: Entity) => {
+			if (e !== ref.find(Players.LocalPlayer)) return;
+			const b = world.get(e, Components.Blood);
+			if (b === undefined) return;
+			currentBloodAtom(b.current);
+			maxBloodAtom(b.max);
+		};
+
+		const syncStatusEffects = (e: Entity) => {
+			if (e !== ref.find(Players.LocalPlayer)) return;
+			const fx = world.get(e, Components.ActiveStatusEffects);
+			if (fx === undefined) return;
+			activeStatusEffectsAtom(fx);
+			refreshColors();
+		};
+
+		// re-run everything for the local player entity
+
+		observer(world.query(Components.Player), (e) => {
+			if (world.get(e, Components.Player) === Players.LocalPlayer) {
 				ref.set(Players.LocalPlayer, e);
+				syncAll(e); // the other components may have arrived first and been skipped
 			}
 		});
+		observer(world.query(Components.Stamina), syncStamina);
+		observer(world.query(Components.Health), syncHealth);
+		observer(world.query(Components.Blood), syncBlood);
+		observer(world.query(Components.ActiveStatusEffects), syncStatusEffects);
 
-		const staminaObserver = observer(world.query(Components.Stamina), (e) => {
-			if (e !== ref.find(Players.LocalPlayer)) return;
-
-			// print("stamina observer")
-			const currStam = world.get(e, Components.Stamina)?.current;
-			const maxStam = world.get(e, Components.Stamina)?.max;
-			if (currStam === undefined || maxStam === undefined) return;
-			currentStaminaAtom(currStam);
-			maxStaminaAtom(maxStam);
-		});
-
-		const healthObserver = observer(world.query(Components.Health), (e) => {
-			if (e !== ref.find(Players.LocalPlayer)) return;
-
-			// print("health observer")
-			const currHealth = world.get(e, Components.Health)?.current;
-			const maxHealth = world.get(e, Components.Health)?.max;
-			if (currHealth === undefined || maxHealth === undefined) return;
-			currentHealthAtom(currHealth);
-			maxHealthAtom(maxHealth);
-		});
-
-		const bloodObserver = observer(world.query(Components.Blood), (e) => {
-			if (e !== ref.find(Players.LocalPlayer)) return;
-
-			// print("blood observer")
-			const currBlood = world.get(e, Components.Blood)?.current;
-			const maxBlood = world.get(e, Components.Blood)?.max;
-			if (currBlood === undefined || maxBlood === undefined) return;
-			currentBloodAtom(currBlood);
-			maxBloodAtom(maxBlood);
-		});
-
-		const activeStatusEffectsObserver = observer(world.query(Components.ActiveStatusEffects), (e) => {
-			if (e !== ref.find(Players.LocalPlayer)) return;
-
-			const statusEffects = world.get(e, Components.ActiveStatusEffects);
-			if (statusEffects === undefined) return;
-			activeStatusEffectsAtom(statusEffects || []);
-			refreshColors();
-		});
+		// sweep for anything that arrived before the observers existed
+		// const localEntity = getLocalPlayerEntity();
+		// if (localEntity !== undefined) syncAll(localEntity);
 
 		observer(world.query(Components.Player), () => this.markPlayerListDirty());
 		observer(world.query(Components.Health), () => this.markPlayerListDirty());
@@ -141,6 +155,25 @@ export class PlayerStateController implements OnStart, OnRender {
 		this.refreshPlayerList();
 		// and after a short delay, to cover late initial sync
 		task.delay(1, () => this.refreshPlayerList());
+		// task.delay(3, () => {
+		// 	let total = 0,
+		// 		withUserId = 0,
+		// 		withHealth = 0;
+		// 	for (const [e] of world.query(Components.UserId)) withUserId++;
+		// 	for (const [e] of world.query(Components.Health)) withHealth++;
+		// 	print("[sync]", "userId:", withUserId, "health:", withHealth, "local:", getLocalPlayerEntity());
+		// });
+
+		task.delay(15, () => {
+			let allies = 0,
+				healths = 0;
+			for (const [_] of world.query(Components.Ally)) allies++;
+			for (const [_] of world.query(Components.Health)) healths++;
+			print("[sync late] allies:", allies, "healths:", healths);
+		});
+
+		// const hs = replicator.client.generate_handshake(); // client: replicator.client
+		// for (const [name, v] of pairs(hs.components)) print("[hs]", name, v);
 	}
 
 	onRender(dt: number): void {
