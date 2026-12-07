@@ -164,13 +164,13 @@ export class PlayerStateController implements OnStart, OnRender {
 		// 	print("[sync]", "userId:", withUserId, "health:", withHealth, "local:", getLocalPlayerEntity());
 		// });
 
-		task.delay(15, () => {
-			let allies = 0,
-				healths = 0;
-			for (const [_] of world.query(Components.Ally)) allies++;
-			for (const [_] of world.query(Components.Health)) healths++;
-			print("[sync late] allies:", allies, "healths:", healths);
-		});
+		// task.delay(15, () => {
+		// 	let allies = 0,
+		// 		healths = 0;
+		// 	for (const [_] of world.query(Components.Ally)) allies++;
+		// 	for (const [_] of world.query(Components.Health)) healths++;
+		// 	print("[sync late] allies:", allies, "healths:", healths);
+		// });
 
 		// const hs = replicator.client.generate_handshake(); // client: replicator.client
 		// for (const [name, v] of pairs(hs.components)) print("[hs]", name, v);

@@ -5,7 +5,7 @@ import { RemoteEvents } from "server/network";
 import { ref } from "@willy/jecs-utils";
 import world from "shared/world";
 import Components from "shared/components";
-import { Id, TagDiscriminator } from "@rbxts/jecs";
+import { Entity, Id, pair, TagDiscriminator } from "@rbxts/jecs";
 import { equipNpcWeapon, setupEvilWilly } from "shared/utils/ecs/setupEvilWilly";
 import { BASE_WEAPON_IDS } from "shared/data/npcs/stats/npcWeaponsData";
 import { getSetting } from "shared/data/settings/serverSettings";
@@ -26,12 +26,12 @@ export class EcsService implements OnStart {
 		RemoteEvents.addComponentToEntityReference.connect(
 			(player, entityRef: Instance, component: Id<TagDiscriminator>, add: boolean, part:BasePart) => {
 				const e = ref.find(entityRef);
-				print("toggle", entityRef, e, component, add, part);
+				// print("toggle", entityRef, e, component, add, part);
 				if (e === undefined) {
 					warn(`[EcsService] no entity for ${entityRef?.GetFullName()}`);
 					return;
 				} else{
-				print("entity actually exists")
+				// print("entity actually exists")
 				}
 				if (add){
 					if (e !== undefined) {

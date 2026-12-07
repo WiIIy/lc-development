@@ -55,6 +55,10 @@ export const baseWeapons = {
 					when: ["strafingright", "any"],
 					responses: [{ movement: "advanceleft", actions: ["idle", "parry", "light"], weight: 3 }], //by default, weight is 1
 				},
+				{
+					when: ["still", "any"],
+					responses: [{ movement: "advance", actions: ["heavy", "light"], weight: 5 }],
+				},
 			],
 		},
 		animations: fistAnimations,
@@ -73,7 +77,18 @@ export const baseWeapons = {
 		movesetDelay: 0.5,
 		reactive: {
 			rules: [
-				{ when: ["any", "any"], responses: [{ movement: "advance", actions: ["heavy", "light"], weight: 10 }] },
+				{
+					when: ["retreating", "any"],
+					responses: [{ movement: "advance", actions: ["heavy", "light"], weight: 5 }],
+				},
+				{
+					when: ["still", "any"],
+					responses: [{ movement: "advance", actions: ["heavy", "light"], weight: 5 }],
+				},
+				{
+					when: ["advancing", "any"],
+					responses: [{ movement: "advance", actions: ["heavy", "light"], weight: 5 }],
+				},
 			],
 		},
 		animations: fistAnimations,

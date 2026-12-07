@@ -16,13 +16,16 @@ let template: Model | undefined; // pristine copy, taken before anything touches
 
 /** swaps CurrentlyEquipped: old pair + old item entity out, new in */
 export function equipNpcWeapon(e: Entity, weaponId: string) {
-	const old = world.target(e, Components.CurrentlyEquipped);
-	world.remove(e, pair(Components.CurrentlyEquipped, Wildcard) as Id);
-	if (old !== undefined) world.delete(old);
+	const existing = world.target(e, Components.CurrentlyEquipped);
+	if (existing !== undefined) {
+		// same item entity, new weapon id: nothing gets removed or deleted
+		world.set(e, pair(Components.CurrentlyEquipped, existing) as Id<string>, weaponId);
+		return;
+	}
 
 	const item = world.entity();
-	world.add(item, Components.Melee); // later: Firearm / Throwable by weapon kind
-	world.set(e, pair(Components.CurrentlyEquipped, item) as Id, weaponId);
+	world.add(item, Components.Melee);
+	world.set(e, pair(Components.CurrentlyEquipped, item) as Id<string>, weaponId);
 }
 
 export function setupEvilWilly(config: EvilWillyConfig = DEFAULT_CONFIG) {
