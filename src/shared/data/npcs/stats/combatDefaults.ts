@@ -17,6 +17,9 @@ export const MAX_RESPONSE_WEIGHT = 10;
 export const DEFAULT_RESPONSE_WEIGHT = 5;
 
 export const DEFAULT_DISABLE_PARRY_LENGTH = 2; // how long an npc shove stops a player parrying
+export const DEFAULT_SHOVE_DAMAGE = 0;
+
+export const DEFAULT_LOWER_GUN_REACTION_TIME = 0.5;
 
 export const DEFAULT_COMBAT_ANIMATIONS = {
 	parry: assets["anims/character/item/melee/fists/fistsblock.rbxm"],

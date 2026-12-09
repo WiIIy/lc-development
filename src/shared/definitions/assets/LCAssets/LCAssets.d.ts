@@ -2,22 +2,9 @@ type LCAssets = {
 	characters: Folder & {
 		base: Model;
 	};
-	sounds: Folder & {
-		ItemSounds: Folder & {
-			Melee: Folder & {
-				Fists: MeleeItemSounds;
-				Hammer: MeleeItemSounds;
-			};
-		};
-		ActionSounds: Folder & {
-			Dash: {
-				dash1: Sound;
-				dash2: Sound;
-				dash3: Sound;
-			};
-		};
-	};
+	sounds: sounds;
 	Items: Items;
+	effects: effects;
 };
 
 type ItemAsset = Model & {

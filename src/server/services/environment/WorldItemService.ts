@@ -1,3 +1,4 @@
+//src/server/services/environment/WorldItemService.ts
 import { Service, OnStart } from "@flamework/core";
 import { Name } from "@rbxts/jecs";
 import { monitor, ref } from "@willy/jecs-utils";

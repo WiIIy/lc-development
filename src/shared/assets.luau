@@ -29,8 +29,17 @@ local assets = {
 	["anims/character/npc/takehit/ow3.rbxm"] = "rbxassetid://134832181442990",
 	["anims/character/stiff_left.rbxm"] = "rbxassetid://116597779059555",
 	["anims/character/stiff_right.rbxm"] = "rbxassetid://115688876141284",
+	["effects/environment/explosion.rbxm"] = "rbxassetid://107108736878724",
+	["effects/environment/fire.rbxm"] = "rbxassetid://87978491027159",
+	["effects/environment/poison_cloud.rbxm"] = "rbxassetid://71477849788111",
+	["effects/environment/venom_cloud.rbxm"] = "rbxassetid://81600479529012",
+	["effects/firearms/casings/45.rbxm"] = "rbxassetid://128457954389605",
+	["effects/firearms/casings/762.rbxm"] = "rbxassetid://74924329364688",
+	["effects/firearms/flashes/flash1.rbxm"] = "rbxassetid://134935329590274",
 	["img/dog.png"] = "rbxassetid://90154851965946",
 	["img/hikari.png"] = "rbxassetid://124942246359684",
+	["sounds/items/firearms/vag73/fire.rbxm"] = "rbxassetid://80733350028700",
+	["sounds/items/firearms/vag73/reload.rbxm"] = "rbxassetid://77472167969147",
 }
 
 return assets

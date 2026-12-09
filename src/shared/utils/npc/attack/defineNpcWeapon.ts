@@ -1,3 +1,4 @@
+//src/shared/utils/npc/attack/defineNpcWeapon.ts
 import { MAX_RESPONSE_WEIGHT } from "shared/data/npcs/stats/combatDefaults";
 import { getMeleeSounds } from "shared/data/soundsId";
 

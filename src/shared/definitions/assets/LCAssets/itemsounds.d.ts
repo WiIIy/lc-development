@@ -5,7 +5,7 @@ type ItemSounds = Folder & {
 };
 
 type MeleeItemSounds = ItemSounds & {
-	light: Sound;
-	heavy: Sound;
-	special?: Sound;
+	// light: Sound;
+	// heavy: Sound;
+	// special?: Sound;
 };

@@ -29,8 +29,17 @@ declare const assets: {
 	"anims/character/npc/takehit/ow3.rbxm": string
 	"anims/character/stiff_left.rbxm": string
 	"anims/character/stiff_right.rbxm": string
+	"effects/environment/explosion.rbxm": string
+	"effects/environment/fire.rbxm": string
+	"effects/environment/poison_cloud.rbxm": string
+	"effects/environment/venom_cloud.rbxm": string
+	"effects/firearms/casings/45.rbxm": string
+	"effects/firearms/casings/762.rbxm": string
+	"effects/firearms/flashes/flash1.rbxm": string
 	"img/dog.png": string
 	"img/hikari.png": string
+	"sounds/items/firearms/vag73/fire.rbxm": string
+	"sounds/items/firearms/vag73/reload.rbxm": string
 }
 
 export = assets

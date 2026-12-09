@@ -2,6 +2,7 @@
 import assets from "shared/assets";
 import { defineNpcWeapon } from "shared/utils/npc/attack/defineNpcWeapon";
 import { FIST_BOX } from "../../stats/blockcasts";
+import { ReplicatedStorage } from "@rbxts/services";
 
 export const vag73Weapons = {
 	vag73: defineNpcWeapon({
@@ -21,14 +22,39 @@ export const vag73Weapons = {
 			magazine: 7,
 			reserveAmmo: [7, 21],
 			fireDelay: 0.25,
-			burst: [1, 2],
 			spread: 5,
+			burstDelay: 0.15,
+			burst: [
+				{ shots: 1, weight: 4 }, // 40%
+				{ shots: 2, weight: 3 }, // 30%
+				{ shots: 3, weight: 2 }, // 20%
+				{ shots: 4, weight: 1 }, // 10%
+			],
 			damage: 20,
 			headDamage: 35,
 			reloadTime: 2,
 			ballistics: { velocity: 100, maxDistance: 1000, gravity: new Vector3(0, -1, 0) },
 			aim: { duration: [0.4, 1] },
-			focus: { duration: [1.5, 2.5], spread: 0.5, damageMultiplier: 2, targetLossDelay: 0.5 },
+			focus: {
+				duration: [1.5, 2.5],
+				spread: 0.5,
+				damageMultiplier: 2,
+				targetLossDelay: 0.5,
+				burst: [
+					{ shots: 1, weight: 1 },
+					{ shots: 2, weight: 1 },
+				],
+			},
+			cosmetics: {
+				sounds: {
+					fire: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.Vag73.fire],
+					reload: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.Vag73.reload],
+				},
+				flashes: [ReplicatedStorage.LCAssets.effects.particles.Flash1],
+				casings: [ReplicatedStorage.LCAssets.effects.casings[762]],
+				casingForce: 18,
+				bulletType: "7.62 NATO",
+			},
 		},
 		reactive: {
 			engageRange: 45,
@@ -49,9 +75,9 @@ export const vag73Weapons = {
 		animations: {
 			idle: assets["anims/character/item/guns/vag73/right/vag73_idle.rbxm"],
 			aim: assets["anims/character/item/guns/vag73/right/vag73_aim.rbxm"],
+			focus: assets["anims/character/item/guns/vag73/right/vag73_focus.rbxm"], // looped pose, code owns the length
 			moves: {
 				shoot: assets["anims/character/item/guns/vag73/right/vag73_shoot.rbxm"], // marker "fire"
-				focus: assets["anims/character/item/guns/vag73/right/vag73_focus.rbxm"], // looped pose, code owns the length
 				reload: assets["anims/character/item/guns/vag73/vag73_reload.rbxm"],
 			},
 		},
@@ -65,5 +91,6 @@ export const vag73Weapons = {
 				reload: assets["anims/character/item/guns/vag73/vag73_reload.rbxm"], // no left version, reuse
 			},
 		},
+
 	}),
 };

@@ -5,13 +5,17 @@ import { Entity } from "@rbxts/jecs";
 import { registerMeleeHit } from "shared/utils/npc/attack/registerMeleeHit";
 import { castAtTarget } from "shared/utils/npc/attack/castAtTarget";
 import { breakPlayerParry } from "shared/utils/combat/playerCombat";
-import { DEFAULT_DISABLE_PARRY_LENGTH } from "./combatDefaults";
+import { DEFAULT_DISABLE_PARRY_LENGTH, DEFAULT_SHOVE_DAMAGE } from "./combatDefaults";
 import Components from "shared/components";
 import { fireNpcShot } from "shared/utils/npc/attack/npcFirearm";
 import world from "shared/world";
+import { pickWeighted } from "shared/utils/npc/attack/combatRules";
+import { applyNpcDamage } from "shared/utils/npc/attack/damagePlayerTarget";
 
 export type MoveContext = { entity: Entity; moveName: string; weapon: NpcWeapon };
 export type MoveCallback = { marker: string; run: (context: MoveContext) => void };
+
+const SINGLE_SHOT: BurstOption[] = [{ shots: 1, weight: 1 }];
 
 const meleeStrike: MoveCallback = {
 	marker: "hit",
@@ -33,30 +37,26 @@ const shoveStrike: MoveCallback = {
 		const contact = castAtTarget(entity, shove.blockcast);
 		if (contact === undefined) return;
 
-		// no stun on players: only the parry is broken and locked out
+		const wasParrying = world.has(contact.target, Components.Parrying); // read before the break
 		breakPlayerParry(contact.target, shove.disableParryLength ?? DEFAULT_DISABLE_PARRY_LENGTH);
+		if (wasParrying) return; // a parrying player only loses the parry
+
+		applyNpcDamage(
+			entity,
+			contact.target,
+			contact.humanoid,
+			shove.damage ?? DEFAULT_SHOVE_DAMAGE,
+			"shove",
+			weapon.id,
+		);
 	},
 };
 
 const firearmShot: MoveCallback = {
 	marker: "fire",
 	run: ({ entity, moveName, weapon }) => {
-		const f = weapon.firearm;
-		if (f === undefined) return;
-		const focused = moveName === "focusShoot";
-		const shots = focused ? 1 : math.random(f.burst[0], f.burst[1]);
-		fireNpcShot(entity, weapon, focused);
-		for (let i = 1; i < shots; i++) {
-			task.delay(f.fireDelay * i, () => {
-				if (
-					!world.contains(entity) ||
-					world.has(entity, Components.Dead) ||
-					world.has(entity, Components.Stunned)
-				)
-					return;
-				fireNpcShot(entity, weapon, false);
-			});
-		}
+		if (weapon.firearm === undefined) return;
+		fireNpcShot(entity, weapon, moveName === "focusShoot");
 	},
 };
 

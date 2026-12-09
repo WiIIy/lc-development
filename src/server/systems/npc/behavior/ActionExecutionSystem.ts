@@ -6,6 +6,7 @@ import { Components } from "shared/components";
 import { MoveCallbacks } from "shared/data/npcs/stats/moveCallbacks";
 import {
 	DEFAULT_COMBAT_ANIMATIONS,
+	DEFAULT_LOWER_GUN_REACTION_TIME,
 	MAX_ACTION_SECONDS,
 	PARRY_CHAIN_WINDOW,
 	PARRY_FADE_IN,
@@ -13,16 +14,34 @@ import {
 	PARRY_RELEASE_BUFFER,
 } from "shared/data/npcs/stats/combatDefaults";
 import { getNpcWeapon } from "shared/utils/npc/attack/getNpcWeapon";
-import { actionRange, flatDistance, isCapable, isFree } from "shared/utils/npc/attack/combatRules";
-import { finishReload } from "shared/utils/npc/attack/npcFirearm";
+import { actionRange, flatDistance, isCapable, isFree, pickWeighted } from "shared/utils/npc/attack/combatRules";
+import { finishReload, getAmmo } from "shared/utils/npc/attack/npcFirearm";
 import { getNpcAnimations } from "shared/utils/npc/attack/getNpcAnimations";
 
 const POSE_PRIORITY = Enum.AnimationPriority.Movement;
 const SHOT_PRIORITY = Enum.AnimationPriority.Movement;
 const AIM_ACTIONS = new Set(["shoot", "focus"]);
+const SINGLE_SHOT: BurstOption[] = [{ shots: 1, weight: 1 }];
 
 type Runtime = { track: AnimationTrack; extra?: AnimationTrack; connections: RBXScriptConnection[]; fadeOut: number; isParry: boolean };
-const HOLD_ACTIONS = new Set(["parry", "focus", "reload"]);
+const HOLD_ACTIONS = new Set(["parry", "reload"]);
+function isAimPose(active: ActiveAction): boolean {
+	return AIM_ACTIONS.has(active.action) && active.phase === "pose";
+}
+
+function shouldLowerGun(e: Entity, weapon: NpcWeapon, now: number): boolean {
+	const seen = world.get(e, Components.LastSeen);
+	if (seen === undefined) return true;
+	if (!world.contains(seen.target) || world.has(seen.target, Components.Dead)) return true; // dead: no waiting
+	const delay = weapon.firearm?.lowerGunReactionTime ?? DEFAULT_LOWER_GUN_REACTION_TIME;
+	return now - seen.time >= delay;
+}
+
+function rollBurst(weapon: NpcWeapon, action: string): number {
+	const f = weapon.firearm!;
+	const Table = action === "focus" ? (f.focus?.burst ?? SINGLE_SHOT) : f.burst;
+	return pickWeighted(Table, (o) => o.weight)?.shots ?? 1;
+}
 
 
 function holdDuration(weapon: NpcWeapon, action: string): number {
@@ -103,6 +122,12 @@ function finishAction(e: Entity, active: ActiveAction, now: number) {
 }
 
 function startAction(e: Entity, weapon: NpcWeapon, action: string, now: number): boolean {
+	if (AIM_ACTIONS.has(action)) {
+		const state = world.get(e, Components.ParryState);
+		if (state !== undefined) state.streak = 0;
+		return startAim(e, weapon, action, now);
+	}
+
 	const animationId = animationFor(e, weapon, action);
 	if (animationId === undefined) {
 		warn(`[ActionExecution] weapon "${weapon.id}" has no animation for "${action}"`);
@@ -174,6 +199,7 @@ world.set(Components.Attacking, OnRemove, (e: Entity) => {
 	runtimes.delete(e);
 	for (const connection of runtime.connections) connection.Disconnect(); // before Stop, so Ended can't re-enter
 	runtime.track.Stop(runtime.fadeOut);
+	runtime.extra?.Stop(runtime.fadeOut);;
 	if (runtime.isParry && world.contains(e)) world.remove(e, Components.Parrying);
 });
 
@@ -190,7 +216,7 @@ function parryOutOfRange(e: Entity): boolean {
 function startAim(e: Entity, weapon: NpcWeapon, action: string, now: number): boolean {
 	const f = weapon.firearm;
 	const anims = getNpcAnimations(e, weapon); 
-	const poseId = action === "focus" ? anims.focus : anims.aim;
+	const poseId = action === "focus" ? (anims.focus ?? anims.moves["focus"]) : anims.aim; // 3. startAim: tolerate focus living in either place
 	const range = action === "focus" ? f?.focus?.duration : f?.aim.duration;
 	if (f === undefined || poseId === undefined || range === undefined || animationFor(e, weapon, "shoot") === undefined) {
 		warn(`[ActionExecution] weapon "${weapon.id}" is missing the "${action}" pose, aim duration or shoot animation`);
@@ -221,24 +247,45 @@ function beginShot(e: Entity, active: ActiveAction, weapon: NpcWeapon, now: numb
 	if (shot === undefined) return finishAction(e, active, now);
 
 	const token = active.token;
-	let fired = false;
+	const moveName = active.action === "focus" ? "focusShoot" : "shoot";
 	shot.Looped = false;
-	shot.Priority = SHOT_PRIORITY;
+	shot.Priority = SHOT_PRIORITY; // same as the pose: it only moves the gun, so they don't fight
 	runtime.extra = shot;
 	runtime.connections.push(
 		shot.GetMarkerReachedSignal("fire").Connect(() => {
-			if (fired || !isCurrent(e, token)) return;
-			fired = true;
-			MoveCallbacks[active.action].run({ entity: e, moveName: active.action, weapon });
-		}),
-		shot.Ended.Connect(() => {
-			if (!isCurrent(e, token) || shot.IsPlaying) return;
-			if (!fired) warn(`[ActionExecution] "${active.action}" shot ended without a "fire" marker`);
-			finishAction(e, world.get(e, Components.Attacking)!, os.clock());
+			if (!isCurrent(e, token)) return;
+			MoveCallbacks[moveName].run({ entity: e, moveName, weapon });
 		}),
 	);
-	world.set(e, Components.Attacking, { ...active, phase: "fire", expiresAt: now + MAX_ACTION_SECONDS });
-	shot.Play(0.05);
+	// the pose keeps looping underneath. tickBurst replays the shot track
+	world.set(e, Components.Attacking, {
+		...active,
+		phase: "fire",
+		shotsLeft: rollBurst(weapon, active.action),
+		nextShotAt: now,
+		expiresAt: now + MAX_ACTION_SECONDS, // safety net only
+	});
+}
+
+function tickBurst(e: Entity, active: ActiveAction, now: number) {
+	const shot = runtimes.get(e)?.extra;
+	if (shot === undefined || now >= active.expiresAt) return finishAction(e, active, now);
+
+	if ((active.shotsLeft ?? 0) > 0) {
+		if (now < (active.nextShotAt ?? 0)) return;
+		if (getAmmo(e)[0] <= 0) {
+			active.shotsLeft = 0; // click: out of rounds, drop the rest of the burst
+			active.endsAt = now;
+			return;
+		}
+		shot.Stop(0); // restart from the top, Play() on a playing track does not
+		shot.Play(0.05);
+		active.shotsLeft! -= 1;
+		active.nextShotAt = now + (getNpcWeapon(e)?.firearm?.burstDelay ?? 0.15);
+		if (active.shotsLeft === 0) active.endsAt = now + shot.Length; // let the last one finish
+		return;
+	}
+	if (now >= (active.endsAt ?? 0)) finishAction(e, active, now); // lowers the arm
 }
 
 
@@ -271,21 +318,25 @@ export const ActionLifecycleSystem = {
 				endAction(e);
 			} else if (active.action === "parry" && parryOutOfRange(e)) {
 				finishAction(e, active, now); // lower the guard, the parry timeout starts as usual
+			} else if (isAimPose(active) && shouldLowerGun(e, getNpcWeapon(e)!, now)) {
+				finishAction(e, active, now); // lowers the gun, applies moveDelay
+			} else if (active.phase === "fire") {
+				tickBurst(e, active, now);
 			} else if (now >= active.expiresAt) {
-	const weapon = getNpcWeapon(e);
-	if (AIM_ACTIONS.has(active.action) && active.phase === "pose" && weapon !== undefined) {
-		beginShot(e, active, weapon, now);
-		} else if (active.action === "reload") {
-			finishReload(e, weapon!);
-			finishAction(e, active, now);
-		} else {
-			if (!HOLD_ACTIONS.has(active.action)){
-				const track = runtimes.get(e)!.track;
-				warn(`[ActionLifecycle] "${active.action}" timed out on ${e}: ${describe(track)}`);
-				finishAction(e, active, now);
-			}
-		}
-	}
+				const weapon = getNpcWeapon(e);
+				if (AIM_ACTIONS.has(active.action) && active.phase === "pose" && weapon !== undefined) {
+					beginShot(e, active, weapon, now);
+					} else if (active.action === "reload") {
+						finishReload(e, weapon!);
+						finishAction(e, active, now);
+					} else {
+						if (!HOLD_ACTIONS.has(active.action)){
+							const track = runtimes.get(e)!.track;
+							warn(`[ActionLifecycle] "${active.action}" timed out on ${e}: ${describe(track)}`);
+							finishAction(e, active, now);
+						}
+					}
+				}
 		}
 
 		// parry bookkeeping runs off state, so it also covers parries that were interrupted
@@ -294,6 +345,15 @@ export const ActionLifecycleSystem = {
 			const timeout = getNpcWeapon(e)?.parryBehavior?.timeout ?? 0;
 			state.readyAt = now + timeout;
 			state.chainUntil = now + PARRY_CHAIN_WINDOW;
+		}
+
+		for (const [e] of lostTarget) {
+			if (!runtimes.has(e)) continue;
+			const active = world.get(e, Components.Attacking);
+			const weapon = getNpcWeapon(e);
+			// target already dropped by TargetSettingSystem, but the npc still gets its reaction time
+			if (active !== undefined && weapon !== undefined && isAimPose(active) && !shouldLowerGun(e, weapon, now)) continue;
+			endAction(e);
 		}
 	},
 };

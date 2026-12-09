@@ -2,7 +2,8 @@
 import { ReplicatedStorage } from "@rbxts/services";
 import assets from "shared/assets";
 
-const MELEE_SOUNDS_FOLDER = ReplicatedStorage.LCAssets.sounds.ItemSounds.Melee;
+const SOUND_FOLDER = ReplicatedStorage.LCAssets.sounds
+const MELEE_SOUNDS_FOLDER = SOUND_FOLDER.ItemSounds.Melee;
 
 export const MELEE_WEAPON_SOUNDS: Record<string, MeleeItemSounds> = {
 	fists: MELEE_SOUNDS_FOLDER.Fists,

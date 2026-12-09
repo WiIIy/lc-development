@@ -6,6 +6,7 @@ import { ref } from "@willy/jecs-utils";
 import { ItemAssets } from "shared/data/items/modelassets";
 import { HELD_HAND_ATTRIBUTE, prepareItemModel, weldItemToHand } from "shared/data/items/weldItems";
 import { getNpcWeapon } from "./getNpcWeapon";
+import { installFirearmSounds } from "./firearmEffects";
 
 export const EQUIPPED_CLONE_ATTRIBUTE = "EquippedClone";
 
@@ -46,6 +47,8 @@ export function setupWeaponLoadout(e: Entity, item: Entity, weapon: NpcWeapon) {
 		warn(`[npcHeldWeapon] could not weld "${weapon.model}" (missing handle or arm?)`);
 		return;
 	}
+	const handle = model.FindFirstChild("handle");
+	if (weapon.firearm !== undefined && handle?.IsA("BasePart")) installFirearmSounds(handle, weapon.firearm.cosmetics);
 	character.SetAttribute(HELD_HAND_ATTRIBUTE, hand);
 	world.set(e, Components.NpcHand, hand); // new component<Hand>()
 	ref.set(model, item);

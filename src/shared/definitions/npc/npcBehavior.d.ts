@@ -1,4 +1,5 @@
 // Global types for the reactive / non-reactive split. No imports, no exports.
+//src/shared/definitions/npc/npcBehavior.d.ts
 
 type SelfMovement =
 	| "still"
@@ -59,6 +60,7 @@ type ParryBehavior = {
 type ShoveBehavior = {
 	reactionTime: number; // reactive only: how long the target's parry must be seen
 	disableParryLength?: number; // npc shoves never stun players. Omitted = 2
+	damage?: number; // dealt only if the player is NOT parrying. Omitted = 0
 	blockcast: { size: Vector3; distance: number };
 	range?: number;
 };
@@ -75,7 +77,8 @@ type NpcFirearm = {
 	magazine: number;
 	reserveAmmo: [number, number]; // random reserve at spawn
 	fireDelay: number; // between shots inside one burst
-	burst: [number, number]; // shots per "shoot"
+	burst: BurstOption[]; // replaces [number, number]. Rolled once per "shoot"
+	burstDelay: number;
 	spread: number; // degrees, normal accuracy
 	damage: number;
 	headDamage: number;
@@ -83,12 +86,15 @@ type NpcFirearm = {
 	ballistics: { velocity: number; maxDistance: number; gravity: Vector3 };
 	muzzleOffsets?: Vector3[]; // serpent: two barrels
 	focus?: {
-		duration: [number, number]; // how long the aim is held
+		duration: [number, number];
 		spread: number;
 		damageMultiplier: number;
-		targetLossDelay: number; // cancels if the target is unseen this long
+		targetLossDelay: number;
+		burst?: BurstOption[]; // omitted = 1 shot
 	};
+	lowerGunReactionTime?: number; // see section 2
 	aim: { duration: [number, number] };
+	cosmetics?: FirearmCosmetics;
 };
 
 type NpcWeapon = {
@@ -131,6 +137,9 @@ type ActiveAction = {
 	phase?: "pose" | "fire";
 	/** parry: when it ends (decided by code). animated moves: safety timeout only */
 	expiresAt: number;
+	shotsLeft?: number;
+	nextShotAt?: number;
+	endsAt?: number; // fire phase: when the last shot animation is done
 };
 
 type ParryState = { streak: number; readyAt: number; chainUntil: number };
@@ -156,3 +165,32 @@ type ReactiveDecision = {
 };
 
 type ReactiveGrants = { relative: boolean; action: boolean };
+
+type BurstOption = { shots: number; weight: number }; // weights are relative, they don't need to sum to 100
+
+type FirearmCosmetics = {
+	sounds?: { fire?: Sound[]; reload?: Sound[]; jammed?: Sound[] }; // cloned into the handle once, on equip
+	flashes?: BasePart[]; // transparent part with ParticleEmitter and/or Light
+	flashDuration?: number;
+	smoke?: BasePart[];
+	smokeDuration?: number;
+	tracers?: BasePart[]; // part with 2 attachments + Trail, welded to the bullet
+	casings?: BasePart[];
+	casingForce?: number;
+	bulletHoles?: string[]; // decal asset ids
+	bulletHoleSize?: Vector3;
+	bulletHoleLifetime?: number;
+	bulletProjectile?: BasePart;
+	bulletProjectileRotationOffset?: CFrame;
+	bulletLifetime?: number;
+	bulletType?: string; // "7.62 NATO", ".45 ACP". Loot-only for now
+};
+
+type BulletData = {
+	visualOnly?: boolean; // damage never comes from these casts
+	projectile?: BasePart;
+	cosmetics?: FirearmCosmetics;
+	char: Model;
+};
+
+type PartAsset = Model | BasePart;
