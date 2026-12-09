@@ -190,6 +190,11 @@ function startAction(e: Entity, weapon: NpcWeapon, action: string, now: number):
 		if (state !== undefined) state.streak = 0; // any other action breaks the streak. The timeout stays
 		track.Play();
 	}
+	if (action === "reload") {
+		const target = weapon.firearm?.reloadTime ?? 0;
+		// Length can be 0 until the animation has loaded; fall back to normal speed
+		track.AdjustSpeed(target > 0 && track.Length > 0 ? track.Length / target : 1);
+	}
 	return true;
 }
 
@@ -304,7 +309,9 @@ export const ActionLifecycleSystem = {
 		}
 
 		// only actions this executor started: players may carry Attacking too, managed by their WCS skills
-		for (const [e] of lostTarget) if (runtimes.has(e)) endAction(e);
+		for (const [e, active] of lostTarget) {
+			if (runtimes.has(e) && active.action !== "reload") endAction(e); //reload runs independently
+		}
 
 		for (const [e, active] of world.query(Components.Attacking)) {
 			if (!runtimes.has(e)) continue;
@@ -347,14 +354,15 @@ export const ActionLifecycleSystem = {
 			state.chainUntil = now + PARRY_CHAIN_WINDOW;
 		}
 
-		for (const [e] of lostTarget) {
+		for (const [e, active] of lostTarget) {
 			if (!runtimes.has(e)) continue;
-			const active = world.get(e, Components.Attacking);
+			if (active.action === "reload") continue;
 			const weapon = getNpcWeapon(e);
 			// target already dropped by TargetSettingSystem, but the npc still gets its reaction time
-			if (active !== undefined && weapon !== undefined && isAimPose(active) && !shouldLowerGun(e, weapon, now)) continue;
+			if (weapon !== undefined && isAimPose(active) && !shouldLowerGun(e, weapon, now)) continue;
 			endAction(e);
 		}
+
 	},
 };
 

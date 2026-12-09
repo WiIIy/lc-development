@@ -34,6 +34,7 @@ function getBaseItemName(name: string): string {
 }
 
 function isHighlightable(instance: Instance): boolean {
+	if (instance.GetAttribute("EquippedClone") === true) return false; // held by an npc
 	const baseName = getBaseItemName(instance.Name);
 	return HIGHLIGHTABLE_ITEMS.includes(baseName);
 }

@@ -46,12 +46,15 @@ export function setupEvilWilly(config: EvilWillyConfig = DEFAULT_CONFIG) {
 	ref.set(model, entity);
 	model.AddTag("Enemy");
 
+	const humanoid = model.FindFirstChildOfClass("Humanoid")!;
+	humanoid.BreakJointsOnDeath = false;
+
 	const hrp = model.FindFirstChild("HumanoidRootPart") as BasePart;
 	world.set(entity, Components.Transform, hrp.CFrame);
 	world.set(entity, Components.Basepart, hrp);
 	world.set(entity, Components.NeckJoint, model.FindFirstChild("Torso")?.FindFirstChild("Neck") as Motor6D);
 	world.set(entity, Components.RootJoint, hrp.FindFirstChild("RootJoint") as Motor6D);
-	world.set(entity, Components.Humanoid, model.FindFirstChildOfClass("Humanoid")!);
+	world.set(entity, Components.Humanoid, humanoid);
 	world.set(entity, Components.Animator, model.FindFirstChild("Humanoid")?.FindFirstChild("Animator") as Animator);
 	world.set(entity, Components.Health, { current: config.health.current, max: config.health.max });
 	world.set(entity, Components.Difficulty, config.difficulty);

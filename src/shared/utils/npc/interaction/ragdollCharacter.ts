@@ -1,3 +1,4 @@
+//src/shared/utils/npc/interaction/ragdollCharacter.ts
 import Make from "@rbxts/make";
 import { promiseR6 } from "@rbxts/promise-character";
 import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";

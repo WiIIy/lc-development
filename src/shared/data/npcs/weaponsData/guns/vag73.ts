@@ -16,7 +16,7 @@ export const vag73Weapons = {
 		],
 		moveDelay: 0.4,
 		movesetDelay: 0.8,
-		shoveBehavior: { reactionTime: 0.2, disableParryLength: 1.5, blockcast: FIST_BOX, range: 5 },
+		shoveBehavior: { reactionTime: 0.2, disableParryLength: 1.5, blockcast: FIST_BOX, range: 5, damage: 7, },
 		firearm: {
 			range: 60,
 			magazine: 7,
@@ -54,6 +54,10 @@ export const vag73Weapons = {
 				casings: [ReplicatedStorage.LCAssets.effects.casings[762]],
 				casingForce: 18,
 				bulletType: "7.62 NATO",
+				tracers: [
+					ReplicatedStorage.LCAssets.effects.trails.bulletFlash,
+					ReplicatedStorage.LCAssets.effects.trails.bulletTrail,
+				],
 			},
 		},
 		reactive: {

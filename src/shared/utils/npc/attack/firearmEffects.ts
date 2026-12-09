@@ -49,7 +49,6 @@ export function installFirearmSounds(handle: BasePart, cosmetics?: FirearmCosmet
 	root.Name = SOUND_FOLDER;
 	for (const kind of ["fire", "reload", "jammed"] as SoundKind[]) {
 		const list = cosmetics?.sounds?.[kind];
-        print(list);
 		if (list === undefined || list.size() === 0) continue;
 		const folder = new Instance("Folder");
 		folder.Name = kind;
