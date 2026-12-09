@@ -1,5 +1,6 @@
 //src/server/systems/npc/behavior/index.ts
 import { ActionExecutionSystem, ActionLifecycleSystem } from "./ActionExecutionSystem";
+import { FirearmReloadSystem, FirearmFocusSystem, StanceSystem } from "./FirearmSystem";
 import { NonReactiveBrainSystem } from "./NonReactiveBrainSystem";
 import { ReactiveBrainSystem } from "./ReactiveBrainSystem";
 
@@ -11,4 +12,8 @@ export const NpcBehaviorSystems = [
 	NonReactiveBrainSystem,
 	ReactiveBrainSystem,
 	ActionExecutionSystem,
+
+	FirearmReloadSystem,
+	FirearmFocusSystem,
+	StanceSystem,
 ];

@@ -14,8 +14,28 @@ import {
 } from "shared/data/npcs/stats/combatDefaults";
 import { getNpcWeapon } from "shared/utils/npc/attack/getNpcWeapon";
 import { actionRange, flatDistance, isCapable, isFree } from "shared/utils/npc/attack/combatRules";
+import { finishReload } from "shared/utils/npc/attack/npcFirearm";
+import { getNpcAnimations } from "shared/utils/npc/attack/getNpcAnimations";
 
-type Runtime = { track: AnimationTrack; connections: RBXScriptConnection[]; fadeOut: number; isParry: boolean };
+const POSE_PRIORITY = Enum.AnimationPriority.Movement;
+const SHOT_PRIORITY = Enum.AnimationPriority.Movement;
+const AIM_ACTIONS = new Set(["shoot", "focus"]);
+
+type Runtime = { track: AnimationTrack; extra?: AnimationTrack; connections: RBXScriptConnection[]; fadeOut: number; isParry: boolean };
+const HOLD_ACTIONS = new Set(["parry", "focus", "reload"]);
+
+
+function holdDuration(weapon: NpcWeapon, action: string): number {
+	if (action === "parry") {
+		const b = weapon.parryBehavior!;
+		return b.minLength + math.random() * (b.maxLength - b.minLength);
+	}
+	if (action === "focus") {
+		const [lo, hi] = weapon.firearm!.focus!.duration;
+		return lo + math.random() * (hi - lo);
+	}
+	return weapon.firearm!.reloadTime;
+}
 
 // Roblox handles stay here, so cleanup never depends on reading a component while it is being removed
 const runtimes = new Map<Entity, Runtime>();
@@ -54,11 +74,12 @@ function loadTrack(e: Entity, animationId: string): AnimationTrack | undefined {
 	return track;
 }
 
-function animationFor(weapon: NpcWeapon, action: string): string | undefined {
+function animationFor(e: Entity, weapon: NpcWeapon, action: string): string | undefined {
+	const anims = getNpcAnimations(e, weapon);
 	let id: string | undefined;
-	if (action === "parry") id = weapon.animations.parry ?? DEFAULT_COMBAT_ANIMATIONS.parry;
-	else if (action === "shove") id = weapon.animations.shove ?? DEFAULT_COMBAT_ANIMATIONS.shove;
-	else id = weapon.animations.moves[action];
+	if (action === "parry") id = anims.parry ?? DEFAULT_COMBAT_ANIMATIONS.parry;
+	else if (action === "shove") id = anims.shove ?? DEFAULT_COMBAT_ANIMATIONS.shove;
+	else id = anims.moves[action];
 	return id === "" ? undefined : id;
 }
 
@@ -82,13 +103,14 @@ function finishAction(e: Entity, active: ActiveAction, now: number) {
 }
 
 function startAction(e: Entity, weapon: NpcWeapon, action: string, now: number): boolean {
-	const animationId = animationFor(weapon, action);
+	const animationId = animationFor(e, weapon, action);
 	if (animationId === undefined) {
 		warn(`[ActionExecution] weapon "${weapon.id}" has no animation for "${action}"`);
 		return false;
 	}
-	const callback = action === "parry" ? undefined : MoveCallbacks[action];
-	if (action !== "parry" && callback === undefined) {
+	const callback = HOLD_ACTIONS.has(action) ? undefined : MoveCallbacks[action];
+
+	if (!HOLD_ACTIONS.has(action) && callback === undefined) {
 		warn(`[ActionExecution] no MoveCallbacks entry for "${action}" (weapon "${weapon.id}")`);
 		return false;
 	}
@@ -101,12 +123,10 @@ function startAction(e: Entity, weapon: NpcWeapon, action: string, now: number):
 	let expiresAt = now + MAX_ACTION_SECONDS;
 	track.Priority = Enum.AnimationPriority.Action;
 
-	if (action === "parry") {
-		// code owns the length. The animation is only a looped pose
-		const behavior = weapon.parryBehavior!;
-		expiresAt = now + behavior.minLength + math.random() * (behavior.maxLength - behavior.minLength);
-		track.Looped = true;
-		runtime.fadeOut = PARRY_FADE_OUT;
+	if (HOLD_ACTIONS.has(action)) {
+	expiresAt = now + holdDuration(weapon, action);
+	track.Looped = action !== "reload";
+	runtime.fadeOut = PARRY_FADE_OUT;
 	} else {
 		const move = callback!;
 		let fired = false;
@@ -167,6 +187,61 @@ function parryOutOfRange(e: Entity): boolean {
 	return distance > actionRange(weapon, "parry") + PARRY_RELEASE_BUFFER;
 }
 
+function startAim(e: Entity, weapon: NpcWeapon, action: string, now: number): boolean {
+	const f = weapon.firearm;
+	const anims = getNpcAnimations(e, weapon); 
+	const poseId = action === "focus" ? anims.focus : anims.aim;
+	const range = action === "focus" ? f?.focus?.duration : f?.aim.duration;
+	if (f === undefined || poseId === undefined || range === undefined || animationFor(e, weapon, "shoot") === undefined) {
+		warn(`[ActionExecution] weapon "${weapon.id}" is missing the "${action}" pose, aim duration or shoot animation`);
+		return false;
+	}
+	const pose = loadTrack(e, poseId);
+	if (pose === undefined) return false;
+
+	lastToken += 1;
+	pose.Looped = true;
+	pose.Priority = POSE_PRIORITY;
+	pose.Play(0.15);
+	runtimes.set(e, { track: pose, connections: [], fadeOut: 0.15, isParry: false });
+	world.set(e, Components.Attacking, {
+		token: lastToken,
+		action,
+		weaponId: weapon.id,
+		phase: "pose",
+		expiresAt: now + range[0] + math.random() * (range[1] - range[0]),
+	});
+	return true;
+}
+
+function beginShot(e: Entity, active: ActiveAction, weapon: NpcWeapon, now: number) {
+	const runtime = runtimes.get(e)!;
+	const shotId = animationFor(e, weapon, "shoot");
+	const shot = shotId !== undefined ? loadTrack(e, shotId) : undefined;
+	if (shot === undefined) return finishAction(e, active, now);
+
+	const token = active.token;
+	let fired = false;
+	shot.Looped = false;
+	shot.Priority = SHOT_PRIORITY;
+	runtime.extra = shot;
+	runtime.connections.push(
+		shot.GetMarkerReachedSignal("fire").Connect(() => {
+			if (fired || !isCurrent(e, token)) return;
+			fired = true;
+			MoveCallbacks[active.action].run({ entity: e, moveName: active.action, weapon });
+		}),
+		shot.Ended.Connect(() => {
+			if (!isCurrent(e, token) || shot.IsPlaying) return;
+			if (!fired) warn(`[ActionExecution] "${active.action}" shot ended without a "fire" marker`);
+			finishAction(e, world.get(e, Components.Attacking)!, os.clock());
+		}),
+	);
+	world.set(e, Components.Attacking, { ...active, phase: "fire", expiresAt: now + MAX_ACTION_SECONDS });
+	shot.Play(0.05);
+}
+
+
 const lostTarget = world.query(Components.Attacking).without(pair(Components.Target, Wildcard)).cached();
 
 /** ends actions: parry length reached, stun/death, target or combat lost, weapon swapped, stuck animation */
@@ -197,12 +272,20 @@ export const ActionLifecycleSystem = {
 			} else if (active.action === "parry" && parryOutOfRange(e)) {
 				finishAction(e, active, now); // lower the guard, the parry timeout starts as usual
 			} else if (now >= active.expiresAt) {
-				if (active.action !== "parry") {
-					const track = runtimes.get(e)!.track;
-					warn(`[ActionLifecycle] "${active.action}" timed out on ${e}: ${describe(track)}`);
-				}
+	const weapon = getNpcWeapon(e);
+	if (AIM_ACTIONS.has(active.action) && active.phase === "pose" && weapon !== undefined) {
+		beginShot(e, active, weapon, now);
+		} else if (active.action === "reload") {
+			finishReload(e, weapon!);
+			finishAction(e, active, now);
+		} else {
+			if (!HOLD_ACTIONS.has(active.action)){
+				const track = runtimes.get(e)!.track;
+				warn(`[ActionLifecycle] "${active.action}" timed out on ${e}: ${describe(track)}`);
 				finishAction(e, active, now);
 			}
+		}
+	}
 		}
 
 		// parry bookkeeping runs off state, so it also covers parries that were interrupted

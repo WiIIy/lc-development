@@ -1,3 +1,4 @@
+//src/server/systems/medical/DisableArm.ts
 import { Players } from "@rbxts/services";
 import { Entity } from "@rbxts/jecs";
 import { observer, ref } from "@willy/jecs-utils";

@@ -1,3 +1,4 @@
+//src/shared/utils/medical/armStatse.ts
 import { Entity } from "@rbxts/jecs";
 import world from "shared/world";
 import Components from "shared/components";

@@ -7,8 +7,8 @@ import world from "shared/world";
 import Components from "shared/components";
 import { Entity, Id, pair, TagDiscriminator } from "@rbxts/jecs";
 import { equipNpcWeapon, setupEvilWilly } from "shared/utils/ecs/setupEvilWilly";
-import { BASE_WEAPON_IDS } from "shared/data/npcs/stats/npcWeaponsData";
 import { getSetting } from "shared/data/settings/serverSettings";
+import { BASE_WEAPON_IDS } from "shared/data/npcs/weaponsData";
 
 const DIFFICULTIES = ["easy", "normal", "hard"];
 
@@ -71,12 +71,16 @@ export class EcsService implements OnStart {
 		const old = Workspace.Characters.EvilWilly as Model | undefined;
 		if (old !== undefined) {
 			const e = ref.find(old);
-			if (e !== undefined) world.delete(e); // entity first so OnRemove hooks still see the model
-			old.Destroy();
-		}
+			
+		if (e !== undefined) {
+				const item = world.target(e, Components.CurrentlyEquipped);
+				if (item !== undefined) world.delete(item);
+				world.delete(e); // entity first so OnRemove hooks still see the model}
+				old.Destroy();
+			}
 		// the server-wide difficulty wins over whatever the test panel sent
 		setupEvilWilly({ ...config, difficulty: getSetting("difficulty") });
-	}
+	}}
 
 	setModelPosition(model: Model, position: Vector3) {
 		const e = this.enemyEntity(model);
@@ -106,7 +110,7 @@ export class EcsService implements OnStart {
 
 	equipWeapon(model: Model, weaponId: string) {
 		const e = this.enemyEntity(model);
-		if (e === undefined) return;
+		if (e === undefined) {print("no e");return};
 		if (!BASE_WEAPON_IDS.includes(weaponId)) return warn(`[EcsService] unknown weapon "${weaponId}"`);
 		equipNpcWeapon(e, weaponId);
 	}

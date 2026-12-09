@@ -12,7 +12,7 @@ const controllers = new Map<Model, NpcAnimController>();
 
 // shared, created once
 const walkAnim = Make("Animation", { AnimationId: assets["anims/character/npc/movement/walkingloop.rbxm"] });
-const idleAnim = Make("Animation", { AnimationId: assets["anims/character/npc/movement/idleloop.rbxm"]});
+// const idleAnim = Make("Animation", { AnimationId: assets["anims/character/npc/movement/idleloop.rbxm"]});
 
 function setupEnemy(enemy: Instance) {
     if (!enemy.IsA("Model") || controllers.has(enemy)) return;
@@ -25,15 +25,15 @@ function setupEnemy(enemy: Instance) {
         if (!animator || !root || !enemy.IsDescendantOf(game) || controllers.has(enemy)) return;
 
         const walkTrack = animator.LoadAnimation(walkAnim);
-        const idleTrack = animator.LoadAnimation(idleAnim);
+        // const idleTrack = animator.LoadAnimation(idleAnim);
         walkTrack.Looped = true;
         walkTrack.Stop();
         walkTrack.Priority = Enum.AnimationPriority.Movement;
-        idleTrack.Looped = true;
-        idleTrack.Priority = Enum.AnimationPriority.Idle; // lowest, so anything else overrides it
-        idleTrack.Play();
+        // idleTrack.Looped = true;
+        // idleTrack.Priority = Enum.AnimationPriority.Idle; // lowest, so anything else overrides it
+        // idleTrack.Play();
 
-        controllers.set(enemy, { model: enemy, root, walkTrack, idleTrack, moving: false });
+        controllers.set(enemy, { model: enemy, root, walkTrack, moving: false });
     });
 }
 
@@ -56,11 +56,11 @@ RunService.Heartbeat.Connect(() => {
         if (moving !== c.moving) {
             c.moving = moving;
             if (moving) {
-                c.idleTrack!.Stop(0.2);
+                // c.idleTrack!.Stop(0.2);
                 c.walkTrack!.Play(0.2);
             } else {
                 c.walkTrack!.Stop(0.2);
-                c.idleTrack!.Play(0.2);
+                // c.idleTrack!.Play(0.2);
             }
         }
 

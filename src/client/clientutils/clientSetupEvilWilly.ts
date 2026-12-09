@@ -6,7 +6,7 @@ import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import Components from "shared/components";
 import { RemoteEvents } from "client/network";
 import { EVIL_WILLY_DEFAULT_POSITION } from "shared/data/npcs/stats/evilWillyDefaults";
-import { BASE_WEAPON_IDS } from "shared/data/npcs/stats/npcWeaponsData";
+import { BASE_WEAPON_IDS } from "shared/data/npcs/weaponsData";
 
 type Button = Part & { ClickDetector: ClickDetector };
 type Difficulty = "easy" | "normal" | "hard";
@@ -92,16 +92,16 @@ export function setupEvilWilly() {
 	for (const [button, component] of toggles) setupComponentToggle(button, component);
 
 	// --- the model is replaced on respawn, so animate whatever EvilWilly is current ---
-	const animate = (model: Model) => {
-		model.WaitForChild("Humanoid").WaitForChild("Animator");
-		AnimationUtils.loadAnim(model, "stance", ANIMATION_IDS.actions.squared_up, 0, true);
-	};
+	// const animate = (model: Model) => {
+	// model.WaitForChild("Humanoid").WaitForChild("Animator");
+	// AnimationUtils.loadAnim(model, "stance", ANIMATION_IDS.actions.squared_up, 0, true);
+	// };
 
 	const first = getWilly();
-	if (first) animate(first);
-	Workspace.ChildAdded.Connect((child) => {
-		if (child.Name === "EvilWilly" && child.IsA("Model")) animate(child);
-	});
+	// if (first) animate(first);
+	// Workspace.ChildAdded.Connect((child) => {
+	// 	if (child.Name === "EvilWilly" && child.IsA("Model")) animate(child);
+	// });
 
 	// --- Respawn / Reset Pos ---
 	const baseWeapons = BASE_WEAPON_IDS;

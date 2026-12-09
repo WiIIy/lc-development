@@ -4,6 +4,7 @@ import { Entity } from "@rbxts/jecs";
 import world from "shared/world";
 import { Components } from "shared/components";
 import { BASE_MELEE_RANGE } from "shared/data/npcs/stats/combatDefaults";
+import { getAmmo } from "./npcFirearm";
 
 export function canParry(e: Entity, weapon: NpcWeapon, now: number): boolean {
 	const behavior = weapon.parryBehavior;
@@ -20,6 +21,14 @@ export function isCapable(e: Entity, weapon: NpcWeapon, action: string, now: num
 	if (action === "idle") return true;
 	if (action === "parry") return canParry(e, weapon, now);
 	if (action === "shove") return weapon.shoveBehavior !== undefined;
+	if (
+		weapon.firearm !== undefined &&
+		(action === "shoot" || action === "focus" || action === "focusShoot" || action === "reload")
+	) {
+		const [chambered, owned] = getAmmo(e);
+		if (action === "reload") return chambered < weapon.firearm.magazine && owned > 0;
+		return chambered > 0;
+	}
 	return weapon.moves[action] !== undefined;
 }
 
@@ -27,6 +36,10 @@ export function actionRange(weapon: NpcWeapon, action: string): number {
 	if (action === "idle") return math.huge;
 	if (action === "parry") return weapon.parryBehavior?.range ?? BASE_MELEE_RANGE;
 	if (action === "shove") return weapon.shoveBehavior?.range ?? BASE_MELEE_RANGE;
+	if (weapon.firearm !== undefined) {
+		if (action === "reload") return math.huge;
+		if (action === "shoot" || action === "focus" || action === "focusShoot") return weapon.firearm.range;
+	}
 	return weapon.moves[action]?.range ?? BASE_MELEE_RANGE;
 }
 

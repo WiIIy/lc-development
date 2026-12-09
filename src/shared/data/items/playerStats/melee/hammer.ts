@@ -23,8 +23,8 @@ export const HAMMER_STATS: PlayerMeleeWeapon = {
 	shove: { damage: 0, bleedChance: 0, fractureChance: 0, blockcast: HAMMER_BOX, cooldown: 1.5, minHitDelay: 0 },
 	block: { cooldown: 0.3 },
 	idle: {
-		right: assets["anims/character/item/hammer/hammeridle_right.rbxm"],
-		left: assets["anims/character/item/hammer/hammeridle_left.rbxm"],
+		right: assets["anims/character/item/melee/hammer/hammeridle_right.rbxm"],
+		left: assets["anims/character/item/melee/hammer/hammeridle_left.rbxm"],
 	},
 	// animations: {
 	// 	light: assets["anims/character/item/hammer/hammerlight.rbxm"],

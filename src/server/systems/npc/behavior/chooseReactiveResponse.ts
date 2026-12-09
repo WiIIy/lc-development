@@ -51,6 +51,7 @@ function resolve(
 	for (const action of response.actions) {
 		if (action === "weaponMove") {
 			for (const [name] of pairs(weapon.moves)) names.push(name as string);
+			if (weapon.firearm) names.push("shoot");
 		} else names.push(action);
 	}
 

@@ -3,15 +3,24 @@
 declare const assets: {
 	"anims/character/holdingItem.rbxm": string
 	"anims/character/holdingItem_left.rbxm": string
-	"anims/character/item/fists/fistsblock.rbxm": string
-	"anims/character/item/fists/fistsheavy.rbxm": string
-	"anims/character/item/fists/fistsheavy_left.rbxm": string
-	"anims/character/item/fists/fistslight.rbxm": string
-	"anims/character/item/fists/fistslight_left.rbxm": string
-	"anims/character/item/fists/fistsshove.rbxm": string
-	"anims/character/item/fists/fistsshove_right.rbxm": string
-	"anims/character/item/hammer/hammeridle_left.rbxm": string
-	"anims/character/item/hammer/hammeridle_right.rbxm": string
+	"anims/character/item/guns/vag73/left/vag73_aim_left.rbxm": string
+	"anims/character/item/guns/vag73/left/vag73_focus_left.rbxm": string
+	"anims/character/item/guns/vag73/left/vag73_idle_left.rbxm": string
+	"anims/character/item/guns/vag73/left/vag73_shoot_left.rbxm": string
+	"anims/character/item/guns/vag73/right/vag73_aim.rbxm": string
+	"anims/character/item/guns/vag73/right/vag73_focus.rbxm": string
+	"anims/character/item/guns/vag73/right/vag73_idle.rbxm": string
+	"anims/character/item/guns/vag73/right/vag73_shoot.rbxm": string
+	"anims/character/item/guns/vag73/vag73_reload.rbxm": string
+	"anims/character/item/melee/fists/fistsblock.rbxm": string
+	"anims/character/item/melee/fists/fistsheavy.rbxm": string
+	"anims/character/item/melee/fists/fistsheavy_left.rbxm": string
+	"anims/character/item/melee/fists/fistslight.rbxm": string
+	"anims/character/item/melee/fists/fistslight_left.rbxm": string
+	"anims/character/item/melee/fists/fistsshove.rbxm": string
+	"anims/character/item/melee/fists/fistsshove_right.rbxm": string
+	"anims/character/item/melee/hammer/hammeridle_left.rbxm": string
+	"anims/character/item/melee/hammer/hammeridle_right.rbxm": string
 	"anims/character/npc/movement/crosssarmidle.rbxm": string
 	"anims/character/npc/movement/idleloop.rbxm": string
 	"anims/character/npc/movement/walkingloop.rbxm": string

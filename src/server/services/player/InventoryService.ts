@@ -32,8 +32,8 @@ import { PICKUPABLE_PROPS } from "shared/data/items/all";
 import { resolveHeldHand } from "shared/utils/medical/armState";
 import { getSkillsForItem, SkillClass } from "shared/data/items/SkillRegistry";
 import { canPickUpItem, clearDeathDrop } from "shared/utils/world/dropOwnership";
+import { EQUIPPED_CLONE_ATTRIBUTE } from "shared/utils/npc/attack/npcHeldWeapon";
 
-export const EQUIPPED_CLONE_ATTRIBUTE = "EquippedClone";
 /** Return true if handled. Used by PropService so InventoryService never imports it. */
 export type PickupInterceptor = (player: Player, playerEntity: Entity, instance: Instance) => boolean;
 

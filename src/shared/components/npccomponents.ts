@@ -69,6 +69,7 @@ export const NpcPerceptionComponents = {
 	TargetTransform: component<CFrame>(),
 
 	PathState: component<PathState>(),
+	NpcHand: component<Hand>(),
 
 	ShowPathfinding: world.entity(),
 

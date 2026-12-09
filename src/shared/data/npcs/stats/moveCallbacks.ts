@@ -6,6 +6,9 @@ import { registerMeleeHit } from "shared/utils/npc/attack/registerMeleeHit";
 import { castAtTarget } from "shared/utils/npc/attack/castAtTarget";
 import { breakPlayerParry } from "shared/utils/combat/playerCombat";
 import { DEFAULT_DISABLE_PARRY_LENGTH } from "./combatDefaults";
+import Components from "shared/components";
+import { fireNpcShot } from "shared/utils/npc/attack/npcFirearm";
+import world from "shared/world";
 
 export type MoveContext = { entity: Entity; moveName: string; weapon: NpcWeapon };
 export type MoveCallback = { marker: string; run: (context: MoveContext) => void };
@@ -35,8 +38,32 @@ const shoveStrike: MoveCallback = {
 	},
 };
 
+const firearmShot: MoveCallback = {
+	marker: "fire",
+	run: ({ entity, moveName, weapon }) => {
+		const f = weapon.firearm;
+		if (f === undefined) return;
+		const focused = moveName === "focusShoot";
+		const shots = focused ? 1 : math.random(f.burst[0], f.burst[1]);
+		fireNpcShot(entity, weapon, focused);
+		for (let i = 1; i < shots; i++) {
+			task.delay(f.fireDelay * i, () => {
+				if (
+					!world.contains(entity) ||
+					world.has(entity, Components.Dead) ||
+					world.has(entity, Components.Stunned)
+				)
+					return;
+				fireNpcShot(entity, weapon, false);
+			});
+		}
+	},
+};
+
 export const MoveCallbacks: { [name: string]: MoveCallback } = {
 	light: meleeStrike,
 	heavy: meleeStrike,
 	shove: shoveStrike,
+	shoot: firearmShot,
+	focusShoot: firearmShot,
 };

@@ -24,16 +24,16 @@ const DEFAULT_ITEM = (id: string): PlayerMeleeWeapon => ({
 
 const PLACEHOLDER_ANIMATIONS: Record<Hand, MoveAnimSet> = {
 	Right: {
-		light: assets["anims/character/item/fists/fistslight.rbxm"],
-		heavy: assets["anims/character/item/fists/fistsheavy.rbxm"],
-		shove: assets["anims/character/item/fists/fistsshove_right.rbxm"],
-		block: assets["anims/character/item/fists/fistsblock.rbxm"],
+		light: assets["anims/character/item/melee/fists/fistslight.rbxm"],
+		heavy: assets["anims/character/item/melee/fists/fistsheavy.rbxm"],
+		shove: assets["anims/character/item/melee/fists/fistsshove_right.rbxm"],
+		block: assets["anims/character/item/melee/fists/fistsblock.rbxm"],
 	},
 	Left: {
-		light: assets["anims/character/item/fists/fistslight_left.rbxm"],
-		heavy: assets["anims/character/item/fists/fistsheavy_left.rbxm"],
-		shove: assets["anims/character/item/fists/fistsshove.rbxm"],
-		block: assets["anims/character/item/fists/fistsblock.rbxm"],
+		light: assets["anims/character/item/melee/fists/fistslight_left.rbxm"],
+		heavy: assets["anims/character/item/melee/fists/fistsheavy_left.rbxm"],
+		shove: assets["anims/character/item/melee/fists/fistsshove.rbxm"],
+		block: assets["anims/character/item/melee/fists/fistsblock.rbxm"],
 	},
 };
 

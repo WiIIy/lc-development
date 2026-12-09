@@ -1,4 +1,5 @@
 import assets from "shared/assets";
+import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";
 
 export const BASE_MELEE_RANGE = 7;
 export const PARRY_RELEASE_BUFFER = 1.5; // guard drops this far past parry range (stops flickering at the edge)
@@ -18,8 +19,9 @@ export const DEFAULT_RESPONSE_WEIGHT = 5;
 export const DEFAULT_DISABLE_PARRY_LENGTH = 2; // how long an npc shove stops a player parrying
 
 export const DEFAULT_COMBAT_ANIMATIONS = {
-	parry: assets["anims/character/item/fists/fistsblock.rbxm"],
-	shove: assets["anims/character/item/fists/fistsshove.rbxm"],
+	parry: assets["anims/character/item/melee/fists/fistsblock.rbxm"],
+	shove: assets["anims/character/item/melee/fists/fistsshove.rbxm"],
+	idle: ANIMATION_IDS.actions.squared_up,
 	// TODO: placeholder, there is no stagger asset yet. ow1 is a flinch
 	stagger: assets["anims/character/npc/takehit/ow1.rbxm"],
 };

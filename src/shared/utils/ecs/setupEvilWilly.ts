@@ -4,6 +4,8 @@ import { Id, pair, Wildcard, Entity } from "@rbxts/jecs";
 import Components from "shared/components";
 import world from "shared/world";
 import { ref } from "@willy/jecs-utils";
+import { getNpcWeapon } from "../npc/attack/getNpcWeapon";
+import { setupWeaponLoadout } from "../npc/attack/npcHeldWeapon";
 
 const DEFAULT_CONFIG: EvilWillyConfig = {
 	components: [],
@@ -16,16 +18,17 @@ let template: Model | undefined; // pristine copy, taken before anything touches
 
 /** swaps CurrentlyEquipped: old pair + old item entity out, new in */
 export function equipNpcWeapon(e: Entity, weaponId: string) {
-	const existing = world.target(e, Components.CurrentlyEquipped);
-	if (existing !== undefined) {
-		// same item entity, new weapon id: nothing gets removed or deleted
-		world.set(e, pair(Components.CurrentlyEquipped, existing) as Id<string>, weaponId);
-		return;
+	let item = world.target(e, Components.CurrentlyEquipped);
+	if (item === undefined) {
+		item = world.entity();
+		world.add(item, Components.Melee);
 	}
-
-	const item = world.entity();
-	world.add(item, Components.Melee);
 	world.set(e, pair(Components.CurrentlyEquipped, item) as Id<string>, weaponId);
+	world.remove(e, Components.Attacking); // drop a half-played action from the old weapon
+
+	const weapon = getNpcWeapon(e);
+	print("equip", weaponId, "weapon found:", weapon !== undefined, "model:", weapon?.model);
+	if (weapon !== undefined) setupWeaponLoadout(e, item, weapon);
 }
 
 export function setupEvilWilly(config: EvilWillyConfig = DEFAULT_CONFIG) {

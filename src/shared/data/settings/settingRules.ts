@@ -1,3 +1,4 @@
+//src/shared/data/settings/settingsRules.ts
 import { Entity } from "@rbxts/jecs";
 import Components from "shared/components";
 import world from "shared/world";

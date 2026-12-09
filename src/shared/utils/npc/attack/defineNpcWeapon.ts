@@ -4,18 +4,26 @@ import { getMeleeSounds } from "shared/data/soundsId";
 type Definition<K extends string> = {
 	id: string;
 	moves: Record<K, WeaponMove>;
-	movesets: MovesetEntry<NoInfer<K> | "parry" | "shove">[];
+	movesets: MovesetEntry<NoInfer<K> | BuiltInAction | FirearmAction>[];
+
 	moveDelay: number;
 	movesetDelay: number;
 	parryBehavior?: ParryBehavior;
 	shoveBehavior?: ShoveBehavior;
 	reactive?: ReactiveBehavior<NoInfer<K> | BuiltInAction>;
-	animations: { moves: Record<NoInfer<K>, string>; parry?: string; shove?: string; stagger?: string };
+	animations: NpcWeapon["animations"] & { moves: Record<NoInfer<K>, string> & Record<string, string> };
 	dashStunnable?: boolean;
 	sounds?: MeleeItemSounds;
+
+	model?: string;
+	dropChance?: number;
+	leftHandChance?: number;
+	leftAnimations?: NpcWeapon["animations"];
+	firearm?: NpcFirearm;
 };
 
-const RESERVED = ["idle", "parry", "shove", "weaponMove", "any"];
+const RESERVED = ["idle", "parry", "shove", "weaponMove", "any", "shoot", "focus", "focusShoot", "reload"];
+const FIREARM_ACTIONS = ["shoot", "focus", "reload"];
 
 export function defineNpcWeapon<K extends string>(definition: Definition<K>): NpcWeapon {
 	const weapon: NpcWeapon = {
@@ -41,6 +49,8 @@ export function validateNpcWeapon(weapon: NpcWeapon): NpcWeapon {
 				assert(weapon.parryBehavior !== undefined, fail(`a moveset uses "parry" without parryBehavior`));
 			} else if (action === "shove") {
 				assert(weapon.shoveBehavior !== undefined, fail(`a moveset uses "shove" without shoveBehavior`));
+			} else if (FIREARM_ACTIONS.includes(action as string)) {
+				assert(weapon.firearm !== undefined, fail(`a moveset uses "${action}" without a firearm config`));
 			} else {
 				assert(weapon.moves[action] !== undefined, fail(`moveset uses unknown move "${action}"`));
 			}

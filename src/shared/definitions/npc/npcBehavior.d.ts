@@ -12,7 +12,7 @@ type SelfMovement =
 	| "backtrackleft";
 
 /** "idle" | "parry" | "shove" are built in. Every other string is a key of the weapon's `moves`. */
-type BuiltInAction = "idle" | "parry" | "shove";
+type BuiltInAction = "idle" | "parry" | "shove" | "shoot" | "focus";
 
 type TargetMovementPattern = RelativeMotion | "any";
 type TargetActionPattern = PlayerBehaviorState["actionState"] | "any";
@@ -34,6 +34,7 @@ type ReactiveRule<TAction extends string = string> = {
 type ReactiveBehavior<TAction extends string = string> = {
 	engageRange?: number; // inside this the reactive brain takes over movement
 	releaseRange?: number; // beyond this pathfinding takes it back
+	preferredRange?: [number, number];
 	rules?: ReactiveRule<TAction>[];
 };
 
@@ -67,6 +68,29 @@ type MovesetEntry<TAction extends string = string> = {
 	weight?: number; // relative, omitted = 1
 };
 
+type FirearmAction = "shoot" | "focus" | "reload"; // focusShoot is internal, never put it in a moveset
+
+type NpcFirearm = {
+	range: number; // shoot / focus reach
+	magazine: number;
+	reserveAmmo: [number, number]; // random reserve at spawn
+	fireDelay: number; // between shots inside one burst
+	burst: [number, number]; // shots per "shoot"
+	spread: number; // degrees, normal accuracy
+	damage: number;
+	headDamage: number;
+	reloadTime: number;
+	ballistics: { velocity: number; maxDistance: number; gravity: Vector3 };
+	muzzleOffsets?: Vector3[]; // serpent: two barrels
+	focus?: {
+		duration: [number, number]; // how long the aim is held
+		spread: number;
+		damageMultiplier: number;
+		targetLossDelay: number; // cancels if the target is unseen this long
+	};
+	aim: { duration: [number, number] };
+};
+
 type NpcWeapon = {
 	id: string;
 	moves: { [name: string]: WeaponMove };
@@ -81,9 +105,19 @@ type NpcWeapon = {
 		parry?: string; // optional override of the default
 		shove?: string; // optional override of the default
 		stagger?: string; // optional, played while stunned
+
+		idle?: string; // not aggroed, loop
+		aim?: string; // loop, held before "shoot"
+		focus?: string; // loop, held before the focused shot
 	};
 	sounds?: MeleeItemSounds;
 	dashStunnable?: boolean;
+
+	model?: string; // ItemAssets key. Omitted = nothing in hand (fists)
+	dropChance?: number; // omitted = 1
+	leftHandChance?: number; // omitted = 0.1. Only used if leftAnimations exists
+	leftAnimations?: NpcWeapon["animations"];
+	firearm?: NpcFirearm;
 };
 
 /** what a brain asks for. Consumed (accepted or rejected) in the same frame, so it is never a queue */
@@ -94,6 +128,7 @@ type ActiveAction = {
 	token: number;
 	action: string;
 	weaponId: string;
+	phase?: "pose" | "fire";
 	/** parry: when it ends (decided by code). animated moves: safety timeout only */
 	expiresAt: number;
 };
