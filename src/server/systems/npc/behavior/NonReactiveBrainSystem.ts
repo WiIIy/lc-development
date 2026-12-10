@@ -6,11 +6,11 @@ import world from "shared/world";
 import { Components } from "shared/components";
 import { OUT_OF_RANGE_OVERRIDE } from "shared/data/npcs/stats/combatDefaults";
 import { getNpcWeapon } from "shared/utils/npc/attack/getNpcWeapon";
-import { actionRange, flatDistance, isCapable, isFree, pickWeighted } from "shared/utils/npc/attack/combatRules";
+import { actionRange, emptyGunActions, flatDistance, isCapable, isFree, isOutOfAmmo, needsReload, pickWeighted } from "shared/utils/npc/attack/combatRules";
 
 const stunned = world.query(Components.ComboState).with(Components.Stunned).cached();
 const becameReactive = world.query(Components.ComboState).with(Components.Reactive).cached();
-const combatOff = world.query(Components.ComboState).without(Components.MeleeAttacks).cached();
+const combatOff = world.query(Components.ComboState).without(Components.Attacks).cached();
 const lostTarget = world.query(Components.ComboState).without(pair(Components.Target, Wildcard)).cached();
 
 function freshCombo(weaponId: string): ComboState {
@@ -25,13 +25,13 @@ function dropMoveset(combo: ComboState, readyAt: number) {
 }
 
 /** only movesets whose first step is possible now. `excluded` is skipped unless nothing else exists */
-function chooseMoveset(weapon: NpcWeapon, usable: (action: string) => boolean, excluded: number): number {
+function chooseMoveset(movesets: MovesetEntry[], usable: (action: string) => boolean, excluded: number): number {
 	const open: number[] = [];
-	for (let i = 0; i < weapon.movesets.size(); i++) {
-		if (i !== excluded && usable(weapon.movesets[i].combo[0])) open.push(i);
+	for (let i = 0; i < movesets.size(); i++) {
+		if (i !== excluded && usable(movesets[i].combo[0])) open.push(i);
 	}
-	if (open.size() === 0 && excluded >= 0 && usable(weapon.movesets[excluded].combo[0])) return excluded;
-	return pickWeighted(open, (i) => weapon.movesets[i].weight ?? 1) ?? -1;
+	if (open.size() === 0 && excluded >= 0 && usable(movesets[excluded].combo[0])) return excluded;
+	return pickWeighted(open, (i) => movesets[i].weight ?? 1) ?? -1;
 }
 
 export const NonReactiveBrainSystem = {
@@ -45,14 +45,21 @@ export const NonReactiveBrainSystem = {
 
 		for (const [e, transform, targetTransform] of world
 			.query(Components.Transform, Components.TargetTransform)
-			.with(Components.MeleeAttacks, pair(Components.Target, Wildcard))
+			.with(Components.Attacks, pair(Components.Target, Wildcard))
 			.without(Components.Reactive)) {
 			const weapon = getNpcWeapon(e);
 			if (weapon === undefined) continue;
 
+			const empty = isOutOfAmmo(e, weapon);
+			const movesets: MovesetEntry[] = empty
+				? emptyGunActions(weapon).map((action) => ({ combo: [action] }))
+				: weapon.movesets;
+			// a different key resets the combo, so an old movesetIndex never points into the new list
+			const comboKey = empty ? `${weapon.id}:empty` : weapon.id;
+
 			let combo = world.get(e, Components.ComboState);
-			if (combo === undefined || combo.weaponId !== weapon.id) {
-				combo = freshCombo(weapon.id);
+			if (combo === undefined || combo.weaponId !== comboKey) {
+				combo = freshCombo(comboKey);
 				world.set(e, Components.ComboState, combo);
 			}
 
@@ -70,12 +77,17 @@ export const NonReactiveBrainSystem = {
 			}
 			if (now < combo.readyAt || !isFree(e, now)) continue;
 
+			if (needsReload(e, weapon)) {
+				world.set(e, Components.ActionRequest, { action: "reload" });
+				continue;
+			}
+
 			const distance = flatDistance(transform.Position, targetTransform.Position);
 			const usable = (action: string) =>
 				isCapable(e, weapon, action, now) && (action !== "parry" || distance <= actionRange(weapon, action));
 
 			if (combo.movesetIndex < 0) {
-				combo.movesetIndex = chooseMoveset(weapon, usable, -1);
+				combo.movesetIndex = chooseMoveset(movesets, usable, -1);
 				combo.step = 0;
 				if (combo.movesetIndex < 0) continue;
 			}
@@ -89,7 +101,7 @@ export const NonReactiveBrainSystem = {
 			if (distance > actionRange(weapon, action)) {
 				combo.outOfRangeSince ??= now;
 				if (now - combo.outOfRangeSince > OUT_OF_RANGE_OVERRIDE) {
-					combo.movesetIndex = chooseMoveset(weapon, usable, combo.movesetIndex);
+					combo.movesetIndex = chooseMoveset(movesets, usable, combo.movesetIndex);
 					combo.step = 0;
 					combo.outOfRangeSince = undefined;
 				}

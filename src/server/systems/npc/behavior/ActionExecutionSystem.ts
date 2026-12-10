@@ -149,9 +149,9 @@ function startAction(e: Entity, weapon: NpcWeapon, action: string, now: number):
 	track.Priority = Enum.AnimationPriority.Action;
 
 	if (HOLD_ACTIONS.has(action)) {
-	expiresAt = now + holdDuration(weapon, action);
-	track.Looped = action !== "reload";
-	runtime.fadeOut = PARRY_FADE_OUT;
+		expiresAt = now + holdDuration(weapon, action);
+		track.Looped = action !== "reload";
+		runtime.fadeOut = PARRY_FADE_OUT;
 	} else {
 		const move = callback!;
 		let fired = false;
@@ -220,7 +220,7 @@ function parryOutOfRange(e: Entity): boolean {
 
 function startAim(e: Entity, weapon: NpcWeapon, action: string, now: number): boolean {
 	const f = weapon.firearm;
-	const anims = getNpcAnimations(e, weapon); 
+	const anims = getNpcAnimations(e, weapon);
 	const poseId = action === "focus" ? (anims.focus ?? anims.moves["focus"]) : anims.aim; // 3. startAim: tolerate focus living in either place
 	const range = action === "focus" ? f?.focus?.duration : f?.aim.duration;
 	if (f === undefined || poseId === undefined || range === undefined || animationFor(e, weapon, "shoot") === undefined) {
@@ -319,7 +319,7 @@ export const ActionLifecycleSystem = {
 				world.has(e, Components.Dead) ||
 				world.has(e, Components.Stunned) ||
 				world.has(e, Components.Parried) ||
-				!world.has(e, Components.MeleeAttacks) ||
+				!world.has(e, Components.Attacks) ||
 				getNpcWeapon(e)?.id !== active.weaponId
 			) {
 				endAction(e);
@@ -333,17 +333,17 @@ export const ActionLifecycleSystem = {
 				const weapon = getNpcWeapon(e);
 				if (AIM_ACTIONS.has(active.action) && active.phase === "pose" && weapon !== undefined) {
 					beginShot(e, active, weapon, now);
-					} else if (active.action === "reload") {
-						finishReload(e, weapon!);
+				} else if (active.action === "reload") {
+					finishReload(e, weapon!);
+					finishAction(e, active, now);
+				} else {
+					if (!HOLD_ACTIONS.has(active.action)) {
+						const track = runtimes.get(e)!.track;
+						warn(`[ActionLifecycle] "${active.action}" timed out on ${e}: ${describe(track)}`);
 						finishAction(e, active, now);
-					} else {
-						if (!HOLD_ACTIONS.has(active.action)){
-							const track = runtimes.get(e)!.track;
-							warn(`[ActionLifecycle] "${active.action}" timed out on ${e}: ${describe(track)}`);
-							finishAction(e, active, now);
-						}
 					}
 				}
+			}
 		}
 
 		// parry bookkeeping runs off state, so it also covers parries that were interrupted

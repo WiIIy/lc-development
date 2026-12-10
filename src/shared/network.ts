@@ -121,6 +121,7 @@ interface ServerToClientEvents {
 
 	killLogEntry: (entry: KillLogEntry) => void;
 	killLogHistory: (entries: KillLogEntry[]) => void;
+	systemMessage: (text: string) => void;
 }
 
 interface ClientToServerFunctions {

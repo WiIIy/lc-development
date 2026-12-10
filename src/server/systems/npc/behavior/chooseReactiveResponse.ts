@@ -6,7 +6,7 @@ import {
 	DEFAULT_RESPONSES,
 	MAX_RESPONSE_WEIGHT,
 } from "shared/data/npcs/stats/combatDefaults";
-import { actionRange, isCapable, pickWeighted } from "shared/utils/npc/attack/combatRules";
+import { actionRange, emptyGunActions, isCapable, isOutOfAmmo, needsReload, pickWeighted } from "shared/utils/npc/attack/combatRules";
 
 export type Situation = {
 	movement: RelativeMotion;
@@ -92,6 +92,16 @@ function resolveAll(
  * weight 10 = always. weight 7 = 70% rule, 30% default. Two responses adding to 10+ = only those two.
  */
 export function chooseReactiveResponse(e: Entity, weapon: NpcWeapon, situation: Situation, now: number): Choice {
+	if (needsReload(e, weapon)) return { movement: "backtrack", action: "reload" };
+
+	if (isOutOfAmmo(e, weapon)) {
+		const reachable = emptyGunActions(weapon).filter(
+			(action) => isCapable(e, weapon, action, now) && situation.distance <= actionRange(weapon, action),
+		);
+		if (reachable.size() === 0) return { movement: "advance", action: "idle" }; // close in first
+		return { movement: "still", action: reachable[math.random(0, reachable.size() - 1)] };
+	}
+
 	const rule = matchRule(weapon.reactive?.rules ?? [], situation);
 	if (rule !== undefined) {
 		const candidates = resolveAll(e, weapon, rule.responses, situation, now);

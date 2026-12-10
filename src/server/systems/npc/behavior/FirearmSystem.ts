@@ -12,7 +12,7 @@ export const FirearmReloadSystem = {
 	name: "FirearmReloadSystem",
 	system: () => {
 		for (const [e] of world
-			.query(Components.MeleeAttacks) // your combat toggle
+			.query(Components.Attacks) // your combat toggle
 			.with(pair(Components.Target, Wildcard))
 			.without(Components.Attacking, Components.ActionRequest, Components.Stunned, Components.Dead)) {
 			const weapon = getNpcWeapon(e);

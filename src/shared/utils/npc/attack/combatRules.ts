@@ -72,3 +72,24 @@ export function pickWeighted<T>(entries: T[], weightOf: (entry: T) => number): T
 	}
 	return entries[entries.size() - 1];
 }
+
+//so gun npc shoves on reactive without needing you to parry
+export function isOutOfAmmo(e: Entity, weapon: NpcWeapon): boolean {
+	if (weapon.firearm === undefined) return false;
+	const [chambered, owned] = getAmmo(e);
+	return chambered + owned <= 0;
+}
+
+export function needsReload(e: Entity, weapon: NpcWeapon): boolean {
+	if (weapon.firearm === undefined) return false;
+	const [chambered, owned] = getAmmo(e);
+	return chambered <= 0 && owned > 0;
+}
+
+/** what an empty gun can still do */
+export function emptyGunActions(weapon: NpcWeapon): string[] {
+	const actions: string[] = [];
+	if (weapon.shoveBehavior !== undefined) actions.push("shove");
+	if (weapon.moves["gunBash"] !== undefined) actions.push("gunBash");
+	return actions;
+}

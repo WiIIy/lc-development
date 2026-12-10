@@ -1,4 +1,4 @@
-// weaponsData/guns/vag73.ts
+// src/shared/data/npcs/weaponsData/guns/vag73.ts
 import assets from "shared/assets";
 import { defineNpcWeapon } from "shared/utils/npc/attack/defineNpcWeapon";
 import { FIST_BOX } from "../../stats/blockcasts";
@@ -13,6 +13,7 @@ export const vag73Weapons = {
 			{ combo: ["shoot", "shoot"], weight: 6 },
 			{ combo: ["focus"], weight: 2 },
 			{ combo: ["shove"], weight: 1 }, // last resort, range-gated below
+			//toadd: gunbash
 		],
 		moveDelay: 0.4,
 		movesetDelay: 0.8,

@@ -73,7 +73,7 @@ export function setupEvilWilly() {
 		["Tracking", Components.Tracking],
 		["Body Tracking", Components.BodyTracking],
 		["Pathfinding", Components.Pathfinding],
-		["Melee Attacks", Components.MeleeAttacks],
+		["Melee Attacks", Components.Attacks],
 		["Pathing Memory", Components.PathingMemory],
 		["Stop Facing Wall", Components.StopFacingWalls],
 		["Random Parrying", Components.RandomParrying],

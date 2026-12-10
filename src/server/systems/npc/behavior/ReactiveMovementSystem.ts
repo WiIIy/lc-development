@@ -31,7 +31,7 @@ const lostTarget = world
 const combatOff = world
 	.query(Components.CloseQuarters)
 	.with(Components.Reactive)
-	.without(Components.MeleeAttacks)
+	.without(Components.Attacks)
 	.cached();
 
 export const ReactiveMovementSystem = {
@@ -42,7 +42,7 @@ export const ReactiveMovementSystem = {
 
 		for (const [e, transform, targetTransform, humanoid] of world
 			.query(Components.Transform, Components.TargetTransform, Components.Humanoid)
-			.with(Components.Reactive, Components.MeleeAttacks, pair(Components.Target, Wildcard))) {
+			.with(Components.Reactive, Components.Attacks, pair(Components.Target, Wildcard))) {
 			const behavior = getNpcWeapon(e)?.reactive;
 			const position = transform.Position;
 			const distance = flatDistance(position, targetTransform.Position);

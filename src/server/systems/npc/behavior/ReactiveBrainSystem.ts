@@ -10,7 +10,7 @@ import { getNpcWeapon } from "shared/utils/npc/attack/getNpcWeapon";
 import { flatDistance, isFree } from "shared/utils/npc/attack/combatRules";
 import { chooseReactiveResponse } from "./chooseReactiveResponse";
 
-const combatOff = world.query(Components.ReactiveDecision).without(Components.MeleeAttacks).cached();
+const combatOff = world.query(Components.ReactiveDecision).without(Components.Attacks).cached();
 const lostTarget = world.query(Components.ReactiveDecision).without(pair(Components.Target, Wildcard)).cached();
 const disengaged = world.query(Components.ReactiveDecision).without(Components.CloseQuarters).cached();
 
@@ -35,7 +35,7 @@ export const ReactiveBrainSystem = {
 		// CloseQuarters (set by ReactiveMovementSystem) = engaged. Until then pathfinding approaches
 		for (const [e, transform, targetTransform] of world
 			.query(Components.Transform, Components.TargetTransform)
-			.with(Components.Reactive, Components.CloseQuarters, Components.MeleeAttacks, pair(Components.Target, Wildcard))) {
+			.with(Components.Reactive, Components.CloseQuarters, Components.Attacks, pair(Components.Target, Wildcard))) {
 			const weapon = getNpcWeapon(e);
 			const target = world.target(e, Components.Target);
 			if (weapon === undefined || target === undefined) continue;

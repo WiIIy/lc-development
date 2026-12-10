@@ -1,37 +1,58 @@
-import { Element, useState } from "@rbxts/react";
-import React from "@rbxts/react";
-import { Label } from "./BindsList";
-import { UserInputService } from "@rbxts/services";
+import React, { useEffect, useState } from "@rbxts/react";
+import { Players, UserInputService } from "@rbxts/services";
+import { ADMIN_ATTRIBUTE, COMMANDS } from "shared/data/commands";
 
-// eslint-disable-next-line prettier/prettier
-const every_command_ever: string[] = [
-	"/give [item] - gives an item",
-    "/spawn [item] - spawns an item"
-]
+export function CmdList(): React.Element {
+	const player = Players.LocalPlayer;
+	const [visible, setVisible] = useState(false);
+	const [isAdmin, setIsAdmin] = useState(player.GetAttribute(ADMIN_ATTRIBUTE) === true);
 
-export function CmdList(): Element {
-	const [cmdListVisible, setCmdListVisible] = useState<boolean>(false);
+	useEffect(() => {
+		const input = UserInputService.InputBegan.Connect((inp, processed) => {
+			if (!processed && inp.KeyCode === Enum.KeyCode.C) setVisible((v) => !v);
+		});
+		const read = () => setIsAdmin(player.GetAttribute(ADMIN_ATTRIBUTE) === true);
+		const changed = player.GetAttributeChangedSignal(ADMIN_ATTRIBUTE).Connect(read);
+		read();
+		return () => {
+			input.Disconnect();
+			changed.Disconnect();
+		};
+	}, []);
 
-	const conn = UserInputService.InputBegan.Connect((inp, proc) => {
-		if (proc) return;
-		if (inp.KeyCode === Enum.KeyCode.C) {
-			setCmdListVisible(!cmdListVisible);
-			conn.Disconnect();
-		}
-	});
+	const lines: string[] = [];
+	for (const command of COMMANDS) {
+		if (command.admin && !isAdmin) continue;
+		for (const line of command.syntax) lines.push(line);
+		if (isAdmin) for (const line of command.adminSyntax ?? []) lines.push(line);
+	}
+
 	return (
-		<frame
-			Visible={cmdListVisible}
+		<scrollingframe
+			Visible={visible}
 			BackgroundTransparency={0.1}
-			Position={UDim2.fromScale(0.2)}
-			Size={UDim2.fromScale(0.2, 0)}
 			BackgroundColor3={new Color3(1, 1, 1)}
-			AutomaticSize={"Y"}
+			Position={UDim2.fromScale(0.2, 0.1)}
+			Size={UDim2.fromScale(0.4, 0.6)}
+			CanvasSize={new UDim2()}
+			AutomaticCanvasSize={"Y"}
+			ScrollingDirection={"Y"}
 		>
-			<uilistlayout HorizontalAlignment={"Center"} />
-			{every_command_ever.map((bind) => (
-				<Label text={bind} />
+			<uilistlayout SortOrder={"LayoutOrder"} Padding={new UDim(0, 4)} />
+			{lines.map((line, i) => (
+				<textlabel
+					key={line}
+					LayoutOrder={i}
+					Text={line}
+					Size={new UDim2(1, -12, 0, 0)}
+					AutomaticSize={"Y"}
+					BackgroundTransparency={1}
+					TextWrapped={true}
+					TextXAlignment={"Left"}
+					TextSize={16}
+					Font={Enum.Font.Code}
+				/>
 			))}
-		</frame>
+		</scrollingframe>
 	);
 }

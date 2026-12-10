@@ -26,10 +26,10 @@ export const ReactiveFreezeDebugSystem = {
 				`lock=${math.max(lock, 0)}`,
 				`move=${world.get(e, Components.ReactiveMovement)}`,
 				`decision=${world.get(e, Components.ReactiveDecision)?.decidedKey}`,
-                `melee=${world.has(e, Components.MeleeAttacks)}`,
-                `weapon=${getNpcWeapon(e)?.id}`,
-                `transform=${world.has(e, Components.Transform)}`,
-                `equipped=${world.target(e, Components.CurrentlyEquipped)}`,
+				`melee=${world.has(e, Components.Attacks)}`,
+				`weapon=${getNpcWeapon(e)?.id}`,
+				`transform=${world.has(e, Components.Transform)}`,
+				`equipped=${world.target(e, Components.CurrentlyEquipped)}`,
 			);
 		}
 	},

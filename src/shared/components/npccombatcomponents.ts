@@ -20,7 +20,7 @@ export const NpcCombatComponents = {
 	ReactiveGrants: component<ReactiveGrants>(),
 
 	//Attacks
-	MeleeAttacks: world.entity(),
+	Attacks: world.entity(),
 	ExecuteAttack: component<string>(),
 	QueuedAttacks: component<{ queued: string[]; executeNext?: number }>(),
 	AttackOngoing: world.entity(),
