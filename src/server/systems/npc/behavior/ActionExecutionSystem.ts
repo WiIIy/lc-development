@@ -1,4 +1,3 @@
-//src/server/systems/npc/behavior/ActionExecutionSystem.ts
 // The ONLY code that plays combat animations. It does not know or care which brain asked.
 import { Entity, OnRemove, pair, Wildcard } from "@rbxts/jecs";
 import world from "shared/world";
@@ -296,6 +295,10 @@ function tickBurst(e: Entity, active: ActiveAction, now: number) {
 
 const lostTarget = world.query(Components.Attacking).without(pair(Components.Target, Wildcard)).cached();
 
+const acting = world.query(Components.Attacking).cached();
+const parryIdle = world.query(Components.ParryState).without(Components.Attacking).cached();
+const requests = world.query(Components.ActionRequest).cached();
+
 /** ends actions: parry length reached, stun/death, target or combat lost, weapon swapped, stuck animation */
 export const ActionLifecycleSystem = {
 	name: "ActionLifecycleSystem",
@@ -313,7 +316,7 @@ export const ActionLifecycleSystem = {
 			if (runtimes.has(e) && active.action !== "reload") endAction(e); //reload runs independently
 		}
 
-		for (const [e, active] of world.query(Components.Attacking)) {
+		for (const [e, active] of acting) {
 			if (!runtimes.has(e)) continue;
 			if (
 				world.has(e, Components.Dead) ||
@@ -347,7 +350,7 @@ export const ActionLifecycleSystem = {
 		}
 
 		// parry bookkeeping runs off state, so it also covers parries that were interrupted
-		for (const [e, state] of world.query(Components.ParryState).without(Components.Attacking)) {
+		for (const [e, state] of parryIdle) {
 			if (state.readyAt !== math.huge) continue;
 			const timeout = getNpcWeapon(e)?.parryBehavior?.timeout ?? 0;
 			state.readyAt = now + timeout;
@@ -371,7 +374,7 @@ export const ActionExecutionSystem = {
 	name: "ActionExecutionSystem",
 	system: () => {
 		const now = os.clock();
-		for (const [e, request] of world.query(Components.ActionRequest)) {
+		for (const [e, request] of requests) {
 			world.remove(e, Components.ActionRequest);
 			const weapon = getNpcWeapon(e);
 			if (weapon === undefined || !isFree(e, now) || !isCapable(e, weapon, request.action, now)) continue;

@@ -1,24 +1,40 @@
-import { scheduler } from "shared/scheduler";
 import world from "shared/world";
-import { Entity, Id, Name, pair, Tag, TagDiscriminator, Wildcard } from "@rbxts/jecs";
 import { Components } from "shared/components";
-import Make from "@rbxts/make";
+
+const WORLD_ITEM_INTERVAL = 10; // dropped items barely move
+
+const plain = world
+	.query(Components.Transform, Components.Basepart)
+	.without(Components.RootJoint, Components.WorldItem)
+	.cached();
+const jointed = world.query(Components.Transform, Components.Basepart, Components.RootJoint).cached();
+const dropped = world
+	.query(Components.Transform, Components.Basepart)
+	.with(Components.WorldItem)
+	.without(Components.RootJoint)
+	.cached();
+
+let nextItemUpdate = 0;
 
 export const TransformSystem = {
 	name: "TransformSystem",
 	system: () => {
-		for (const [e, transform, basepart] of world
-			.query(Components.Transform, Components.Basepart)
-			.without(Components.RootJoint)) {
-			world.set(e, Components.Transform, basepart.CFrame);
+		// writing only on change: standing npcs cost almost nothing
+		for (const [e, transform, basepart] of plain) {
+			const cf = basepart.CFrame;
+			if (cf !== transform) world.set(e, Components.Transform, cf);
+		}
+		for (const [e, transform, basepart, rootjoint] of jointed) {
+			const cf = rootjoint.Part1?.CFrame ?? basepart.CFrame;
+			if (cf !== transform) world.set(e, Components.Transform, cf);
 		}
 
-		for (const [e, transform, basepart, rootjoint] of world.query(
-			Components.Transform,
-			Components.Basepart,
-			Components.RootJoint,
-		)) {
-			world.set(e, Components.Transform, rootjoint.Part1?.CFrame ?? basepart.CFrame);
+		const now = os.clock();
+		if (now < nextItemUpdate) return;
+		nextItemUpdate = now + WORLD_ITEM_INTERVAL;
+		for (const [e, transform, basepart] of dropped) {
+			const cf = basepart.CFrame;
+			if (cf !== transform) world.set(e, Components.Transform, cf);
 		}
 	},
 };

@@ -1,5 +1,3 @@
-//src/server/systems/npc/tracking/SightTrackingSystem.ts
-
 import { scheduler } from "shared/scheduler";
 import world from "shared/world";
 import { Components } from "shared/components";
@@ -14,14 +12,14 @@ const MAX_PITCH = math.pi / 4;
 const yawOf = (v: Vector3) => math.atan2(-v.X, -v.Z);
 const wrapAngle = (a: number) => math.atan2(math.sin(a), math.cos(a));
 
+const lookers = world.query(Components.NeckJoint).with(Components.Tracking, Components.SightTracking).cached();
+
 export const SightTrackingSystem = {
     name: "SightTrackingSystem",
     system: () => {
         const alpha = 1 - math.exp(-HEAD_SMOOTH * scheduler.getDeltaTime());
 
-        for (const [e, neckJoint] of world
-            .query(Components.NeckJoint)
-            .with(Components.Tracking, Components.SightTracking)) {
+        for (const [e, neckJoint] of lookers) {
             const head = neckJoint.Part1;
             const torso = neckJoint.Part0;
             if (!head || !torso) continue;

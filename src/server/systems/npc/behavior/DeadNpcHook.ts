@@ -1,4 +1,4 @@
-import { Entity, Id, Name, OnAdd, pair} from "@rbxts/jecs";
+import { Entity, Id, Name, OnAdd, pair } from "@rbxts/jecs";
 import Components from "shared/components";
 import { getNpcWeapon } from "shared/utils/npc/attack/getNpcWeapon";
 import { detachHeldModel } from "shared/utils/npc/attack/npcHeldWeapon";

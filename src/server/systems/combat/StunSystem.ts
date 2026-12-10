@@ -68,16 +68,19 @@ function begin(e: Entity, timer: StunTimer, now: number): Effect {
 	return effect;
 }
 
+const untimed = world.query(Components.Stunned).without(Components.StunTimer).cached();
+const timed = world.query(Components.StunTimer).with(Components.Stunned).cached();
+
 export const StunSystem = {
 	name: "StunSystem",
 	system: () => {
 		const now = os.clock();
 		pruneStunImmunity(now);
-		for (const [e] of world.query(Components.Stunned).without(Components.StunTimer)) {
+		for (const [e] of untimed) {
 			warn(`[StunSystem] ${e} was tagged Stunned without applyStun(), removing it`);
 			world.remove(e, Components.Stunned);
 		}
-		for (const [e, timer] of world.query(Components.StunTimer).with(Components.Stunned)) {
+		for (const [e, timer] of timed) {
 			if (now >= timer.liftAt || world.has(e, Components.Dead)) {
 				world.remove(e, Components.Stunned); // hook below undoes the effects
 				world.remove(e, Components.StunTimer);

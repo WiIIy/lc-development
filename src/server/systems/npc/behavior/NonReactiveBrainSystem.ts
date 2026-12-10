@@ -1,4 +1,3 @@
-//src/server/systems/npc/behavior/NonReactiveBrainSystem.ts
 // NON-REACTIVE (default): picks a weighted moveset and walks through it.
 // Reads nothing about what the target is doing. Parry and shove are ordinary combo steps.
 import { pair, Wildcard } from "@rbxts/jecs";
@@ -12,6 +11,12 @@ const stunned = world.query(Components.ComboState).with(Components.Stunned).cach
 const becameReactive = world.query(Components.ComboState).with(Components.Reactive).cached();
 const combatOff = world.query(Components.ComboState).without(Components.Attacks).cached();
 const lostTarget = world.query(Components.ComboState).without(pair(Components.Target, Wildcard)).cached();
+
+const brains = world
+	.query(Components.Transform, Components.TargetTransform)
+	.with(Components.Attacks, pair(Components.Target, Wildcard))
+	.without(Components.Reactive)
+	.cached();
 
 function freshCombo(weaponId: string): ComboState {
 	return { weaponId, movesetIndex: -1, step: 0, inFlight: false, readyAt: 0 };
@@ -43,10 +48,7 @@ export const NonReactiveBrainSystem = {
 		for (const [e] of combatOff) world.remove(e, Components.ComboState);
 		for (const [e] of lostTarget) world.remove(e, Components.ComboState);
 
-		for (const [e, transform, targetTransform] of world
-			.query(Components.Transform, Components.TargetTransform)
-			.with(Components.Attacks, pair(Components.Target, Wildcard))
-			.without(Components.Reactive)) {
+		for (const [e, transform, targetTransform] of brains) {
 			const weapon = getNpcWeapon(e);
 			if (weapon === undefined) continue;
 
@@ -68,7 +70,7 @@ export const NonReactiveBrainSystem = {
 				if (world.has(e, Components.Attacking) || world.has(e, Components.ActionRequest)) continue;
 				combo.inFlight = false;
 				combo.step += 1;
-				const moveset = weapon.movesets[combo.movesetIndex];
+				const moveset = movesets[combo.movesetIndex];
 				if (moveset === undefined || combo.step >= moveset.combo.size()) {
 					dropMoveset(combo, now + weapon.movesetDelay);
 				} else {
@@ -92,7 +94,7 @@ export const NonReactiveBrainSystem = {
 				if (combo.movesetIndex < 0) continue;
 			}
 
-			const action = weapon.movesets[combo.movesetIndex].combo[combo.step];
+			const action = movesets[combo.movesetIndex].combo[combo.step];
 			if (!usable(action)) {
 				dropMoveset(combo, now + weapon.moveDelay); // e.g. parry on timeout mid-combo
 				continue;

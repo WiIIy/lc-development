@@ -1,4 +1,3 @@
-//src/server/systems/npc/index.ts
 import { scheduler } from "shared/scheduler";
 import { SightTrackingSystem } from "./tracking/SightTrackingSystem";
 import {
@@ -29,6 +28,7 @@ import { ReactiveMovementSystem } from "./behavior";
 import { NpcBehaviorSystems } from "./behavior";
 import { StunSystem } from "../combat/StunSystem";
 import { PlayerCombatSystem } from "../combat/PlayerCombatSystem";
+import { NpcDeathCleanupSystem } from "./NpcDeathCleanupSystem";
 import { ReactiveFreezeDebugSystem } from "./debug/ReactiveFreezeDebugSystem";
 
 // 1) PreSimulation: write MoveTo / root CFrame before physics runs
@@ -71,6 +71,7 @@ scheduler.addSystems(
 		PlayerCombatSystem,
 		...NpcBehaviorSystems,
 		StopFacingWallsSystem,
+		NpcDeathCleanupSystem,
 	],
 	Phases.Update,
 );

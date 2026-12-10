@@ -62,14 +62,30 @@ function refreshVisibility(player: Player) {
 	}
 }
 
+export const INVINCIBLE_ATTRIBUTE = "Invincible";
+
+function refill(player: Player) {
+	const p = parts(player);
+	if (p === undefined) return;
+	if (p.humanoid.Health < p.humanoid.MaxHealth) p.humanoid.Health = p.humanoid.MaxHealth;
+	const e = ref.find(player);
+	if (e === undefined) return;
+	const health = world.get(e, Components.Health);
+	if (health && health.current < health.max) world.set(e, Components.Health, { current: health.max, max: health.max });
+	const blood = world.get(e, Components.Blood);
+	if (blood && blood.current < blood.max) world.set(e, Components.Blood, { current: blood.max, max: blood.max });
+	if ((world.get(e, Components.ActiveStatusEffects)?.size() ?? 0) > 0) {
+		world.set(e, Components.ActiveStatusEffects, []);
+	}
+}
+
+/** damage code checks this attribute and skips the hit entirely */
 function setInvincible(player: Player, on: boolean) {
 	const p = parts(player);
 	if (p === undefined) return;
-	// infinite health survives any source that goes through the Humanoid, one-shots included
-	p.humanoid.MaxHealth = on ? math.huge : 100;
-	p.humanoid.Health = p.humanoid.MaxHealth;
-	const e = ref.find(player);
-	if (e !== undefined) world.set(e, Components.Health, { current: 100, max: 100 });
+	p.character.SetAttribute(INVINCIBLE_ATTRIBUTE, on);
+	p.humanoid.SetStateEnabled(Enum.HumanoidStateType.Dead, !on);
+	if (on) refill(player); // also clears existing bleeding and fractures
 }
 
 function setFrog(player: Player, on: boolean) {
@@ -169,6 +185,7 @@ export function startCharacterEffects() {
 			if (now >= ends) releaseTimeout(player);
 		}
 		for (const [player] of active) {
+			if (hasEffect(player, "invincible")) refill(player); // backstop for unguarded damage
 			if (!hasEffect(player, "frog") || now < (nextHop.get(player) ?? 0)) continue;
 			nextHop.set(player, now + 1 + math.random() * 2.5);
 			const p = parts(player);

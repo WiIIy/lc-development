@@ -1,5 +1,3 @@
-//src/server/systems/npc/pathing/PathfindingSystem.ts
-
 import { Debris, PathfindingService, Workspace } from "@rbxts/services";
 import world from "shared/world";
 import { Components } from "shared/components";
@@ -83,13 +81,26 @@ function requestPath(state: PathState, from: Vector3, goal: Vector3) {
     });
 }
 
+const requesters = world
+    .query(Components.PathState, Components.Basepart, Components.PathGoal)
+    .with(Components.Pathfinding)
+    .cached();
+const followers = world
+    .query(Components.PathState, Components.Humanoid, Components.Basepart, Components.PathGoal)
+    .with(Components.Pathfinding)
+    .cached();
+const goals = world.query(Components.PathGoal).cached();
+const pursuers = world
+    .query(Components.TargetTransform)
+    .with(Components.Pathfinding, pair(Components.Target, Wildcard))
+    .without(Components.MemoryState, Components.CloseQuarters)
+    .cached();
+
 export const PathRequestSystem = {
     name: "PathRequestSystem",
     system: () => {
         const now = os.clock();
-        for (const [e, state, root, g] of world
-            .query(Components.PathState, Components.Basepart, Components.PathGoal)
-            .with(Components.Pathfinding)) {
+        for (const [e, state, root, g] of requesters) {
             if (state.computing) continue;
             if (now - state.lastComputeAt < REPATH_INTERVAL) continue;
 
@@ -106,9 +117,7 @@ export const PathFollowSystem = {
     name: "PathFollowSystem",
     system: () => {
         const now = os.clock();
-        for (const [e, state, humanoid, root, g] of world
-            .query(Components.PathState, Components.Humanoid, Components.Basepart, Components.PathGoal)
-            .with(Components.Pathfinding)) {
+        for (const [e, state, humanoid, root, g] of followers) {
             const pos = root.Position;
 
             if (flat(g.position.sub(pos)).Magnitude < g.stopDistance) {
@@ -177,7 +186,7 @@ export const PathGoalClearSystem = {
     name: "PathGoalClearSystem",
     system: () => {
         const now = os.clock();
-        for (const [e, g] of world.query(Components.PathGoal)) {
+        for (const [e, g] of goals) {
             if (g.expiresAt !== undefined && now > g.expiresAt) world.remove(e, Components.PathGoal);
         }
         for (const [e, state] of noGoal) {
@@ -193,10 +202,10 @@ export const PathGoalClearSystem = {
 export const PursuitGoalSystem = {
     name: "PursuitGoalSystem",
     system: () => {
-        for (const [e, tt] of world
-            .query(Components.TargetTransform)
-            .with(Components.Pathfinding, pair(Components.Target, Wildcard))
-            .without(Components.MemoryState, Components.CloseQuarters)) {
+        for (const [e, tt] of pursuers) {
+            const goal = world.get(e, Components.PathGoal);
+            // don't rewrite the goal while the target is standing still
+            if (goal !== undefined && goal.position === tt.Position) continue;
             world.set(e, Components.PathGoal, { position: tt.Position, stopDistance: 6 });
         }
     },

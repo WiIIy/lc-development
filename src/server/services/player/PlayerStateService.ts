@@ -1,4 +1,4 @@
-/* eslint-disable roblox-ts/lua-truthiness */
+//src/server/services/player/PlayerStateService.ts
 import { Service, OnStart } from "@flamework/core";
 import { Players, ReplicatedStorage, Teams, Workspace } from "@rbxts/services";
 import ProfileStore, { Profile } from "@rbxts/profile-store";
@@ -14,7 +14,7 @@ export class PlayerStateTrackerService implements OnStart {
 		RemoteEvents.updatePlayerBehavior.connect((player, behavior) => {
 			// print("updated", behavior);
 			const playerEntity = ref.get(player);
-			if (!playerEntity) {
+			if (playerEntity === undefined) {
 				print("no player entity associated with state change");
 				return;
 			}

@@ -1,5 +1,6 @@
 // src/shared/utils/ecs/spawnNpc.ts  (server only)
 import { ReplicatedStorage, Workspace } from "@rbxts/services";
+import { Entity } from "@rbxts/jecs";
 import { ref } from "@willy/jecs-utils";
 import world from "shared/world";
 import Components from "shared/components";
@@ -24,7 +25,7 @@ export function getEnemyContainer(): Folder {
 	return folder;
 }
 
-export function spawnNpc(weaponId: string, difficulty: string, cframe: CFrame): Model | undefined {
+export function spawnNpc(weaponId: string, difficulty: string, cframe: CFrame, reactive = true): Model | undefined {
 	const characters = ReplicatedStorage.FindFirstChild("LCAssets")?.FindFirstChild("characters");
 	const template = characters?.FindFirstChild("base") as Model | undefined;
 	if (template === undefined) {
@@ -63,24 +64,55 @@ export function spawnNpc(weaponId: string, difficulty: string, cframe: CFrame): 
 	world.set(e, Components.Animator, animator);
 	world.set(e, Components.Health, { current: 100, max: 100 });
 	world.set(e, Components.Difficulty, difficulty as never);
-
-	//behavior
 	world.add(e, Components.Tracking);
 	world.add(e, Components.BodyTracking);
 	world.add(e, Components.Attacks);
-	world.add(e, Components.Reactive);
 	world.add(e, Components.Pathfinding);
+	// Reactive's OnAdd hook grants the two TrackTarget tags, so non-reactive npcs never get them
+	if (reactive) world.add(e, Components.Reactive);
 	equipNpcWeapon(e, weaponId);
+	humanoid.Died.Once(() => killNpc(e));
 	return model;
+}
+
+/** adding Dead runs the existing death hooks (weapon drop etc). NpcDeathCleanupSystem does the rest */
+export function killNpc(e: Entity) {
+	if (world.contains(e) && !world.has(e, Components.Dead)) world.add(e, Components.Dead);
+}
+
+export function destroyNpcEntity(e: Entity) {
+	if (!world.contains(e)) return;
+
+	// the Path object and its connection are not freed by world.delete
+	const path = world.get(e, Components.PathState);
+	if (path !== undefined) {
+		path.requestId++;
+		path.blockedConn?.Disconnect();
+		path.path.Destroy();
+		world.remove(e, Components.PathState);
+	}
+
+	// remove these first, so their OnRemove hooks run while the other components still exist
+	world.remove(e, Components.Attacking);
+	world.remove(e, Components.Stunned);
+	world.remove(e, Components.Attacks);
+	world.remove(e, Components.Reactive);
+	world.remove(e, Components.Pathfinding);
+	world.remove(e, Components.SightTracking);
+	world.remove(e, Components.BodyTracking);
+	world.remove(e, Components.Tracking);
+
+	// still equipped = not dropped (a drop on death has already removed this pair)
+	const item = world.target(e, Components.CurrentlyEquipped);
+	if (item !== undefined) world.delete(item);
+	world.delete(e);
 }
 
 export function deleteNpc(model: Model) {
 	const e = ref.find(model);
 	if (e !== undefined) {
-		const item = world.target(e, Components.CurrentlyEquipped);
-		if (item !== undefined) world.delete(item);
-		world.delete(e); // entity first, so OnRemove hooks still see the model
 		ref.delete(model);
+		destroyNpcEntity(e);
 	}
 	model.Destroy();
 }

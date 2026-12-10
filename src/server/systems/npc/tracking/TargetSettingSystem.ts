@@ -1,11 +1,10 @@
-//src/server/systems/npc/tracking/TargetSettingSystem.ts
-
 import { scheduler } from "shared/scheduler";
 import world from "shared/world";
 import { Entity, Id, Name, OnRemove, pair, Tag, TagDiscriminator, w, Wildcard } from "@rbxts/jecs";
 import { Components } from "shared/components";
 import Make from "@rbxts/make";
-import { Players, Workspace } from "@rbxts/services";
+import { Players, TextChatService, Workspace } from "@rbxts/services";
+import { getEnemyContainer } from "shared/utils/ecs/spawnNpc";
 import { ref } from "@willy/jecs-utils";
 import { setDescendantsNetworkOwner } from "shared/utils/world/setDescendant";
 import { MEMORY_STOP, APPROACH_TIMEOUT } from "../pathing/MemorySystem";
@@ -85,7 +84,7 @@ function loseTarget(e: Entity, reason: LossReason, lost: Entity, now: number) {
 
 function updateOmniscient(
 	e: Entity, transform: CFrame, root: BasePart,
-	candidates: [Entity, Vector3][], characters: Instance[], now: number,
+	candidates: [Entity, Vector3][], now: number,
 ) {
 	const pos = transform.Position;
 	const current = world.target(e, Components.Target);
@@ -115,7 +114,6 @@ function updateOmniscient(
 	const t = world.get(target, Components.Transform);
 	if (t === undefined) return;
 
-	params.FilterDescendantsInstances = [...characters, root.Parent!];
 	const eye = pos.add(EYE_OFFSET);
 	const visible = clearRay(eye, t.Position) || clearRay(eye, t.Position.add(UPPER_BODY));
 	world.set(e, Components.LastSeen, { pos: t, time: visible ? now : (world.get(e, Components.LastSeen)?.time ?? 0), target, visible });
@@ -147,98 +145,124 @@ function sight(eye: Vector3, forward: Vector3, targetPos: Vector3, dsq: number):
 }
 
 
+let queue: Entity[] = [];
+let cursor = 0;
+
+function updateTargeting(e: Entity, candidates: [Entity, Vector3][], now: number) {
+	const transform = world.get(e, Components.Transform);
+	const root = world.get(e, Components.Basepart);
+	if (transform === undefined || root === undefined) return;
+
+	if (world.has(e, Components.Omniscient)) {
+		updateOmniscient(e, transform, root, candidates, now);
+		return;
+	}
+
+	const pos = transform.Position;
+	const eye = pos.add(EYE_OFFSET);
+	const forward = transform.LookVector;
+
+	const current = world.target(e, Components.Target);
+	let best: Entity | undefined;
+	let bestSq = math.huge;
+	let currentSq = math.huge;
+	// "gone" = current target isn't a candidate (dead/disconnected/friendly), never reaches sight()
+	let currentSight: LossReason | undefined = current !== undefined ? "gone" : undefined;
+
+	for (const [pe, pPos] of candidates) {
+		const dsq = distSq(pPos, pos);
+		if (pe !== current && dsq >= bestSq) continue;
+
+		const s = sight(eye, forward, pPos, dsq);
+		if (pe === current) {
+			currentSq = dsq;
+			currentSight = s;
+		}
+		if (s === "visible" && dsq < bestSq) {
+			best = pe;
+			bestSq = dsq;
+		}
+	}
+
+	if (current === undefined) {
+		if (best !== undefined) setTarget(e, best);
+		return;
+	}
+
+	if (currentSight === "visible") {
+		const t = world.get(current, Components.Transform);
+		if (t) world.set(e, Components.LastSeen, { pos: t, time: now, target: current, visible: true });
+
+		const clearlyCloser = best !== undefined && best !== current && bestSq < currentSq * SWITCH_RATIO * SWITCH_RATIO;
+		if (clearlyCloser) setTarget(e, best!);
+		return;
+	}
+
+	// current target not visible
+	if (best !== undefined) {
+		setTarget(e, best);
+		return;
+	}
+	const seen = world.get(e, Components.LastSeen);
+	if (currentSight !== "gone" && seen !== undefined && seen.target === current && now - seen.time < LOSS_GRACE) {
+		if (seen.visible) world.set(e, Components.LastSeen, { ...seen, visible: false });
+		return;
+	}
+	loseTarget(e, currentSight!, current, now);
+}
+
+/** every npc is still checked once per RETARGET_INTERVAL, but a slice per frame instead of all at once */
 export const TargetSettingSystem = {
 	name: "TargetSettingSystem",
 	system: () => {
-		timer += scheduler.getDeltaTime();
-		if (timer < RETARGET_INTERVAL) return;
-		timer = 0;
-		const now = os.clock();
+		const dt = scheduler.getDeltaTime();
+		timer += dt;
+		if (cursor >= queue.size()) {
+			if (timer < RETARGET_INTERVAL) return;
+			timer = 0;
+			queue = [];
+			cursor = 0;
+			for (const [e] of omniscientQuery) queue.push(e);
+			for (const [e] of normalQuery) queue.push(e);
+		}
+		if (queue.size() === 0) return;
 
+		const now = os.clock();
+		const friendlyToAll = TextChatService.GetAttribute("FriendlyToHostiles") === true;
 		const candidates: [Entity, Vector3][] = [];
-		const characters: Instance[] = [];
-		for (const [pe, transform] of playerQuery) {
+		const ignored: Instance[] = [getEnemyContainer()]; // other npcs never block sight
+		const others = Workspace.FindFirstChild("Characters");
+		if (others) ignored.push(others);
+
+		for (const [pe, transform, player] of playerQuery) {
+			const model = world.get(pe, Components.Basepart)?.Parent;
+			if (model) ignored.push(model);
 			const humanoid = world.get(pe, Components.Humanoid);
 			if (humanoid && humanoid.Health <= 0) continue;
+			if (friendlyToAll || player.GetAttribute("FriendlyToHostiles") === true) continue;
 			candidates.push([pe, transform.Position]);
-			const model = world.get(pe, Components.Basepart)?.Parent;
-			if (model) characters.push(model);
 		}
+		params.FilterDescendantsInstances = ignored;
 
-		for (const [e, transform, root] of omniscientQuery) {
-			updateOmniscient(e, transform, root, candidates, characters, now);
-		}
-
-		for (const [e, transform, root] of world.query(Components.Transform, Components.Basepart, Components.Tracking)) {
-			const pos = transform.Position;
-			const eye = pos.add(EYE_OFFSET);
-			const forward = transform.LookVector;
-			const omniscient = world.has(e, Components.Omniscient);
-			params.FilterDescendantsInstances = [...characters, root.Parent!];
-
-			const current = world.target(e, Components.Target);
-			let best: Entity | undefined;
-			let bestSq = math.huge;
-			let currentSq = math.huge;
-			// "gone" = current target isn't a candidate (dead/disconnected), never reaches sight()
-			let currentSight: LossReason | undefined = current !== undefined ? "gone" : undefined;
-
-			for (const [pe, pPos] of candidates) {
-				const dsq = distSq(pPos, pos);
-				if (pe !== current && dsq >= bestSq) continue;
-
-				const s = sight(eye, forward, pPos, dsq);
-				if (pe === current) {
-					currentSq = dsq;
-					currentSight = s;
-				}
-				if (s === "visible" && dsq < bestSq) {
-					best = pe;
-					bestSq = dsq;
-				}
-			}
-
-			if (current === undefined) {
-				if (best !== undefined) { setTarget(e, best) };
-				continue;
-			}
-
-			if (currentSight === "visible") {
-				const t = world.get(current, Components.Transform);
-				if (t) world.set(e, Components.LastSeen, { pos: t, time: now, target: current, visible: true });
-
-				const clearlyCloser = best !== undefined && best !== current && bestSq < currentSq * SWITCH_RATIO * SWITCH_RATIO;
-				if (clearlyCloser) setTarget(e, best!);
-				continue;
-			}
-
-			// current target not visible
-			if (best !== undefined) {
-				setTarget(e, best);
-				continue;
-			}
-			const seen = world.get(e, Components.LastSeen);
-			if (currentSight !== "gone" && seen !== undefined && seen.target === current && now - seen.time < LOSS_GRACE) {
-				if (seen.visible) world.set(e, Components.LastSeen, { ...seen, visible: false });
-				continue;
-			}
-			// debounce: LastSeen.time only updates while visible, so no extra state is needed
-
-			loseTarget(e, currentSight!, current, now);
+		const batch = math.ceil((queue.size() * dt) / RETARGET_INTERVAL);
+		for (let i = 0; i < batch && cursor < queue.size(); i++) {
+			const e = queue[cursor++];
+			if (world.contains(e) && world.has(e, Components.Tracking)) updateTargeting(e, candidates, now);
 		}
 	},
 };
 
+const targeting = world.query(pair(Components.Target, Wildcard)).cached();
 
 export const TargetTransformTrackingSystem = {
 	name: "TargetTransformTrackingSystem",
 	system: () => {
-		for (const [e] of world.query(pair(Components.Target, Wildcard))) {
+		for (const [e] of targeting) {
 			const plr = world.target(e, Components.Target);
 			if (plr === undefined) continue;
 			const t = world.get(plr, Components.Transform);
 			if (t === undefined) continue;
-			world.set(e, Components.TargetTransform, t);
+			if (world.get(e, Components.TargetTransform) !== t) world.set(e, Components.TargetTransform, t);
 		}
 	},
 };
@@ -262,5 +286,5 @@ export const TargetTransformCleanupSystem = {
 
 world.set(Components.SightTracking, OnRemove, (e) => {
 	const neck = world.get(e, Components.NeckJoint) as Motor6D;
-	neck.C0 = new CFrame(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0);
+	if (neck) neck.C0 = new CFrame(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0);
 });

@@ -2,8 +2,6 @@
 import { OnStart, Service } from "@flamework/core";
 import { MemoryStoreService, Players, TextChatService } from "@rbxts/services";
 import { ref } from "@willy/jecs-utils";
-import world from "shared/world";
-import Components from "shared/components";
 import { RemoteEvents } from "server/network";
 import { ALL_ITEMS, ItemAliases } from "shared/data/items/all";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
@@ -13,6 +11,7 @@ import { ADMIN_ATTRIBUTE, COMMANDS, DEFAULT_ADMIN } from "shared/data/commands";
 import {
 	deleteNpc,
 	getEnemyContainer,
+	killNpc,
 	NPC_DIFFICULTY_ATTRIBUTE,
 	NPC_WEAPON_ATTRIBUTE,
 	spawnNpc,
@@ -277,7 +276,7 @@ export class CommandService implements OnStart {
 	private killNpcs() {
 		for (const model of getEnemyContainer().GetChildren()) {
 			const e = ref.find(model);
-			if (e !== undefined) world.set(e, Components.Health, { current: 0, max: 100 });
+			if (e !== undefined) killNpc(e);
 			const humanoid = model.FindFirstChildOfClass("Humanoid");
 			if (humanoid !== undefined) humanoid.Health = 0;
 		}
@@ -320,9 +319,10 @@ export class CommandService implements OnStart {
 
 	private spawn(caller: Player, args: string[]) {
 		const parsed = this.parseWeapon(args[0]);
+		const flag = args[2]?.lower() ?? "true";
 		const count = args[1] === undefined ? 1 : tonumber(args[1]);
-		if (parsed === undefined || count === undefined || count < 1 || count % 1 !== 0) {
-			return this.reply(caller, `usage: /spawnNpc [weapon] [count]. weapons: ${BASE_WEAPON_IDS.join(", ")}`);
+		if (parsed === undefined || count === undefined || count < 1 || count % 1 !== 0 || (flag !== "true" && flag !== "false")) {
+			return this.reply(caller, `usage: /spawnNpc [weapon] [count] [reactive true/false]. weapons: ${BASE_WEAPON_IDS.join(", ")}`);
 		}
 		const root = caller.Character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
 		if (root === undefined) return;
@@ -335,7 +335,7 @@ export class CommandService implements OnStart {
 		for (let i = 0; i < total; i++) {
 			// grid of 10 wide, in front of the caller
 			const offset = new CFrame(((i % 10) - 4.5) * 5, 1, -12 - math.floor(i / 10) * 5);
-			if (spawnNpc(id, difficulty, origin.mul(offset)) !== undefined) spawned++;
+			if (spawnNpc(id, difficulty, origin.mul(offset), flag === "true") !== undefined) spawned++;
 			if (i % 10 === 9) task.wait(); // spread big batches over frames
 		}
 		this.announce(`spawned ${spawned} ${this.label(id)} NPCs`);

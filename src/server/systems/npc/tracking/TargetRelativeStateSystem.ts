@@ -1,5 +1,3 @@
-//src/server/systems/npc/tracking/TargetRelativeStateSystem.ts
-
 // Enabled by Components.TrackTargetRelativeState (tag).
 // Describes how the TARGETED player moves relative to THIS npc, so the npc can tell whether the player is coming
 // for it. Uses Transform (positions) and Basepart (velocity) of both the npc and the player. Orientation is ignored.
@@ -8,18 +6,6 @@
 // walks up to a standing player does not make that player "advancing". closureSpeed does include the npc's motion
 // (the true rate the gap is shrinking) for later use, e.g. time until the player is in reach.
 //
-// Needs in components.ts:
-//   static TrackTargetRelativeState = world.entity(); // tag
-//   static TargetRelativeState = component<TargetRelativeState>();
-// Needs in the global d.ts:
-//   type RelativeMotion = "advancing" | "retreating" | "strafingright" | "strafingleft" | "still";
-//   type TargetRelativeState = {
-//   	motion: RelativeMotion;
-//   	distance: number; // studs, flat (XZ)
-//   	approachSpeed: number; // studs/s, + = the player moves toward the npc, - = away
-//   	sideSpeed: number; // studs/s, + = toward the npc's right, - = toward its left (the npc's point of view)
-//   	closureSpeed: number; // studs/s, + = the gap is shrinking (counts both bodies' motion)
-//   };
 
 import { pair, Wildcard } from "@rbxts/jecs";
 import { scheduler } from "shared/scheduler";
@@ -36,6 +22,11 @@ const KEEP_FRACTION = math.cos(math.rad(80)); // once advancing/retreating, stay
 
 const targetLost = world.query(Components.TargetRelativeState).without(pair(Components.Target, Wildcard)).cached();
 const trackingOff = world.query(Components.TargetRelativeState).without(Components.TrackTargetRelativeState).cached();
+
+const observers = world
+	.query(Components.Transform, Components.Basepart)
+	.with(Components.TrackTargetRelativeState, pair(Components.Target, Wildcard))
+	.cached();
 
 const flat = (v: Vector3) => new Vector3(v.X, 0, v.Z);
 
@@ -56,9 +47,7 @@ export const TargetRelativeStateSystem = {
 	system: () => {
 		const alpha = 1 - math.exp(-scheduler.getDeltaTime() / SMOOTH_TIME);
 
-		for (const [e, transform, root] of world
-			.query(Components.Transform, Components.Basepart)
-			.with(Components.TrackTargetRelativeState, pair(Components.Target, Wildcard))) {
+		for (const [e, transform, root] of observers) {
 			const target = world.target(e, Components.Target);
 			if (target === undefined) continue;
 

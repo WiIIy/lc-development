@@ -1,5 +1,3 @@
-//src/server/systems/npc/tracking/TargetStateTrackingSystem.ts
-
 import { pair, Wildcard } from "@rbxts/jecs";
 import world from "shared/world";
 import { Components } from "shared/components";
@@ -10,11 +8,13 @@ const STATE_KEYS = ["movementState", "environmentState", "bodyState", "speedStat
 const targetLost = world.query(Components.TargetState).without(pair(Components.Target, Wildcard)).cached();
 const trackingOff = world.query(Components.TargetState).without(Components.TrackTargetActionState).cached();
 
+const tracked = world.query(pair(Components.Target, Wildcard)).with(Components.TrackTargetActionState).cached();
+
 // run after TargetTransformTrackingSystem (PostSimulation)
 export const TargetStateTrackingSystem = {
 	name: "TargetStateTrackingSystem",
 	system: () => {
-		for (const [e] of world.query(pair(Components.Target, Wildcard)).with(Components.TrackTargetActionState)) {
+		for (const [e] of tracked) {
 			const target = world.target(e, Components.Target);
 			if (target === undefined) continue;
 

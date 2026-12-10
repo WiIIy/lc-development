@@ -7,14 +7,34 @@ import { endAction } from "./ActionExecutionSystem";
 import { getNpcAnimations } from "shared/utils/npc/attack/getNpcAnimations";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
 
+const reloaders = world
+	.query(Components.Attacks)
+	.with(pair(Components.Target, Wildcard))
+	.without(Components.Attacking, Components.ActionRequest, Components.Stunned, Components.Dead)
+	.cached();
+const focusing = world.query(Components.Attacking).cached();
+const animated = world.query(Components.Animator).cached();
+
+/** true once every `seconds` */
+function every(seconds: number) {
+	let nextAt = 0;
+	return () => {
+		const now = os.clock();
+		if (now < nextAt) return false;
+		nextAt = now + seconds;
+		return true;
+	};
+}
+const reloadDue = every(0.2);
+const stanceDue = every(0.1);
+const stanceState = new Map<Entity, string>();
+
 /** empty magazine + reserve left: reload whenever he's in combat and free (both brains) */
 export const FirearmReloadSystem = {
 	name: "FirearmReloadSystem",
 	system: () => {
-		for (const [e] of world
-			.query(Components.Attacks) // your combat toggle
-			.with(pair(Components.Target, Wildcard))
-			.without(Components.Attacking, Components.ActionRequest, Components.Stunned, Components.Dead)) {
+		if (!reloadDue()) return;
+		for (const [e] of reloaders) {
 			const weapon = getNpcWeapon(e);
 			if (weapon?.firearm === undefined) continue;
 			const [chambered, owned] = getAmmo(e);
@@ -28,7 +48,7 @@ export const FirearmFocusSystem = {
 	name: "FirearmFocusSystem",
 	system: () => {
 		const now = os.clock();
-		for (const [e, active] of world.query(Components.Attacking)) {
+		for (const [e, active] of focusing) {
 			if (active.action !== "focus" || active.phase !== "pose") continue;
 			const weapon = getNpcWeapon(e);
 			const focus = weapon?.firearm?.focus;
@@ -47,27 +67,27 @@ const STANCE = "stance";
 export const StanceSystem = {
 	name: "StanceSystem",
 	system: () => {
-		for (const [e] of world.query(Components.Animator)) {
+		if (!stanceDue()) return;
+		for (const [e] of animated) {
 			const weapon = getNpcWeapon(e);
 			const model = world.get(e, Components.Basepart)?.Parent as Model | undefined;
 			if (weapon === undefined || model === undefined) continue;
 
-			const dead = world.has(e, Components.Dead);
 			const aggro = world.target(e, Components.Target) !== undefined;
-			const id = dead ? undefined : getNpcAnimations(e, weapon).idle;
+			const id = world.has(e, Components.Dead) ? undefined : getNpcAnimations(e, weapon).idle;
+			const state = `${id}|${aggro}`;
+			// nothing changed and the pose is still playing: do no animation work
+			if (stanceState.get(e) === state && (id === undefined || AnimationUtils.isAnim(model, STANCE, id))) continue;
+			stanceState.set(e, state);
 
 			if (id === undefined) {
 				AnimationUtils.stopAnim(model, STANCE, undefined, 0.2);
 				continue;
 			}
-
 			if (!AnimationUtils.isAnim(model, STANCE, id)) {
-				// a different idle (weapon swap) or a stopped track: clear the old one, start the right one
 				AnimationUtils.stopAnim(model, STANCE, undefined, 0.2);
 				AnimationUtils.loadAnim(model, STANCE, id, 0.2, true);
 			}
-
-			// aggro can change without the id changing
 			const tracks = AnimationUtils.getAnims(model, STANCE) as unknown as ReadonlyMap<string, unknown> | undefined;
 			const track = tracks?.get(id);
 			if (track !== undefined) {
@@ -76,5 +96,6 @@ export const StanceSystem = {
 					: Enum.AnimationPriority.Idle;
 			}
 		}
+		for (const [e] of stanceState) if (!world.contains(e)) stanceState.delete(e);
 	},
 };

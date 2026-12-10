@@ -34,15 +34,18 @@ const combatOff = world
 	.without(Components.Attacks)
 	.cached();
 
+const movers = world
+	.query(Components.Transform, Components.TargetTransform, Components.Humanoid)
+	.with(Components.Reactive, Components.Attacks, pair(Components.Target, Wildcard))
+	.cached();
+
 export const ReactiveMovementSystem = {
 	name: "ReactiveMovementSystem",
 	system: () => {
 		for (const [e] of lostTarget) world.remove(e, Components.CloseQuarters);
 		for (const [e] of combatOff) world.remove(e, Components.CloseQuarters);
 
-		for (const [e, transform, targetTransform, humanoid] of world
-			.query(Components.Transform, Components.TargetTransform, Components.Humanoid)
-			.with(Components.Reactive, Components.Attacks, pair(Components.Target, Wildcard))) {
+		for (const [e, transform, targetTransform, humanoid] of movers) {
 			const behavior = getNpcWeapon(e)?.reactive;
 			const position = transform.Position;
 			const distance = flatDistance(position, targetTransform.Position);

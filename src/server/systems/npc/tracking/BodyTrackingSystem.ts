@@ -1,5 +1,3 @@
-//src/server/systems/npc/tracking/BodyTrackingSystem.ts
-
 import { scheduler } from "shared/scheduler";
 import world from "shared/world";
 import { Components } from "shared/components";
@@ -18,18 +16,26 @@ function release(root: BasePart, joint: Motor6D) {
 	joint.C0 = ROOT_C0;
 }
 
+const IDLE_RECHECK = 0.25; // npcs with nothing to look at are only checked this often
+const idleUntil = new Map<unknown, number>();
+const bodies = world
+	.query(Components.Basepart, Components.RootJoint)
+	.with(Components.Tracking, Components.BodyTracking)
+	.cached();
+
 export const BodyTrackingSystem = {
 	name: "BodyTrackingSystem",
 	system: () => {
 		const alpha = 1 - math.exp(-TURN_RATE * scheduler.getDeltaTime());
 
-		for (const [e, root, joint] of world
-			.query(Components.Basepart, Components.RootJoint)
-			.with(Components.Tracking, Components.BodyTracking)) {
+		const now = os.clock();
+		for (const [e, root, joint] of bodies) {
+			if (now < (idleUntil.get(e) ?? 0)) continue;
 			const humanoid = world.get(e, Components.Humanoid);
 			const look = getLookPoint(e);
 
 			if (look === undefined) {
+				idleUntil.set(e, now + IDLE_RECHECK);
 				release(root, joint);
 				if (humanoid && !humanoid.AutoRotate) humanoid.AutoRotate = true; // walk facing is normal again
 				continue;
@@ -54,6 +60,7 @@ world.set(Components.BodyTracking, OnAdd, (e) => {
 });
 
 world.set(Components.BodyTracking, OnRemove, (e) => {
+	idleUntil.delete(e);
 	const root = world.get(e, Components.Basepart);
 	const joint = world.get(e, Components.RootJoint);
 	if (root && joint) release(root, joint);

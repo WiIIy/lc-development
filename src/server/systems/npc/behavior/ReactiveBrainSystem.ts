@@ -1,4 +1,3 @@
-//src/server/systems/npc/behavior/ReactiveBrainSystem.ts
 // REACTIVE: watches the target, decides one response, executes it immediately. No combos, no queue.
 // Decisions are rolled on a situation change, after an action, or every DECISION_INTERVAL.
 // Never per frame: that would turn a 30% chance into a certainty within a few frames.
@@ -13,6 +12,11 @@ import { chooseReactiveResponse } from "./chooseReactiveResponse";
 const combatOff = world.query(Components.ReactiveDecision).without(Components.Attacks).cached();
 const lostTarget = world.query(Components.ReactiveDecision).without(pair(Components.Target, Wildcard)).cached();
 const disengaged = world.query(Components.ReactiveDecision).without(Components.CloseQuarters).cached();
+
+const engaged = world
+	.query(Components.Transform, Components.TargetTransform)
+	.with(Components.Reactive, Components.CloseQuarters, Components.Attacks, pair(Components.Target, Wildcard))
+	.cached();
 
 function forget(e: Entity) {
 	world.remove(e, Components.ReactiveDecision);
@@ -33,9 +37,7 @@ export const ReactiveBrainSystem = {
 		for (const [e] of disengaged) forget(e);
 
 		// CloseQuarters (set by ReactiveMovementSystem) = engaged. Until then pathfinding approaches
-		for (const [e, transform, targetTransform] of world
-			.query(Components.Transform, Components.TargetTransform)
-			.with(Components.Reactive, Components.CloseQuarters, Components.Attacks, pair(Components.Target, Wildcard))) {
+		for (const [e, transform, targetTransform] of engaged) {
 			const weapon = getNpcWeapon(e);
 			const target = world.target(e, Components.Target);
 			if (weapon === undefined || target === undefined) continue;
