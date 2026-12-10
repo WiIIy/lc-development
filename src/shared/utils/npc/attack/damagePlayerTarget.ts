@@ -17,6 +17,8 @@ export function applyNpcDamage(
 ): boolean {
 	if (amount <= 0) return false;
 	if (world.has(target, Components.Dead)) return false;
+	// /invincible: no damage, no kill credit, nothing
+	if (humanoid.Parent?.GetAttribute("Invincible") === true) return false;
 
 	const victimPlayer = world.get(target, Components.Player);
 
@@ -25,7 +27,9 @@ export function applyNpcDamage(
 		const model = humanoid.Parent;
 		if (model?.IsA("Model")) {
 			const remaining = damageNpc(target, model, amount, { attacker, item: weaponId });
-			if (remaining !== undefined) print(`[${source}] ${model.Name} took ${amount}`);
+			if (remaining !== undefined) {
+				// print(`[${source}] ${model.Name} took ${amount}`);
+			}
 			return remaining !== undefined;
 		}
 	}
@@ -43,6 +47,6 @@ export function applyNpcDamage(
 		});
 	}
 	humanoid.TakeDamage(amount);
-	print(`[${source}] ${humanoid.Parent?.Name ?? "target"} took ${amount}`);
+	// print(`[${source}] ${humanoid.Parent?.Name ?? "target"} took ${amount}`);
 	return true;
 }

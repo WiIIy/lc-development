@@ -7,9 +7,40 @@ import { AnimationUtils } from "../../visual/animationUtil";
 
 const noCollide = (a: BasePart, b: BasePart) => Make("NoCollisionConstraint", { Part0: a, Part1: b, Parent: a });
 
+const REQUIRED_ATTACHMENTS: ReadonlyArray<{ partName: string; attachmentName: string }> = [
+	{ partName: "Left Arm", attachmentName: "LeftGripAttachment" },
+	{ partName: "Right Arm", attachmentName: "RightGripAttachment" },
+	{ partName: "Left Leg", attachmentName: "LeftFootAttachment" },
+	{ partName: "Right Leg", attachmentName: "RightFootAttachment" },
+	{ partName: "HumanoidRootPart", attachmentName: "RootAttachment" },
+];
+
+function ensureRequiredAttachments(model: Model) {
+	for (const { partName, attachmentName } of REQUIRED_ATTACHMENTS) {
+		const part = model.FindFirstChild(partName);
+		if (part && part.IsA("BasePart") && !part.FindFirstChild(attachmentName)) {
+			Make("Attachment", {
+				Name: attachmentName,
+				Parent: part,
+			});
+		}
+	}
+}
+
+function ensureHumanoidDescription(model: Model) {
+	const humanoid = model.FindFirstChildOfClass("Humanoid");
+	if (humanoid && !humanoid.FindFirstChildOfClass("HumanoidDescription")) {
+		Make("HumanoidDescription", {
+			Parent: humanoid,
+		});
+	}
+}
+
 export async function ragdollCharacter(model: Model) {
 	const accessoryParts: BasePart[] = [];
 
+	ensureRequiredAttachments(model);
+	ensureHumanoidDescription(model);
 	const rigR6 = await promiseR6(model);
 
 	if (rigR6.Torso.FindFirstChildWhichIsA("WeldConstraint")){

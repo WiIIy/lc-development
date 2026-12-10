@@ -146,6 +146,7 @@ export function setEffect(player: Player, effect: Effect, on: boolean) {
 	}
 	if (on) set.add(effect);
 	else set.delete(effect);
+	if (effect === "invisible") player.SetAttribute("Invisible", on); // read by TargetSettingSystem
 	apply(player, effect, on);
 }
 

@@ -159,7 +159,7 @@ function startAction(e: Entity, weapon: NpcWeapon, action: string, now: number):
 			track.GetMarkerReachedSignal(move.marker).Connect(() => {
 				if (fired || !isCurrent(e, token)) return;
 				fired = true;
-				print(`[ActionExecution] "${action}" marker: ${describe(track)}`);
+				// print(`[ActionExecution] "${action}" marker: ${describe(track)}`);
 				move.run({ entity: e, moveName: action, weapon });
 			}),
 			track.DidLoop.Connect(() => {
@@ -293,11 +293,11 @@ function tickBurst(e: Entity, active: ActiveAction, now: number) {
 }
 
 
-const lostTarget = world.query(Components.Attacking).without(pair(Components.Target, Wildcard)).cached();
+const lostTarget = world.query(Components.Attacking).without(Components.Player, pair(Components.Target, Wildcard)).cached();
 
-const acting = world.query(Components.Attacking).cached();
-const parryIdle = world.query(Components.ParryState).without(Components.Attacking).cached();
-const requests = world.query(Components.ActionRequest).cached();
+const acting = world.query(Components.Attacking).without(Components.Player).cached();
+const parryIdle = world.query(Components.ParryState).without(Components.Attacking, Components.Player).cached();
+const requests = world.query(Components.ActionRequest).without(Components.Player).cached();
 
 /** ends actions: parry length reached, stun/death, target or combat lost, weapon swapped, stuck animation */
 export const ActionLifecycleSystem = {

@@ -79,7 +79,7 @@ function loseTarget(e: Entity, reason: LossReason, lost: Entity, now: number) {
 			target: lost,
 		});
 	}
-	print(reason)
+	// print(reason)
 }
 
 function updateOmniscient(
@@ -240,6 +240,7 @@ export const TargetSettingSystem = {
 			const humanoid = world.get(pe, Components.Humanoid);
 			if (humanoid && humanoid.Health <= 0) continue;
 			if (friendlyToAll || player.GetAttribute("FriendlyToHostiles") === true) continue;
+			if (player.GetAttribute("Invisible") === true) continue;
 			candidates.push([pe, transform.Position]);
 		}
 		params.FilterDescendantsInstances = ignored;

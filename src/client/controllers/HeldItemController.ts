@@ -5,7 +5,8 @@ import { Entity, Wildcard, pair } from "@rbxts/jecs";
 import world from "shared/world";
 import Components from "shared/components";
 import { observer, monitor, ref } from "@willy/jecs-utils";
-import { updateHeldItem, watchCharacter } from "client/clientutils/heldItem";
+import { predictEquip, updateHeldItem, watchCharacter } from "client/clientutils/heldItem";
+import { InventoryStore } from "client/ui/stores/InventoryStore";
 
 @Controller()
 export class HeldItemController implements OnStart {
@@ -25,5 +26,13 @@ export class HeldItemController implements OnStart {
 		const player = Players.LocalPlayer;
 		player.CharacterAdded.Connect((character) => watchCharacter(character));
 		if (player.Character) watchCharacter(player.Character);
+
+		let lastHotbarName: string | undefined = undefined;
+		InventoryStore.onChange(() => {
+			const name = InventoryStore.getHotbarItemName();
+			if (name === lastHotbarName) return;
+			lastHotbarName = name;
+			predictEquip(name);
+		});
 	}
 }

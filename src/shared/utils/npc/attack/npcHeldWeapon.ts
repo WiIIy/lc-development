@@ -1,4 +1,4 @@
-// src/shared/utils/npc/attack/npcHeldWeapon.ts  (server only)
+import { Debris, Workspace } from "@rbxts/services";
 import { Entity, Id, OnAdd, pair } from "@rbxts/jecs";
 import world from "shared/world";
 import Components from "shared/components";
@@ -55,6 +55,30 @@ export function setupWeaponLoadout(e: Entity, item: Entity, weapon: NpcWeapon) {
 	world.set(item, Components.ItemModel, model);
 }
 
+const EMPTY_GUN_LIFETIME = 10;
+
+/** an empty gun is just scenery: let it fall, then Debris removes it. No entity, no WorldItem */
+function discardAsDebris(item: Entity, model: Model) {
+	const character = model.Parent;
+	// cut the joints that tie the gun to the arm, keep the ones inside the gun
+	for (const joint of character?.GetDescendants() ?? []) {
+		if (!joint.IsA("JointInstance") && !joint.IsA("WeldConstraint")) continue;
+		const inside0 = joint.Part0?.IsDescendantOf(model) === true;
+		const inside1 = joint.Part1?.IsDescendantOf(model) === true;
+		if (inside0 !== inside1) joint.Destroy();
+	}
+	model.Parent = Workspace;
+	for (const part of model.GetDescendants()) {
+		if (!part.IsA("BasePart")) continue;
+		part.Anchored = false;
+		if (part.Name === "handle") part.CanCollide = true;
+	}
+	Debris.AddItem(model, EMPTY_GUN_LIFETIME);
+	ref.delete(model);
+	world.remove(item, Components.ItemModel);
+	world.delete(item);
+}
+
 /** drops the held weapon the same way a player drop does: tags flip, models.ts spawns the world model */
 world.set(Components.Dead, OnAdd, (e: Entity) => {
 	if (world.has(e, Components.Player)) return; // players are handled by the inventory path
@@ -64,6 +88,12 @@ world.set(Components.Dead, OnAdd, (e: Entity) => {
 
 	const held = world.get(item, Components.ItemModel);
 	const root = world.get(e, Components.Basepart);
+	if (weapon.firearm !== undefined && (world.get(item, Components.ChamberedAmmo) ?? 0) <= 0) {
+		world.remove(e, pair(Components.CurrentlyEquipped, item) as Id);
+		if (held) discardAsDebris(item, held);
+		else world.delete(item);
+		return;
+	}
 	const cf = held?.PrimaryPart?.CFrame ?? root?.CFrame.mul(new CFrame(0, 0.5, -2)) ?? new CFrame();
 
 	detachHeldModel(item);

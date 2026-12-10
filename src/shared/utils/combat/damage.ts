@@ -34,11 +34,11 @@ export function rollStatusEffects(target: Entity, data: { bleedChance: number; f
 	const effect = { startTime: os.clock(), severity: 1, limb };
 	if (!world.has(target, Components.Bleeding) && math.random() < data.bleedChance) {
 		world.set(target, Components.Bleeding, effect);
-		print(`[status] ${target} is bleeding (${limb})`);
+		// print(`[status] ${target} is bleeding (${limb})`);
 	}
 	if (!world.has(target, Components.Fracture) && math.random() < data.fractureChance) {
 		world.set(target, Components.Fracture, { startTime: effect.startTime, severity: 1, limb });
-		print(`[status] ${target} has a fracture (${limb})`);
+		// print(`[status] ${target} has a fracture (${limb})`);
 	}
 }
 

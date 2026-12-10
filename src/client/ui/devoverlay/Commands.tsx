@@ -33,12 +33,12 @@ export function CmdList(): React.Element {
 			BackgroundTransparency={0.1}
 			BackgroundColor3={new Color3(1, 1, 1)}
 			Position={UDim2.fromScale(0.2, 0.1)}
-			Size={UDim2.fromScale(0.4, 0.6)}
+			Size={UDim2.fromScale(0.4, 0.4)}
 			CanvasSize={new UDim2()}
 			AutomaticCanvasSize={"Y"}
 			ScrollingDirection={"Y"}
 		>
-			<uilistlayout SortOrder={"LayoutOrder"} Padding={new UDim(0, 4)} />
+			<uilistlayout SortOrder={"LayoutOrder"} Padding={new UDim(0, 1)} />
 			{lines.map((line, i) => (
 				<textlabel
 					key={line}
@@ -49,8 +49,8 @@ export function CmdList(): React.Element {
 					BackgroundTransparency={1}
 					TextWrapped={true}
 					TextXAlignment={"Left"}
-					TextSize={16}
-					Font={Enum.Font.Code}
+					TextSize={9}
+					// Font={Enum.Font.Code}
 				/>
 			))}
 		</scrollingframe>

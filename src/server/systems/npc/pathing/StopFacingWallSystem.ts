@@ -1,10 +1,9 @@
-//src/server/systems/npc/pathing/StopFacingWallSystem.ts
-
 import { Entity, OnAdd, OnRemove } from "@rbxts/jecs";
 import { Players, Workspace } from "@rbxts/services";
 import { scheduler } from "shared/scheduler";
 import world from "shared/world";
 import { Components } from "shared/components";
+import { getEnemyContainer } from "shared/utils/ecs/spawnNpc";
 import { releaseBody, turnBody, bodyFacing } from "../utils/bodyTurn";
 
 const RAY_COUNT = 8;
@@ -22,7 +21,7 @@ rp.FilterType = Enum.RaycastFilterType.Exclude;
 rp.RespectCanCollide = true;
 
 function refreshParams(npcModel: Instance | undefined) {
-	const ignore: Instance[] = [];
+	const ignore: Instance[] = [getEnemyContainer()];
 	if (npcModel) ignore.push(npcModel);
 	for (const p of Players.GetPlayers()) if (p.Character) ignore.push(p.Character);
 	rp.FilterDescendantsInstances = ignore;
@@ -75,15 +74,18 @@ function pickFacing(eye: Vector3, forward: Vector3): Vector3 | undefined {
 	return CFrame.Angles(0, math.rad(bestI * STEP), 0).mul(forward);
 }
 
+const lookers = world
+	.query(Components.Transform, Components.Basepart, Components.RootJoint, Components.WallLook)
+	.with(Components.StopFacingWalls)
+	.cached();
+
 export const StopFacingWallsSystem = {
 	name: "StopFacingWallsSystem",
 	system: () => {
 		const now = os.clock();
 		const dt = scheduler.getDeltaTime();
 
-		for (const [e, transform, root, joint, wall] of world
-			.query(Components.Transform, Components.Basepart, Components.RootJoint, Components.WallLook)
-			.with(Components.StopFacingWalls)) {
+		for (const [e, transform, root, joint, wall] of lookers) {
 			if (busy(e)) {
 				// walking/fighting is about to use the HRP, fold our twist into it first
 				if (wall.posing) {

@@ -1,10 +1,9 @@
-//src/server/systems/npc/pathing/MemorySystem.ts
-
 import { Players, Workspace } from "@rbxts/services";
 import { Entity, OnAdd, OnRemove } from "@rbxts/jecs";
 import { scheduler } from "shared/scheduler";
 import world from "shared/world";
 import { Components } from "shared/components";
+import { getEnemyContainer } from "shared/utils/ecs/spawnNpc";
 import { flat, bodyFacing, turnBody, releaseBody } from "../utils/bodyTurn";
 
 export const MEMORY_STOP = 1.5;
@@ -35,7 +34,7 @@ rp.FilterType = Enum.RaycastFilterType.Exclude;
 rp.RespectCanCollide = true;
 
 function refreshParams(npcModel: Instance | undefined) {
-	const ignore: Instance[] = [];
+	const ignore: Instance[] = [getEnemyContainer()];
 	if (npcModel) ignore.push(npcModel);
 	for (const p of Players.GetPlayers()) if (p.Character) ignore.push(p.Character);
 	rp.FilterDescendantsInstances = ignore;
@@ -53,6 +52,12 @@ function setGoal(e: Entity, position: Vector3, expiresAt: number) {
 	if (state) state.stale = true; // repath even if the new goal is close to the old one
 }
 
+const lostCapability = world.query(Components.MemoryState).without(Components.PathingMemory).cached();
+const remembering = world
+	.query(Components.MemoryState, Components.Transform, Components.Basepart)
+	.with(Components.PathingMemory)
+	.cached();
+
 export const MemorySystem = {
 	name: "MemorySystem",
 	system: () => {
@@ -60,11 +65,9 @@ export const MemorySystem = {
 		const dt = scheduler.getDeltaTime();
 
 		// capability removed mid-memory
-		for (const [e] of world.query(Components.MemoryState).without(Components.PathingMemory)) finish(e);
+		for (const [e] of lostCapability) finish(e);
 
-		for (const [e, mem, transform, root] of world
-			.query(Components.MemoryState, Components.Transform, Components.Basepart)
-			.with(Components.PathingMemory)) {
+		for (const [e, mem, transform, root] of remembering) {
 			if (world.has(e, Components.Dead)) {
 				finish(e);
 				continue;

@@ -7,10 +7,10 @@ import { OUT_OF_RANGE_OVERRIDE } from "shared/data/npcs/stats/combatDefaults";
 import { getNpcWeapon } from "shared/utils/npc/attack/getNpcWeapon";
 import { actionRange, emptyGunActions, flatDistance, isCapable, isFree, isOutOfAmmo, needsReload, pickWeighted } from "shared/utils/npc/attack/combatRules";
 
-const stunned = world.query(Components.ComboState).with(Components.Stunned).cached();
+const stunned = world.query(Components.ComboState).with(Components.Stunned).without(Components.Player).cached();
 const becameReactive = world.query(Components.ComboState).with(Components.Reactive).cached();
-const combatOff = world.query(Components.ComboState).without(Components.Attacks).cached();
-const lostTarget = world.query(Components.ComboState).without(pair(Components.Target, Wildcard)).cached();
+const combatOff = world.query(Components.ComboState).without(Components.Attacks).without(Components.Player).cached();
+const lostTarget = world.query(Components.ComboState).without(pair(Components.Target, Wildcard)).without(Components.Player).cached();
 
 const brains = world
 	.query(Components.Transform, Components.TargetTransform)

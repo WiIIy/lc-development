@@ -10,10 +10,10 @@ import { AnimationUtils } from "shared/utils/visual/animationUtil";
 const reloaders = world
 	.query(Components.Attacks)
 	.with(pair(Components.Target, Wildcard))
-	.without(Components.Attacking, Components.ActionRequest, Components.Stunned, Components.Dead)
+	.without(Components.Attacking, Components.ActionRequest, Components.Stunned, Components.Dead, Components.Player)
 	.cached();
-const focusing = world.query(Components.Attacking).cached();
-const animated = world.query(Components.Animator).cached();
+const focusing = world.query(Components.Attacking).without(Components.Player).cached();
+const animated = world.query(Components.Animator).without(Components.Player).cached();
 
 /** true once every `seconds` */
 function every(seconds: number) {

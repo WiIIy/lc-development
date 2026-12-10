@@ -7,6 +7,7 @@ import { initMedicalStats } from "shared/utils/medical/medicalStats";
 import { server } from "shared/network";
 import Replecs from "@rbxts/replecs";
 import { Entity, Id, Name, pair, TagDiscriminator } from "@rbxts/jecs";
+import { ragdollCharacter } from "../npc/interaction/ragdollCharacter";
 
 export const FRIENDLY_WILLY_NAME = "FriendlyWilly";
 
@@ -26,12 +27,28 @@ export function setupFriendlyWilly(overrides: MedicalOverrides = {}): Model | un
 		return undefined;
 	}
 
+	humanoid.BreakJointsOnDeath = false; // keep the joints so the ragdoll can take over
+
+	humanoid.Died.Once(() => {
+		if (!world.contains(entity)) return;
+		world.add(entity, Components.Dead);
+		ragdollCharacter(model as Parameters<typeof ragdollCharacter>[0]);
+
+		// let other systems see Dead first, then wipe everything
+		task.delay(0.5, () => {
+			if (!world.contains(entity)) return;
+			ref.delete(model);
+			world.delete(entity);
+		});
+	});
+
 	const entity = ref(model); // set before anything that looks the entity up by model
 	server.set_networked(entity);
 	server.set_reliable(entity, Components.Ally);
 	server.set_reliable(entity, Components.Health);
 	server.set_reliable(entity, Components.ActiveStatusEffects);
 
+	if (!world.contains(entity) || humanoid.Health <= 0) return;
 	task.delay(1, () => {
 		world.set(entity, Name, model.Name);
 		world.set(entity, Components.Model, model);

@@ -25,7 +25,7 @@ const meleeStrike: MoveCallback = {
 			warn(`[meleeStrike] weapon "${weapon.id}" has no data for move "${moveName}"`);
 			return;
 		}
-		print(`[${moveName}] ${registerMeleeHit(entity, moveName, move, weapon.id)}`);
+		// print(`[${moveName}] ${registerMeleeHit(entity, moveName, move, weapon.id)}`);
 	},
 };
 

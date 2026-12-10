@@ -80,7 +80,7 @@ export function fireNpcShot(e: Entity, weapon: NpcWeapon, focused: boolean): boo
 			const humanoid = model?.FindFirstChildOfClass("Humanoid");
 			const target = model !== undefined ? entityOfCharacter(model) : undefined;
 			if (humanoid !== undefined && target === undefined) {
-				warn(`[npcFirearm] hit ${model!.Name} but it has no entity (ref.find failed)`);
+				// warn(`[npcFirearm] hit ${model!.Name} but it has no entity (ref.find failed)`);
 			}
 			if (humanoid !== undefined && target !== undefined && canDamage(e, target)) {
 				const base = result.Instance.Name === "Head" ? f.headDamage : f.damage;

@@ -13,6 +13,7 @@ import { SpareItem, SpareItems } from "./SpareItems";
 import { HOTBAR_SLOT_NUMBERS, BACKPACK_SLOT_NUMBERS, VALID_HOTBAR_SLOTS } from "shared/data/items/all";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { SpareItemCategories } from "shared/data/items/stats/ammoStats";
+import { useSlotLayouts } from "../hooks/useSlotLayouts";
 
 //Notes
 //add shift clicking
@@ -20,11 +21,6 @@ import { SpareItemCategories } from "shared/data/items/stats/ammoStats";
 
 // const HOTBAR_SLOT_NUMBERS = ["H1", "H2", "H3", "H4", "H5", "H6", "H7"];
 // const BACKPACK_SLOT_NUMBERS = ["B1", "B2", "B3", "B4", "B5", "B6", "B7"];
-
-export type SlotLayoutData = {
-	position: UDim2;
-	size: UDim2;
-};
 
 const SELECT_SLOT_ACTIONS = HOTBAR_SLOT_NUMBERS.map((n) => `SelectHotbarSlot${n}`);
 
@@ -153,8 +149,10 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 	//   // 		{ amount: 0, slot: "B7", slotType: "Backpack" },
 	//   //   ] as ItemData[])
 	//   ;
-	const [hotbarSlotLayouts, setHotbarSlotLayouts] = useState<SlotLayouts>({});
-	const [backpackSlotLayouts, setBackpackSlotLayouts] = useState<SlotLayouts>({});
+	const hotbarSlotLayouts = useSlotLayouts(hotbarSlotsRef, inventoryRef, HOTBAR_SLOT_NUMBERS);
+	const backpackSlotLayouts = useSlotLayouts(backpackSlotsRef, inventoryRef, BACKPACK_SLOT_NUMBERS, [
+		backPackVisible,
+	]);
 
 	useEffect(() => {
 		const inputBegan = UserInputService.InputBegan.Connect((inp, proc) => {
@@ -205,69 +203,70 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 		RemoteEvents.requestMoveOrSwapItem.fire(item.slot, emptySlot);
 	};
 
+	//deprecated. now use useSlotLayout.tsx
 	//-- useEffect calls are for calculating positions when screen is resized
-	useEffect(() => {
-		const slotsContainer = hotbarSlotsRef.current;
-		const inventoryContainer = inventoryRef.current;
-		// print(slotsContainer, inventoryContainer)
-		if (!slotsContainer || !inventoryContainer) return;
+	// useEffect(() => {
+	// 	const slotsContainer = hotbarSlotsRef.current;
+	// 	const inventoryContainer = inventoryRef.current;
+	// 	// print(slotsContainer, inventoryContainer)
+	// 	if (!slotsContainer || !inventoryContainer) return;
 
-		const calculateLayouts = () => {
-			const inventoryAbsPos = inventoryContainer.AbsolutePosition;
-			const newLayouts: SlotLayouts = {};
-			const children = slotsContainer.GetChildren().filter((c): c is Frame => c.IsA("Frame"));
-			children.forEach((child, index) => {
-				const slotId = HOTBAR_SLOT_NUMBERS[index];
-				if (slotId) {
-					const relativePosition = child.AbsolutePosition.sub(inventoryAbsPos);
-					newLayouts[slotId] = {
-						position: UDim2.fromOffset(relativePosition.X, relativePosition.Y),
-						size: UDim2.fromOffset(child.AbsoluteSize.X, child.AbsoluteSize.Y),
-					};
-				}
-			});
-			setHotbarSlotLayouts(newLayouts);
-		};
+	// 	const calculateLayouts = () => {
+	// 		const inventoryAbsPos = inventoryContainer.AbsolutePosition;
+	// 		const newLayouts: SlotLayouts = {};
+	// 		const children = slotsContainer.GetChildren().filter((c): c is Frame => c.IsA("Frame"));
+	// 		children.forEach((child, index) => {
+	// 			const slotId = HOTBAR_SLOT_NUMBERS[index];
+	// 			if (slotId) {
+	// 				const relativePosition = child.AbsolutePosition.sub(inventoryAbsPos);
+	// 				newLayouts[slotId] = {
+	// 					position: UDim2.fromOffset(relativePosition.X, relativePosition.Y),
+	// 					size: UDim2.fromOffset(child.AbsoluteSize.X, child.AbsoluteSize.Y),
+	// 				};
+	// 			}
+	// 		});
+	// 		setHotbarSlotLayouts(newLayouts);
+	// 	};
 
-		const taskHandle = task.delay(0, calculateLayouts);
-		const connection = slotsContainer.GetPropertyChangedSignal("AbsoluteSize").Connect(calculateLayouts);
+	// 	const taskHandle = task.delay(0, calculateLayouts);
+	// 	const connection = slotsContainer.GetPropertyChangedSignal("AbsoluteSize").Connect(calculateLayouts);
 
-		return () => {
-			task.cancel(taskHandle);
-			connection.Disconnect();
-		};
-	}, []);
+	// 	return () => {
+	// 		task.cancel(taskHandle);
+	// 		connection.Disconnect();
+	// 	};
+	// }, []);
 
-	useEffect(() => {
-		const slotsContainer = backpackSlotsRef.current;
-		const inventoryContainer = inventoryRef.current;
-		if (!slotsContainer || !inventoryContainer) return;
+	// useEffect(() => {
+	// 	const slotsContainer = backpackSlotsRef.current;
+	// 	const inventoryContainer = inventoryRef.current;
+	// 	if (!slotsContainer || !inventoryContainer) return;
 
-		const calculateLayouts = () => {
-			const inventoryAbsPos = inventoryContainer.AbsolutePosition;
-			const newLayouts: SlotLayouts = {};
-			const children = slotsContainer.GetChildren().filter((c): c is Frame => c.IsA("Frame"));
-			children.forEach((child, index) => {
-				const slotId = BACKPACK_SLOT_NUMBERS[index];
-				if (slotId) {
-					const relativePosition = child.AbsolutePosition.sub(inventoryAbsPos);
-					newLayouts[slotId] = {
-						position: UDim2.fromOffset(relativePosition.X, relativePosition.Y),
-						size: UDim2.fromOffset(child.AbsoluteSize.X, child.AbsoluteSize.Y),
-					};
-				}
-			});
-			setBackpackSlotLayouts(newLayouts);
-		};
+	// 	const calculateLayouts = () => {
+	// 		const inventoryAbsPos = inventoryContainer.AbsolutePosition;
+	// 		const newLayouts: SlotLayouts = {};
+	// 		const children = slotsContainer.GetChildren().filter((c): c is Frame => c.IsA("Frame"));
+	// 		children.forEach((child, index) => {
+	// 			const slotId = BACKPACK_SLOT_NUMBERS[index];
+	// 			if (slotId) {
+	// 				const relativePosition = child.AbsolutePosition.sub(inventoryAbsPos);
+	// 				newLayouts[slotId] = {
+	// 					position: UDim2.fromOffset(relativePosition.X, relativePosition.Y),
+	// 					size: UDim2.fromOffset(child.AbsoluteSize.X, child.AbsoluteSize.Y),
+	// 				};
+	// 			}
+	// 		});
+	// 		setBackpackSlotLayouts(newLayouts);
+	// 	};
 
-		const taskHandle = task.delay(0, calculateLayouts);
-		const connection = slotsContainer.GetPropertyChangedSignal("AbsoluteSize").Connect(calculateLayouts);
+	// 	const taskHandle = task.delay(0, calculateLayouts);
+	// 	const connection = slotsContainer.GetPropertyChangedSignal("AbsoluteSize").Connect(calculateLayouts);
 
-		return () => {
-			task.cancel(taskHandle);
-			connection.Disconnect();
-		};
-	}, []);
+	// 	return () => {
+	// 		task.cancel(taskHandle);
+	// 		connection.Disconnect();
+	// 	};
+	// }, []);
 
 	return (
 		<frame key={"Inventory"} ref={inventoryRef} Size={UDim2.fromScale(1, 1)} BackgroundTransparency={1}>

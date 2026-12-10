@@ -26,17 +26,18 @@ const DIRECTIONS: Record<SelfMovement, [number, number]> = {
 const lostTarget = world
 	.query(Components.CloseQuarters)
 	.with(Components.Reactive)
-	.without(pair(Components.Target, Wildcard))
+	.without(pair(Components.Target, Wildcard), Components.Player)
 	.cached();
 const combatOff = world
 	.query(Components.CloseQuarters)
 	.with(Components.Reactive)
-	.without(Components.Attacks)
+	.without(Components.Attacks, Components.Player)
 	.cached();
 
 const movers = world
 	.query(Components.Transform, Components.TargetTransform, Components.Humanoid)
 	.with(Components.Reactive, Components.Attacks, pair(Components.Target, Wildcard))
+	.without(Components.Player)
 	.cached();
 
 export const ReactiveMovementSystem = {
@@ -75,9 +76,7 @@ export const ReactiveMovementSystem = {
 			const right = forward.Cross(Vector3.yAxis);
 			const direction = forward.mul(forwardAmount).add(right.mul(rightAmount));
 
-			humanoid.MoveTo(
-				direction.Magnitude < 0.01 ? position : position.add(direction.Unit.mul(STEP)),
-			);
+			humanoid.MoveTo(direction.Magnitude < 0.01 ? position : position.add(direction.Unit.mul(STEP)));
 		}
 	},
 };

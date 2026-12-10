@@ -52,11 +52,9 @@ export namespace InventoryStore {
 RemoteEvents.inventorySync.connect((Items: ItemData[], _currentSlot: string) => {
 	// Update Items
 	inventoryItems = Items;
-	inventoryChanged.Fire();
+	const slotChanged = currentSlot !== _currentSlot;
+	currentSlot = _currentSlot;
 
-	// Update currentSlot
-	if (currentSlot !== _currentSlot) {
-		currentSlot = _currentSlot;
-		currentSlotChanged.Fire();
-	}
+	inventoryChanged.Fire();
+	if (slotChanged) currentSlotChanged.Fire();
 });

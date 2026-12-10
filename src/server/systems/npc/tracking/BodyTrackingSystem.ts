@@ -2,6 +2,7 @@ import { scheduler } from "shared/scheduler";
 import world from "shared/world";
 import { Components } from "shared/components";
 import { OnAdd, OnRemove } from "@rbxts/jecs";
+import { bodyPosed } from "../utils/bodyTurn";
 import { getLookPoint } from "../utils/lookPoint";
 
 const TURN_RATE = 24;
@@ -35,6 +36,7 @@ export const BodyTrackingSystem = {
 			const look = getLookPoint(e);
 
 			if (look === undefined) {
+				if (bodyPosed(e)) continue; // memory turn or wall look owns the torso
 				idleUntil.set(e, now + IDLE_RECHECK);
 				release(root, joint);
 				if (humanoid && !humanoid.AutoRotate) humanoid.AutoRotate = true; // walk facing is normal again

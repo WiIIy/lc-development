@@ -1,3 +1,4 @@
+//src/client/inputhandlers/UIHandler.ts
 import { UserInputService } from "@rbxts/services";
 import { Character } from "@rbxts/wcs";
 import { predictEquip, updateHeldItem } from "client/clientutils/heldItem";
@@ -20,7 +21,7 @@ export const UIHandlers: Partial<Record<Action, (char: Character, input: InputOb
 	[Action.ContinueDialogue]: (char, input, active) => {},
 	[Action.DropItem]: (char, input, active) => {
 		RemoteEvents.requestDropItem("H" + InventoryStore.getCurrentSlot());
-		predictEquip(undefined)
+		predictEquip(undefined);
 		// updateHeldItem();
 	},
 };
