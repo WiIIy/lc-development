@@ -13,7 +13,7 @@ export const MEDICAL_OFFSETS: Record<string, C0Offset> = {
 	},
 	IFAK: {
 		position: new Vector3(-0.241, -1.02, -0.55),
-		orientation: new Vector3(-90, 90, 0),
+		orientation: new Vector3(90, -90, 0),
 		leftSpin: new Vector3(), // done
 	},
 	Magnesium: {

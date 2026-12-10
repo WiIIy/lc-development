@@ -17,7 +17,7 @@ export const FIREARM_OFFSETS: Record<string, C0Offset> = {
 		leftSpin: new Vector3(),
 	},
 	M10: {
-		position: new Vector3(0.2, -0.856, -0.694),
+		position: new Vector3(-0.3, -0.856, -0.694),
 		orientation: new Vector3(90, 180, 0),
 		leftSpin: new Vector3(),
 	},
@@ -27,7 +27,7 @@ export const FIREARM_OFFSETS: Record<string, C0Offset> = {
 		leftSpin: new Vector3(),
 	},
 	Serpent: {
-		position: new Vector3(0.233, -0.932, -0.6),
+		position: new Vector3(-0.2, -0.932, -0.6),
 		orientation: new Vector3(-90, 0, 0),
 		leftSpin: new Vector3(),
 	},
