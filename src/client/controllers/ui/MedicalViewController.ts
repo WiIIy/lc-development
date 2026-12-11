@@ -4,7 +4,7 @@ import { subscribe } from "@rbxts/charm";
 import Make from "@rbxts/make";
 import { ContextActionService, Players, UserInputService, Workspace } from "@rbxts/services";
 import { medicalViewActive, medicalSitting } from "client/clientAtoms";
-import { medicalCam, MEDICAL_DEFAULT_PITCH, handReleaseListeners } from "client/clientutils/medicalViewState";
+import { medicalCam, handReleaseListeners, getMedicalDefaultPitch } from "client/clientutils/medicalViewState";
 import { predictEquip, predictSlot } from "client/clientutils/heldItem";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { RemoteEvents } from "client/network";
@@ -13,11 +13,11 @@ import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
 import { getOriginalJointC0s } from "../visual/HeadMovementController";
 
 // ---- camera tuning ----
-const CAM_OFFSET = new Vector3(0, 1.5, -0.4); // body space, relative to the head. +Y up, +Z behind
+const CAM_OFFSET = new Vector3(0, 1, -1); // body space, relative to the head. +Y up, +Z behind
 const CAM_FOV = 70;
 
 // ---- look zones ----
-const TOP_ZONE = 0.14;
+const TOP_ZONE = 0.1;
 const CORNER_ZONE = 0.2;
 const LOOK_FORWARD_PITCH = math.rad(5);
 const SIDE_LOOK_YAW = math.rad(50);
@@ -26,7 +26,7 @@ const CAM_SMOOTH = 6;
 
 // ---- arm tuning ----
 const ARM_LENGTH = 1.5; // R6: joint is 0.5 below the arm top, tip is 1.5 further down
-const SHOULDER_SHIFT_MAX = 0.3;
+const SHOULDER_SHIFT_MAX = 1;
 const HAND_PLANE_DROP = 0.5; // hand plane sits this far below the shoulder
 const ARM_SMOOTH = 14;
 const HANDLE_SIZE = 44;
@@ -60,6 +60,11 @@ export class MedicalViewController implements OnStart, OnRender {
 	private handles = new Map<Hand, Handle>();
 	private connections: RBXScriptConnection[] = [];
 	
+	private activeButton?: Enum.UserInputType;
+	private pinned = new Map<Hand, Vector3>(); // torso-space target of held arms
+	private lastTarget = new Map<Hand, Vector3>(); // last world target while dragging
+
+	private prevWalkSpeed = 16; private prevJumpPower = 50; private prevUseJumpPower = true;
 
 	onStart(): void {
 		subscribe(medicalViewActive, (active) => (active ? this.enter() : this.exit()));
@@ -70,20 +75,26 @@ export class MedicalViewController implements OnStart, OnRender {
 	}
 
 	// ---------- API ----------
-	beginHandDrag(hand: Hand): boolean {
+	beginHandDrag(hand: Hand, button: Enum.UserInputType = Enum.UserInputType.MouseButton1): boolean {
 		if (!medicalViewActive()) return false;
 		if (this.activeHand !== undefined && this.activeHand !== hand) return false;
 		this.activeHand = hand;
+		this.activeButton = button;
+		if (button === Enum.UserInputType.MouseButton1) this.pinned.delete(hand); // left grab releases a hold
 		const h = this.handles.get(hand);
 		if (h) h.frame.BackgroundTransparency = 0.3;
 		return true;
 	}
-	endHandDrag() {
-		if (this.activeHand !== undefined) {
-			const h = this.handles.get(this.activeHand);
+	endHandDrag(pin = false) {
+		const hand = this.activeHand;
+		if (hand !== undefined) {
+			const h = this.handles.get(hand);
 			if (h) h.frame.BackgroundTransparency = 0.7;
+			const last = this.lastTarget.get(hand);
+			if (pin && last && this.joints) this.pinned.set(hand, this.joints.torso.CFrame.PointToObjectSpace(last));
 		}
 		this.activeHand = undefined;
+		this.activeButton = undefined;
 	}
 	getActiveHand() {
 		return this.activeHand;
@@ -107,13 +118,26 @@ export class MedicalViewController implements OnStart, OnRender {
 			origLeft: orig.left ?? left.C0,
 		};
 
+		const hum = char.FindFirstChildOfClass("Humanoid");
+		if (hum) {
+			this.prevWalkSpeed = hum.WalkSpeed;
+			this.prevJumpPower = hum.JumpPower;
+			this.prevUseJumpPower = hum.UseJumpPower;
+			hum.WalkSpeed = 0;
+			hum.UseJumpPower = true;
+			hum.JumpPower = 0;
+		}
+		root.AssemblyLinearVelocity = Vector3.zero;
+		root.AssemblyAngularVelocity = Vector3.zero;
+		root.Anchored = true;   // in enter()
+
 		// camera
 		const cam = Workspace.CurrentCamera!;
 		this.prevFov = cam.FieldOfView;
 		medicalCam.offset = CAM_OFFSET;
 		medicalCam.fov = CAM_FOV;
 		medicalCam.yaw = 0;
-		medicalCam.pitch = MEDICAL_DEFAULT_PITCH;
+		medicalCam.pitch = getMedicalDefaultPitch(medicalSitting());
 
 		// empty hands on the client too (the server does the real unequip)
 		predictEquip(undefined);
@@ -146,12 +170,11 @@ export class MedicalViewController implements OnStart, OnRender {
 
 		this.connections.push(
 			UserInputService.InputEnded.Connect((inp) => {
-				if (inp.UserInputType !== Enum.UserInputType.MouseButton1) return;
 				const hand = this.activeHand;
-				if (hand === undefined) return;
+				if (hand === undefined || inp.UserInputType !== this.activeButton) return;
 				const pos = UserInputService.GetMouseLocation();
 				for (const l of handReleaseListeners) l(hand, pos);
-				this.endHandDrag();
+				this.endHandDrag(inp.UserInputType === Enum.UserInputType.MouseButton2);
 			}),
 		);
 
@@ -171,6 +194,21 @@ export class MedicalViewController implements OnStart, OnRender {
 			h.tip.Destroy();
 		}
 		this.handles.clear();
+
+		this.pinned.clear();
+		this.lastTarget.clear();
+		this.activeButton = undefined;
+
+		const hum = Players.LocalPlayer.Character?.FindFirstChildOfClass("Humanoid");
+		if (hum) {
+			hum.WalkSpeed = this.prevWalkSpeed;
+			hum.UseJumpPower = this.prevUseJumpPower;
+			hum.JumpPower = this.prevJumpPower;
+		}
+
+		const char = Players.LocalPlayer.Character;
+		const root = char?.FindFirstChild("HumanoidRootPart") as BasePart;
+		root.Anchored = false;   // in enter()
 
 		ContextActionService.UnbindAction("MedicalSinkMovement");
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter;
@@ -235,7 +273,11 @@ export class MedicalViewController implements OnStart, OnRender {
 		Make("UIStroke", { Thickness: 3, Color: new Color3(1, 1, 1), Parent: frame });
 
 		frame.InputBegan.Connect((inp) => {
-			if (inp.UserInputType === Enum.UserInputType.MouseButton1) this.beginHandDrag(hand);
+			if (
+				inp.UserInputType === Enum.UserInputType.MouseButton1 ||
+				inp.UserInputType === Enum.UserInputType.MouseButton2
+			)
+				this.beginHandDrag(hand, inp.UserInputType);
 		});
 		this.handles.set(hand, { gui, frame, tip });
 	}
@@ -254,7 +296,7 @@ export class MedicalViewController implements OnStart, OnRender {
 		const ny = mouse.Y / vp.Y;
 
 		let targetYaw = 0;
-		let targetPitch = MEDICAL_DEFAULT_PITCH;
+		let targetPitch = getMedicalDefaultPitch(medicalSitting());
 
 		if (this.activeHand !== undefined) {
 			targetYaw = -(nx - 0.5) * 2 * HAND_LEAN_YAW;
@@ -296,8 +338,13 @@ export class MedicalViewController implements OnStart, OnRender {
 
 	/** One-bone IK. Returns the C0 that makes the arm's hand tip point at the cursor. */
 	private armTarget(hand: Hand, j: Joints, cam: Camera, mouse: Vector2): CFrame {
+		
 		const origC0 = hand === "Right" ? j.origRight : j.origLeft;
-		if (this.activeHand !== hand) return origC0;
+		const pinnedLocal = this.pinned.get(hand);
+		if (this.activeHand !== hand && pinnedLocal === undefined) return origC0;
+
+		// if (this.activeHand !== hand) return origC0;
+		
 
 		const joint = hand === "Right" ? j.right : j.left;
 		const c1 = joint.C1;
@@ -310,11 +357,18 @@ export class MedicalViewController implements OnStart, OnRender {
 		const ray = cam.ViewportPointToRay(mouse.X, mouse.Y);
 		const planeY = shoulder.Y - HAND_PLANE_DROP;
 		let target: Vector3;
-		if (ray.Direction.Y < -0.01) {
-			const t = math.clamp((planeY - ray.Origin.Y) / ray.Direction.Y, 0, 40);
-			target = ray.Origin.add(ray.Direction.mul(t));
+		if (this.activeHand === hand) {
+			const ray = cam.ViewportPointToRay(mouse.X, mouse.Y);
+			const planeY = shoulder.Y - HAND_PLANE_DROP;
+			if (ray.Direction.Y < -0.01) {
+				const t = math.clamp((planeY - ray.Origin.Y) / ray.Direction.Y, 0, 40);
+				target = ray.Origin.add(ray.Direction.mul(t));
+			} else {
+				target = ray.Origin.add(ray.Direction.mul(8));
+			}
+			this.lastTarget.set(hand, target);
 		} else {
-			target = ray.Origin.add(ray.Direction.mul(8)); // looking up: just point along the ray
+			target = torsoCF.PointToWorldSpace(pinnedLocal!);
 		}
 
 		const toTarget = target.sub(shoulder);
