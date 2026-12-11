@@ -1,3 +1,4 @@
+//src/shared/data/profile/defaultKeybinds.ts
 export enum Action {
 	//player gamme actions
 	LightAttack = "LightAttack", //LMB
@@ -77,6 +78,7 @@ export enum Action {
 	LoadoutSelector = "LoadoutSelector", //L
 	HideViewmodel = "HideViewmodel", //H
 	SeeEnemyHidingSpots = "SeeEnemyHidingSpots", //N
+	MedicalView = "MedicalView", //Y
 
 	TestArms = "TestArms", //V
 
@@ -167,6 +169,7 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.TestArms]: [Enum.KeyCode.V],
 
 	[Action.KillBind]: [Enum.KeyCode.Zero],
+	[Action.MedicalView]: [Enum.KeyCode.Y],
 };
 
 // export enum ActionCategory {

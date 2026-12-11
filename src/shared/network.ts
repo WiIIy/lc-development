@@ -89,6 +89,7 @@ interface ClientToServerEvents {
 	requestSetHand: (hand: "Right" | "Left") => void;
 	requestSitUnsit: (seat?: Seat) => void;
 	requestKillLogHistory: () => void;
+	setMedicalView: (active: boolean, sitting: boolean) => void;
 }
 
 interface ServerToClientEvents {

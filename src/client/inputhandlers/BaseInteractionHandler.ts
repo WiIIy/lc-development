@@ -108,4 +108,5 @@ export const BaseInteractionHandlers: Partial<
 			predictEquip(target.Name);
 		}
 	},
+	
 };

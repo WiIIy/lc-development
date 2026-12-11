@@ -3,7 +3,12 @@
 // The server makes the real decision. These checks only stop animations it would refuse anyway.
 import { Players } from "@rbxts/services";
 import { ref } from "@willy/jecs-utils";
-import { getMeleeStats, getAllAnimationIds, resolveBlockAnimation, resolveMoveAnimation } from "shared/data/items/playerStats/melee";
+import {
+	getMeleeStats,
+	getAllAnimationIds,
+	resolveBlockAnimation,
+	resolveMoveAnimation,
+} from "shared/data/items/playerStats/melee";
 // import { allAnimationIds, resolveAnimationId } from "shared/data/items/placeholderAnimations";
 import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
 

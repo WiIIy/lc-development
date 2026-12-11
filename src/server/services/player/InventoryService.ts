@@ -82,6 +82,7 @@ export class InventoryService implements OnStart {
 	private readonly heldHands = new Map<Player, Hand>();
 	private readonly pickupInterceptors: PickupInterceptor[] = [];
 	private readonly equippedSkills = new Map<Player, { character: Character; skills: Map<SkillClass, Skill> }>();
+	private readonly medicalHidden = new Set<Player>();
 
 	public registerPickupInterceptor(fn: PickupInterceptor) {
 		this.pickupInterceptors.push(fn);
@@ -322,10 +323,11 @@ export class InventoryService implements OnStart {
 		this.notifySync(player, profile);
 
 		const currentSlotItem = findItemBySlot(profile.Data.Items, "H" + profile.Data.currentSlot) as ItemData;
+		const heldName = this.medicalHidden.has(player) ? EMPTY_ITEM_NAME : (currentSlotItem.name ?? EMPTY_ITEM_NAME);
 		const playerEntity = ref.find(player);
 		const assetModel = ItemAssets[currentSlotItem.name];
 
-		const currentItemName = currentSlotItem?.name ?? EMPTY_ITEM_NAME;
+		const currentItemName = heldName; // was: currentSlotItem?.name ?? EMPTY_ITEM_NAME
 		this.accessoryService.syncItemAccessories(player, profile.Data.Items, currentItemName);
 
 		if (playerEntity === undefined) return;
@@ -342,10 +344,7 @@ export class InventoryService implements OnStart {
 
 		// skills follow the item: empty slot = fists
 		if (wcsCharacter !== undefined) {
-			const equippedName =
-				currentSlotItem.name === undefined || currentSlotItem.name === EMPTY_ITEM_NAME
-					? FISTS_ID
-					: currentSlotItem.name;
+			const equippedName = heldName === EMPTY_ITEM_NAME ? FISTS_ID : heldName;
 			this.applySkills(player, wcsCharacter, equippedName);
 		}
 
@@ -354,11 +353,10 @@ export class InventoryService implements OnStart {
 		const inventory = world.get(playerEntity, Components.Inventory);
 		if (inventory === undefined) return;
 
-		if (currentSlotItem.name === undefined || currentSlotItem.name === EMPTY_ITEM_NAME) {
-			// empty slot = bare hands
+		if (heldName === EMPTY_ITEM_NAME) {
 			this.equipFists(playerEntity);
 			return;
-		}
+		}	
 
 		if (!assetModel) {
 			print("SYNCCLIENTINVENTORY: asset model missing");
@@ -377,7 +375,7 @@ export class InventoryService implements OnStart {
 		const char = player.Character;
 		if (char === undefined) return;
 
-		this.equipModel(player, playerEntity, itemEntity, currentSlotItem.name);
+		this.equipModel(player, playerEntity, itemEntity, heldName);
 
 		if (!wcsCharacter) {
 			print("no wcs character");
@@ -883,5 +881,16 @@ export class InventoryService implements OnStart {
 		for (const skillClass of wanted) {
 			if (!entry.skills.has(skillClass)) entry.skills.set(skillClass, new skillClass(wcsCharacter));
 		}
+	}
+
+	public setHeldHidden(player: Player, hidden: boolean) {
+		if (this.medicalHidden.has(player) === hidden) return;
+		if (hidden) this.medicalHidden.add(player);
+		else this.medicalHidden.delete(player);
+		this.syncClientInventory(player); // re-runs the equip logic
+	}
+
+	public isHeldHidden(player: Player) {
+		return this.medicalHidden.has(player);
 	}
 }

@@ -2,7 +2,14 @@
 import { Players, UserInputService, Workspace } from "@rbxts/services";
 import { Character } from "@rbxts/wcs";
 import { ClientContext } from "shared/ClientContext";
-import { pointedItem, isDragging, pointedInstance, isThirdPerson, hideViewmodel } from "client/clientAtoms";
+import {
+	pointedItem,
+	isDragging,
+	pointedInstance,
+	isThirdPerson,
+	hideViewmodel,
+	medicalViewActive,
+} from "client/clientAtoms";
 import { KEYBINDS, inputIsKey, Action } from "shared/data/profile/defaultKeybinds";
 import { antlerDebuggerDisplaying, debugMenuDisplaying, isAiming } from "shared/sharedAtoms";
 import { getCoverSpotsInRadius } from "shared/utils/npc/pathfinding/getCoverSpotInRadius";
@@ -42,6 +49,8 @@ function isModifierActive(keyCode: Enum.KeyCode): boolean {
 	}
 	return UserInputService.IsKeyDown(keyCode);
 }
+
+const MEDICAL_ALLOWED = new Set<Action>([Action.MedicalView, Action.DebugMenu, Action.DebugMenuAlt]);
 
 // actions that must NOT fire while Shift is held (unless their own bind includes Shift)
 const SHIFT_INTOLERANT = new Set<Action>([
@@ -264,10 +273,9 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 
 	// 3. Execute handlers for all matching actions that have defined logic
 	for (const action of matchedActions) {
+		if (medicalViewActive() && !MEDICAL_ALLOWED.has(action)) continue;
 		const handler = ActionHandlers[action];
-		if (handler) {
-			handler(character, input, isInputBegan);
-		}
+		if (handler) handler(character, input, isInputBegan);
 	}
 }
 

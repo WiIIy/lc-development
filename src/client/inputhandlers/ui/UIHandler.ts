@@ -1,6 +1,7 @@
 //src/client/inputhandlers/UIHandler.ts
 import { UserInputService } from "@rbxts/services";
 import { Character } from "@rbxts/wcs";
+import { medicalViewActive, medicalSitting } from "client/clientAtoms";
 import { predictEquip, updateHeldItem } from "client/clientutils/heldItem";
 import { RemoteEvents } from "client/network";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
@@ -23,5 +24,10 @@ export const UIHandlers: Partial<Record<Action, (char: Character, input: InputOb
 		RemoteEvents.requestDropItem("H" + InventoryStore.getCurrentSlot());
 		predictEquip(undefined);
 		// updateHeldItem();
+	},
+	[Action.MedicalView]: (char, input, active) => {
+		if (!active) return; // toggle on press only
+		if (!medicalViewActive()) medicalSitting(false); // standing by default
+		medicalViewActive(!medicalViewActive());
 	},
 };

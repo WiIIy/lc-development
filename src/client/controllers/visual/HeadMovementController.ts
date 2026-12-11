@@ -1,5 +1,6 @@
 import { Controller, OnRender, OnStart } from "@flamework/core";
 import { Players, Workspace } from "@rbxts/services";
+import { medicalViewActive } from "client/clientAtoms";
 import { RemoteEvents } from "client/network";
 import { isAiming } from "shared/sharedAtoms";
 
@@ -31,6 +32,10 @@ function resetCharacterCache() {
 	leftShoulderPitchAxis = undefined;
 }
 
+export function getOriginalJointC0s() {
+	return { neck: originalNeckC0, right: originalRightShoulderC0, left: originalLeftShoulderC0 };
+}
+
 @Controller({})
 export class HeadMovementController implements OnStart, OnRender {
 	onStart(): void {
@@ -39,6 +44,7 @@ export class HeadMovementController implements OnStart, OnRender {
 
 	onRender(dt: number): void {
 		lastSentTime += dt;
+		if (medicalViewActive()) return;
 		const character = player.Character;
 		if (!character || !camera) return;
 

@@ -1,3 +1,4 @@
+//src/client/ui/GameApp.tsx
 import React, { Element } from "@rbxts/react";
 import { Inventory } from "./inventory/Inventory";
 import { ItemStatDisplay } from "./inventory/ItemStatDisplay";
@@ -6,12 +7,18 @@ import { PlayerStats } from "./playerstats/PlayerStats";
 import { Monologue } from "./monologue/Monologue";
 import { Crosshair } from "./inventory/Crosshair";
 import { Antler } from "./antler/Antler";
+import { useMedicalView } from "./hooks/useMedicalView";
+import { medicalViewActive } from "client/clientAtoms";
+import { useAtomValue } from "./hooks/useAtomValue";
+import { MedicalMenu } from "./medical/MedicalMenu";
 
 interface GameAppProps {
 	previewMode?: boolean;
 }
 
 export function GameApp({ previewMode = false }: GameAppProps): Element {
+	const medical = useAtomValue(medicalViewActive); 
+
 	return (
 		<frame
 			key="GameApp"
@@ -20,13 +27,18 @@ export function GameApp({ previewMode = false }: GameAppProps): Element {
 			Position={UDim2.fromScale(0.5, 0.5)}
 			AnchorPoint={new Vector2(0.5, 0.5)}
 		>
-			<Inventory previewMode={previewMode} />
+			{!medical && <Inventory previewMode={previewMode} />}
+			{!medical && <PlayerStats previewMode={previewMode} />}
+			<Monologue />
+			{!medical && <Crosshair />}
+			{medical && <MedicalMenu />}
 			{/* <ItemStatDisplay /> */}
 			{/* <DialogueOverlay /> */}
 			{/* <Antler /> */}
-			<PlayerStats previewMode={previewMode} />
+
+			{/* <PlayerStats previewMode={previewMode} />
 			<Monologue />
-			<Crosshair />
+			<Crosshair /> */}
 		</frame>
 	);
 }

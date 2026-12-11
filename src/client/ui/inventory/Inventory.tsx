@@ -1,3 +1,4 @@
+//src/client/ui/inventory/Inventory.tsx
 import React, { Element, useRef, useState, useEffect } from "@rbxts/react";
 import { UserInputService, Players, Workspace, ContextActionService } from "@rbxts/services";
 import { useInventoryItems } from "../hooks/useInventoryItems";

@@ -2,8 +2,9 @@ import { Controller, OnRender, OnStart } from "@flamework/core";
 import { Entity } from "@rbxts/jecs";
 import { promiseR6 } from "@rbxts/promise-character";
 import { Players, UserInputService, Workspace } from "@rbxts/services";
-import { isThirdPerson } from "client/clientAtoms";
+import { isThirdPerson, medicalViewActive } from "client/clientAtoms";
 import { hideUnhideAccessories, registerAccessory, watchCharacter } from "client/clientutils/hideUnhideAccessories";
+import { medicalCam } from "client/clientutils/medicalViewState";
 
 export let localPlayerEntity: Entity | undefined;
 
@@ -77,6 +78,21 @@ export class ViewmodelController implements OnStart, OnRender {
 		const head = this.head;
 		const torso = this.torso;
 		if (head === undefined || torso === undefined || head.Parent === undefined) return;
+
+		// ViewmodelController.ts: update the medical branch (import medicalCam only, drop MEDICAL_CAM_OFFSET)
+		if (medicalViewActive()) {
+			if (this.cam.CameraType !== Enum.CameraType.Scriptable) this.cam.CameraType = Enum.CameraType.Scriptable;
+			head.LocalTransparencyModifier = 1;
+			torso.LocalTransparencyModifier = 0;
+			const [, bodyYaw] = torso.CFrame.ToOrientation();
+			const bodyRot = CFrame.Angles(0, bodyYaw, 0);
+			const origin = head.Position.add(bodyRot.VectorToWorldSpace(medicalCam.offset));
+			this.cam.CFrame = new CFrame(origin)
+				.mul(CFrame.Angles(0, bodyYaw + medicalCam.yaw, 0))
+				.mul(CFrame.Angles(medicalCam.pitch, 0, 0));
+			this.cam.FieldOfView = medicalCam.fov;
+			return;
+		}
 
 		// re-apply every frame: the default camera / wall proximity resets LocalTransparencyModifier
 		// hideUnhideAccessories(!isThirdPerson());

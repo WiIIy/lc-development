@@ -1,3 +1,4 @@
+//src/client/clientAtoms.ts
 import { atom } from "@rbxts/charm";
 import { DossierStore } from "./ui/stores/DossierStore";
 
@@ -74,3 +75,6 @@ export const selectedPreviewDossier = atom<DossierData>(DossierStore.getEquipped
 //havent figured out a way to select. probably just slap another button
 export const currentlyEditedDossierData = atom<DossierData>(); //currently edited only
 export const currentlyEditedDossierActivePage = atom<"1" | "2">("1");
+
+export const medicalViewActive = atom<boolean>(false);
+export const medicalSitting = atom<boolean>(false); // false = standing (default)
