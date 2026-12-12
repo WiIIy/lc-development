@@ -27,11 +27,14 @@ import {
 	ThrowableHandlers,
 	DossierHandlers,
 	UIHandlers,
+	gunHands,
 } from "client/inputhandlers";
 import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
 import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { LoadoutMode, OffhandRole, getLoadoutMode } from "shared/data/items/itemRegistry";
+import { getMode } from "client/clientutils/loadoutMode";
+import { clearAim, setAim } from "client/clientutils/aimState";
 
 // Helper to handle Left/Right modifier key variants seamlessly
 function isModifierActive(keyCode: Enum.KeyCode): boolean {
@@ -59,18 +62,13 @@ const SHIFT_INTOLERANT = new Set<Action>([
 	// e.g. Action.PickupItem, Action.OpenBackpack
 ]);
 
+
 const DEFAULT_HOLD = 0.3;
 const holdThreads = new Map<Action, thread>();
 const holdFired = new Set<Action>();
 const tapStart = new Map<Action, number>();
 
 const bindUses = (a: Action, input: InputObject) => KEYBINDS[a]?.some((k) => inputIsKey(input, k)) ?? false;
-
-function getMode(): LoadoutMode {
-	const char = Players.LocalPlayer.Character;
-	const role = (char?.GetAttribute("OffhandRole") as OffhandRole | undefined) ?? "None";
-	return getLoadoutMode(InventoryStore.getHotbarItemName(), char?.GetAttribute("OffhandItem") as string | undefined, role);
-}
 
 function handleRelease(character: Character, input: InputObject) {
 	holdThreads.forEach((thread, a) => {
@@ -138,6 +136,8 @@ export function isActionBound(action: Action, input: InputObject): boolean {
 	return true;
 }
 
+const baseParry = BaseInteractionHandlers[Action.Parry]!;
+
 // ----------------- Logic Handlers -----------------
 const ActionHandlers = {
 	...BaseInteractionHandlers,
@@ -170,99 +170,16 @@ const ActionHandlers = {
 		// }
 	},
 
-	//reserved keys for UI
+	[Action.Parry]: (char, input, active) => {
+	if (getMode() === "GunMelee") {
+		if (!active) { clearAim(); return; }
+		for (const hand of gunHands("GunMelee")) setAim(hand, true, Action.Parry);
+		return;
+	}
+	baseParry(char, input, active);
+},
 
-	[Action.DebugTracks]: (char, input, active) => {
-		if (!active) return;
-		const animator = AnimationUtils.getAnimator(Players.LocalPlayer.Character!);
-		const vm = Workspace.CurrentCamera!.FindFirstChild("BaseViewmodel") as Model;
-		const animator2 = AnimationUtils.getAnimator(vm);
-		const tracks = animator?.GetPlayingAnimationTracks();
-		const vmtracks = animator2?.GetPlayingAnimationTracks();
-		print("===Character===");
-		tracks?.forEach((track) => {
-			const animId = track.Animation?.AnimationId;
-			const id = animId?.split("=")[1];
-
-			print(id, track.Animation?.Name, track.Priority);
-		});
-		print("===Viewmodel===");
-		vmtracks?.forEach((track) => {
-			const animId = track.Animation?.AnimationId;
-			const id = animId?.split("=")[1];
-
-			print(id, track.Animation?.Name, track.Priority);
-		});
-	},
-	[Action.DebugMenu]: (char, input, active) => {
-		if (active) {
-			debugMenuDisplaying(!debugMenuDisplaying);
-			UserInputService.MouseIconEnabled = getMouseIconEnabled();
-		}
-	},
-	[Action.DebugMenuAlt]: (char, input, active) => {
-		if (active) {
-			debugMenuDisplaying(!debugMenuDisplaying);
-			UserInputService.MouseIconEnabled = getMouseIconEnabled();
-		}
-	},
-	[Action.ToggleCameraMode]: (char, input, active) => {
-		if (!active) return; //only fires on inputbegan
-		print("?");
-		if (!isThirdPerson()) {
-			//go to third person
-
-			isThirdPerson(true);
-
-			if (ClientContext.ViewmodelController) {
-				ClientContext.ViewmodelController.camera = Workspace.CurrentCamera!;
-			}
-			if (ClientContext.PlayerStateController) {
-				ClientContext.PlayerStateController.refreshPlayerList(Players.LocalPlayer);
-			}
-
-			const hum =
-				(Players.LocalPlayer.Character?.FindFirstChild("Humanoid") as Humanoid) ||
-				(Players.LocalPlayer.CharacterAdded.Wait()[0].FindFirstChild("Humanoid") as Humanoid);
-
-			Workspace.CurrentCamera!.CameraSubject = hum;
-			Workspace.CurrentCamera!.CameraType = Enum.CameraType.Custom;
-			hideUnhideAccessories(false);
-		} else {
-			//make it first person
-			isThirdPerson(false);
-
-			if (ClientContext.ViewmodelController) {
-				ClientContext.ViewmodelController.camera = Workspace.CurrentCamera!;
-			}
-			Workspace.CurrentCamera!.CameraType = Enum.CameraType.Scriptable;
-			hideUnhideAccessories(true);
-		}
-	},
-	[Action.LoadoutSelector]: (char, input, active) => {},
-	[Action.HideViewmodel]: (char, input, active) => {
-		if (!active) return;
-
-		const prev = hideViewmodel();
-		const nextState = !prev;
-		hideViewmodel(nextState);
-
-		const cam = Workspace.CurrentCamera;
-		if (!cam) return;
-		const vm = cam.FindFirstChild("BaseViewmodel") as Model | undefined;
-		if (!vm) return;
-
-		for (const desc of vm.GetDescendants()) {
-			if (desc.IsA("BasePart")) {
-				desc.LocalTransparencyModifier = nextState ? 1 : 0;
-			}
-		}
-	},
-	[Action.SeeEnemyHidingSpots]: (char, input, active) => {
-		if (!active) return;
-
-		getCoverSpotsInRadius(Players.LocalPlayer, undefined);
-	},
+	
 } as Record<Action, (char: Character, input: InputObject, active: boolean) => void>;
 
 // ----------------- Input Listener -----------------
@@ -270,12 +187,16 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 	// print(input.KeyCode, input.UserInputState, input.UserInputType)
 	if (!isInputBegan) {
 		const held = getCurrentWCS_Character();
-		if (held && KEYBINDS[Action.Parry]?.some((key) => inputIsKey(input, key))) {
-			BaseInteractionHandlers[Action.Parry]!(held, input, false);
+		if (held) {
+			handleRelease(held, input); // before the gameProcessed check
+			if (KEYBINDS[Action.Parry]?.some((key) => inputIsKey(input, key))) {
+				BaseInteractionHandlers[Action.Parry]!(held, input, false);
+			}
+			if (KEYBINDS[Action.ToggleSprint]?.some((key) => inputIsKey(input, key))) {
+				BaseInteractionHandlers[Action.ToggleSprint]!(held, input, false);
+			}
 		}
-		if (held && KEYBINDS[Action.ToggleSprint]?.some((key) => inputIsKey(input, key))) {
-			BaseInteractionHandlers[Action.ToggleSprint]!(held, input, false); //This stops sprint from sticking if shift is released while a text box has focus:
-		}
+		return;
 	}
 	if (gameProcessed) return;
 
@@ -283,6 +204,7 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 
 	const character = getCurrentWCS_Character();
 	if (!character) return;
+	if (!isInputBegan) { handleRelease(character, input); return; }
 
 	// 1. Gather all actions that match the current input state
 	const matchedActions: Action[] = [];
@@ -333,3 +255,12 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 
 UserInputService.InputBegan.Connect((input, gp) => handleInput(input, gp, true));
 UserInputService.InputEnded.Connect((input, gp) => handleInput(input, gp, false));
+
+function resetInput() {
+	holdThreads.forEach((t) => task.cancel(t));
+	holdThreads.clear();
+	holdFired.clear();
+	tapStart.clear();
+	clearAim();
+}
+UserInputService.WindowFocusReleased.Connect(resetInput);

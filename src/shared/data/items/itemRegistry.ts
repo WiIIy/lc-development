@@ -1,3 +1,4 @@
+import { Akimbo } from "shared/skills/gun/akimbo";
 import { ALL_FIREARMS, ALL_MELEE_WEAPONS } from "./all";
 import { SkillClass } from "./SkillRegistry";
 
@@ -52,7 +53,8 @@ for (const [id, raw] of pairs(RAW_ITEMS)) {
 }
 
 export type OffhandRole = "None" | "Crutch" | "Akimbo";
-export type LoadoutMode = "Single" | "Crutch" | "GunMelee" | "MeleeMelee" | "GunGun";
+export type LoadoutMode = "Single" | "Crutch" | "FistsGun" | "GunMelee" | "MeleeMelee" | "GunGun";
+
 type Kind = "Gun" | "Melee" | "Other";
 
 function kindOf(name: string): Kind {
@@ -87,14 +89,17 @@ export function getOffhandRole(
 	return "None";
 }
 
+const isBare = (n: string | undefined) => n === undefined || n === "" || n === "fists";
+
 export function getLoadoutMode(main: string | undefined, off: string | undefined, role: OffhandRole): LoadoutMode {
 	if (role === "Crutch") return "Crutch";
 	if (role !== "Akimbo") return "Single";
-	const a = kindOf(main!),
-		b = kindOf(off!);
+	const a = kindOf(main ?? ""), b = kindOf(off ?? "");
+	if (isBare(main)) return b === "Gun" ? "FistsGun" : "Single"; // bare hands never count as a second weapon
 	if (a === "Gun" && b === "Gun") return "GunGun";
 	if (a === "Melee" && b === "Melee") return "MeleeMelee";
-	return "GunMelee";
+	if (a === "Other" || b === "Other") return "Single";
+	return "GunMelee"; // knife/hammer etc. + gun: the melee keeps its own binds
 }
 
 export type OffhandRoleName = "None" | "Crutch" | "Akimbo";
@@ -104,7 +109,7 @@ export type OffhandRoleName = "None" | "Crutch" | "Akimbo";
 const OFFHAND_ROLE_SKILLS: Record<OffhandRoleName, SkillClass[]> = {
 	None: [],
 	Crutch: [],
-	Akimbo: [],
+	Akimbo: [Akimbo],
 };
 
 export function getOffhandSkills(role: OffhandRoleName): SkillClass[] {

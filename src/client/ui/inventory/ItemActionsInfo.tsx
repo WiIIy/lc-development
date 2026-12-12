@@ -1,3 +1,4 @@
+//src/client/ui/inventory/ItemActionsInfo.tsx
 import React, { Element, useEffect, useState, useRef } from "@rbxts/react";
 import { RunService, HttpService, Players } from "@rbxts/services";
 import { useAtom } from "@rbxts/react-charm";

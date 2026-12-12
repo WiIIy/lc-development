@@ -1,3 +1,4 @@
+//src/shared/data/items/itemActionsConfig.ts
 import { Action } from "../profile/defaultKeybinds";
 import { ALL_FIREARMS, ALL_MELEE_WEAPONS, ALL_THROWABLES } from "./all";
 

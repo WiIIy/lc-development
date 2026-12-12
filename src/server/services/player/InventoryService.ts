@@ -360,10 +360,14 @@ export class InventoryService implements OnStart {
 		character?.SetAttribute("OffhandItem", role === "None" ? "" : offName);
 		character?.SetAttribute(CRUTCH_HAND_ATTRIBUTE, role === "Crutch" ? crutchHand : undefined);
 
-			print("offhand", heldName, offName, role);
+		// print("offhand", heldName, offName, role);
 
 		if (wcsCharacter !== undefined) {
-			this.applySkills(player, wcsCharacter, heldName === EMPTY_ITEM_NAME ? FISTS_ID : heldName, getOffhandSkills(role));
+			const mainId = heldName === EMPTY_ITEM_NAME ? FISTS_ID : heldName;
+			// the offhand item contributes its own skills only when it is actually wielded (Akimbo).
+			// A crutch must not swing or shoot.
+			const offhandItemSkills = role === "Akimbo" ? getSkillsForItem(offName) : [];
+			this.applySkills(player, wcsCharacter, mainId, [...getOffhandSkills(role), ...offhandItemSkills]);
 		}
 
 		const inventory = world.get(playerEntity, Components.Inventory);
@@ -873,7 +877,8 @@ export class InventoryService implements OnStart {
 		}
 
 		
-		const wanted = [...getSkillsForItem(itemName), ...extra];
+		const wanted: SkillClass[] = [];
+		for (const s of [...getSkillsForItem(itemName), ...extra]) if (!wanted.includes(s)) wanted.push(s);
 
 		for (const [skillClass, skill] of entry.skills) {
 			if (!wanted.includes(skillClass)) {

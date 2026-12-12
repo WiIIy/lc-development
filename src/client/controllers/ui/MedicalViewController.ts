@@ -14,13 +14,13 @@ import { getOriginalJointC0s } from "../visual/HeadMovementController";
 
 // ---- camera tuning ----
 const CAM_OFFSET = new Vector3(0, 1, -1); // body space, relative to the head. +Y up, +Z behind
-const CAM_FOV = 70;
+const CAM_FOV = 90;
 
 // ---- look zones ----
 const TOP_ZONE = 0.1;
 const CORNER_ZONE = 0.2;
-const LOOK_FORWARD_PITCH = math.rad(5);
-const SIDE_LOOK_YAW = math.rad(50);
+const LOOK_FORWARD_PITCH = math.rad(-10);
+const SIDE_LOOK_YAW = math.rad(30);
 const HAND_LEAN_YAW = math.rad(10);
 const CAM_SMOOTH = 6;
 
@@ -299,14 +299,15 @@ export class MedicalViewController implements OnStart, OnRender {
 		let targetPitch = getMedicalDefaultPitch(medicalSitting());
 
 		if (this.activeHand !== undefined) {
+			// dragging: lean slightly toward the cursor, never look up
 			targetYaw = -(nx - 0.5) * 2 * HAND_LEAN_YAW;
-		}
-		if (ny < TOP_ZONE) {
+		} else if (ny < TOP_ZONE) {
 			targetPitch = LOOK_FORWARD_PITCH;
 			if (nx < CORNER_ZONE) targetYaw = SIDE_LOOK_YAW;
 			else if (nx > 1 - CORNER_ZONE) targetYaw = -SIDE_LOOK_YAW;
 			else targetYaw = 0;
 		}
+
 		const camAlpha = 1 - math.exp(-CAM_SMOOTH * dt);
 		medicalCam.yaw += (targetYaw - medicalCam.yaw) * camAlpha;
 		medicalCam.pitch += (targetPitch - medicalCam.pitch) * camAlpha;

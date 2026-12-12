@@ -1,12 +1,17 @@
 //src/client/inputhandlers/UIHandler.ts
-import { UserInputService } from "@rbxts/services";
+import { Players, UserInputService, Workspace } from "@rbxts/services";
 import { Character } from "@rbxts/wcs";
-import { medicalViewActive, medicalSitting } from "client/clientAtoms";
+import { medicalViewActive, medicalSitting, hideViewmodel, isThirdPerson } from "client/clientAtoms";
 import { predictEquip, updateHeldItem } from "client/clientutils/heldItem";
+import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
 import { RemoteEvents } from "client/network";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
+import { ClientContext } from "shared/ClientContext";
 import { Action } from "shared/data/profile/defaultKeybinds";
+import { debugMenuDisplaying } from "shared/sharedAtoms";
+import { getCoverSpotsInRadius } from "shared/utils/npc/pathfinding/getCoverSpotInRadius";
 import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
+import { AnimationUtils } from "shared/utils/visual/animationUtil";
 
 export const UIHandlers: Partial<Record<Action, (char: Character, input: InputObject, active: boolean) => void>> = {
 	[Action.OpenBackpack]: (char, input, active) => {
@@ -29,5 +34,97 @@ export const UIHandlers: Partial<Record<Action, (char: Character, input: InputOb
 		if (!active) return; // toggle on press only
 		if (!medicalViewActive()) medicalSitting(false); // standing by default
 		medicalViewActive(!medicalViewActive());
+	},
+
+	[Action.DebugTracks]: (char, input, active) => {
+		if (!active) return;
+		const animator = AnimationUtils.getAnimator(Players.LocalPlayer.Character!);
+		const vm = Workspace.CurrentCamera!.FindFirstChild("BaseViewmodel") as Model;
+		const animator2 = AnimationUtils.getAnimator(vm);
+		const tracks = animator?.GetPlayingAnimationTracks();
+		const vmtracks = animator2?.GetPlayingAnimationTracks();
+		print("===Character===");
+		tracks?.forEach((track) => {
+			const animId = track.Animation?.AnimationId;
+			const id = animId?.split("=")[1];
+
+			print(id, track.Animation?.Name, track.Priority);
+		});
+		print("===Viewmodel===");
+		vmtracks?.forEach((track) => {
+			const animId = track.Animation?.AnimationId;
+			const id = animId?.split("=")[1];
+
+			print(id, track.Animation?.Name, track.Priority);
+		});
+	},
+	[Action.DebugMenu]: (char, input, active) => {
+		if (active) {
+			debugMenuDisplaying(!debugMenuDisplaying);
+			UserInputService.MouseIconEnabled = getMouseIconEnabled();
+		}
+	},
+	[Action.DebugMenuAlt]: (char, input, active) => {
+		if (active) {
+			debugMenuDisplaying(!debugMenuDisplaying);
+			UserInputService.MouseIconEnabled = getMouseIconEnabled();
+		}
+	},
+	[Action.ToggleCameraMode]: (char, input, active) => {
+		if (!active) return; //only fires on inputbegan
+		print("?");
+		if (!isThirdPerson()) {
+			//go to third person
+
+			isThirdPerson(true);
+
+			if (ClientContext.ViewmodelController) {
+				ClientContext.ViewmodelController.camera = Workspace.CurrentCamera!;
+			}
+			if (ClientContext.PlayerStateController) {
+				ClientContext.PlayerStateController.refreshPlayerList(Players.LocalPlayer);
+			}
+
+			const hum =
+				(Players.LocalPlayer.Character?.FindFirstChild("Humanoid") as Humanoid) ||
+				(Players.LocalPlayer.CharacterAdded.Wait()[0].FindFirstChild("Humanoid") as Humanoid);
+
+			Workspace.CurrentCamera!.CameraSubject = hum;
+			Workspace.CurrentCamera!.CameraType = Enum.CameraType.Custom;
+			hideUnhideAccessories(false);
+		} else {
+			//make it first person
+			isThirdPerson(false);
+
+			if (ClientContext.ViewmodelController) {
+				ClientContext.ViewmodelController.camera = Workspace.CurrentCamera!;
+			}
+			Workspace.CurrentCamera!.CameraType = Enum.CameraType.Scriptable;
+			hideUnhideAccessories(true);
+		}
+	},
+	[Action.LoadoutSelector]: (char, input, active) => {},
+	[Action.HideViewmodel]: (char, input, active) => {
+		if (!active) return;
+
+		const prev = hideViewmodel();
+		const nextState = !prev;
+		hideViewmodel(nextState);
+
+		const cam = Workspace.CurrentCamera;
+		if (!cam) return;
+		const vm = cam.FindFirstChild("BaseViewmodel") as Model | undefined;
+		if (!vm) return;
+
+		for (const desc of vm.GetDescendants()) {
+			if (desc.IsA("BasePart")) {
+				desc.LocalTransparencyModifier = nextState ? 1 : 0;
+			}
+		}
+	},
+	[Action.SeeEnemyHidingSpots]: (char, input, active) => {
+		if (!active) return;
+
+		getCoverSpotsInRadius(Players.LocalPlayer, undefined);
 	},
 };

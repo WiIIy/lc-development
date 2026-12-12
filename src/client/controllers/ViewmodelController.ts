@@ -3,6 +3,7 @@ import { Entity } from "@rbxts/jecs";
 import { promiseR6 } from "@rbxts/promise-character";
 import { Players, UserInputService, Workspace } from "@rbxts/services";
 import { isThirdPerson, medicalViewActive } from "client/clientAtoms";
+import { applyAim } from "client/clientutils/aimRig";
 import { hideUnhideAccessories, registerAccessory, watchCharacter } from "client/clientutils/hideUnhideAccessories";
 import { medicalCam } from "client/clientutils/medicalViewState";
 
@@ -74,7 +75,7 @@ export class ViewmodelController implements OnStart, OnRender {
 		hideUnhideAccessories(!isThirdPerson());
 	}
 
-	onRender(): void {
+	onRender(dt: number): void {
 		const head = this.head;
 		const torso = this.torso;
 		if (head === undefined || torso === undefined || head.Parent === undefined) return;
@@ -114,6 +115,9 @@ export class ViewmodelController implements OnStart, OnRender {
 
 		const rotation = CFrame.Angles(0, this.yaw, 0).mul(CFrame.Angles(this.pitch, 0, 0));
 		this.cam.CFrame = new CFrame(head.Position).mul(rotation).mul(new CFrame(0, 0.1, 0));
+		const aimed = applyAim(this.cam.CFrame, this.character!, dt); // onRender gets dt from Flamework
+		this.cam.CFrame = aimed.cframe;
+		this.cam.FieldOfView = aimed.fov;
 	}
 
 	checkChild(child: Instance) {

@@ -19,6 +19,8 @@ import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { crutchHandOf, resolveHeldHand } from "shared/utils/medical/armState";
 import { getMeleeStats } from "shared/data/items/playerStats/melee";
 import { updateCrutchAnim } from "shared/utils/medical/crutchState";
+import { ALL_FIREARMS } from "shared/data/items/all";
+import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm";
 
 const PREDICTION_TIMEOUT = 1;
 const HIDDEN_ATTRIBUTE = "LocallyHidden";
@@ -35,6 +37,9 @@ let localEntity: Entity | undefined;
 let prediction: { name: string | undefined; expires: number } | undefined;
 let held: { character: Model; name: string; hand: Hand; model: Model } | undefined;
 let heldOff: { character: Model; name: string; hand: Hand; model: Model } | undefined;
+
+const IDLE_AKIMBO = "idle_akimbo";
+const isGun = (n: string | undefined) => n !== undefined && ALL_FIREARMS.includes(n);
 
 /** only names that have a model count; "fists" / "" = nothing in hand */
 function normalize(name: string | undefined): string | undefined {
@@ -118,23 +123,28 @@ export function updateHeldItem() {
 	syncHeldModel(character, desired, effectiveHand);
 	syncOffhandModel(character, effectiveHand);
 	// nothing in hand = fists, which have their own idle in PlayerMeleeWeaponStats
-	playIdle(character, IDLE, getIdleId(desired ?? "fists", effectiveHand), Enum.AnimationPriority.Idle);
-
-	// offhand: only for akimbo. Crutch has its own animation track, so it gets no item idle.
 	const offRole = character.GetAttribute("OffhandRole");
-	if (heldOff !== undefined && offRole === "Akimbo") {
-		playIdle(
-			character,
-			IDLE_OFF,
-			getIdleId(heldOff.name, heldOff.hand),
-			Enum.AnimationPriority.Movement, // above the main idle so it wins the offhand arm
-		);
-	} else {
+	const gunGun = offRole === "Akimbo" && isGun(held?.name) && isGun(heldOff?.name);
+
+	if (gunGun) {
+		// one pose for both arms, so the two single-hand idles don't fight
+		stopIdleTrack(character, IDLE);
 		stopIdleTrack(character, IDLE_OFF);
+		playIdle(character, IDLE_AKIMBO, AKIMBO_ANIMS.idle, Enum.AnimationPriority.Idle);
+	} else {
+		stopIdleTrack(character, IDLE_AKIMBO);
+		playIdle(character, IDLE, getIdleId(desired ?? "fists", effectiveHand), Enum.AnimationPriority.Idle);
+		if (heldOff !== undefined && offRole === "Akimbo") {
+			playIdle(character, IDLE_OFF, getIdleId(heldOff.name, heldOff.hand), Enum.AnimationPriority.Movement);
+		} else {
+			stopIdleTrack(character, IDLE_OFF);
+		}
 	}
 }
 
 function getIdleId(itemName: string, handSide: Hand): string {
+	const gun = getGunAnims(itemName, handSide);
+	if (gun !== undefined) return gun.idle;
 	const set = getMeleeStats(itemName).idle!;
 	if (handSide === "Left") {
 		if (set.left !== undefined) return set.left;
@@ -229,4 +239,16 @@ function syncOffhandModel(character: Model, mainHand: Hand) {
 		return;
 	}
 	heldOff = { character, name: desired, hand: side, model: clone };
+}
+
+export function getHeldGuns(): { hand: Hand; model: Model; name: string }[] {
+	const out: { hand: Hand; model: Model; name: string }[] = [];
+	if (held && ALL_FIREARMS.includes(held.name)) out.push(held);
+	if (
+		heldOff &&
+		Players.LocalPlayer.Character?.GetAttribute("OffhandRole") === "Akimbo" &&
+		ALL_FIREARMS.includes(heldOff.name)
+	)
+		out.push(heldOff);
+	return out;
 }

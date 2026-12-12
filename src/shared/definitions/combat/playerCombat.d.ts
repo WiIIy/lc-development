@@ -41,3 +41,47 @@ type PlayerMeleeWeapon = {
 
 type StunSource = "parry" | "shove" | "dash";
 type StunTimer = { duration: number; liftAt: number; source: StunSource };
+
+// global typings file, next to your existing types
+
+type PlayerWeaponBase = {
+	id: string;
+	block: { cooldown: number };
+	parryStunDuration?: number;
+	shoveStunDuration?: number;
+};
+
+type PlayerGunMove = "shoot" | "shove" | "parry";
+
+type GunHandAnims = {
+	idle: string;
+	aim: string;
+	focus: string;
+	shoot: string;
+	reload: string;
+	magOut?: string;
+	magIn?: string;
+	cock?: string;
+	parry?: string;
+	shove?: string;
+};
+
+type PlayerGunWeapon = PlayerWeaponBase & {
+	firearm: {
+		damage: number;
+		headDamage: number;
+		range: number;
+		fireDelay: number;
+		spread: number;
+		focusSpread: number;
+		focusTime: number;
+		focusDamageMultiplier: number;
+		bleedChance: number;
+		fractureChance: number;
+		ballistics: { velocity: number; maxDistance: number; gravity: Vector3 };
+	};
+	shove: PlayerAttackData; // reuses your existing type
+	defaultArms: Record<PlayerGunMove, Hand>;
+	animationsRight: GunHandAnims;
+	animationsLeft: GunHandAnims;
+};

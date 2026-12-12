@@ -4,6 +4,8 @@ declare const assets: {
 	"anims/character/duck.rbxm": string
 	"anims/character/holdingItem.rbxm": string
 	"anims/character/holdingItem_left.rbxm": string
+	"anims/character/item/guns/akimbo/aim_akimbo.rbxm": string
+	"anims/character/item/guns/akimbo/idle_akimbo.rbxm": string
 	"anims/character/item/guns/vag73/left/vag73_aim_left.rbxm": string
 	"anims/character/item/guns/vag73/left/vag73_focus_left.rbxm": string
 	"anims/character/item/guns/vag73/left/vag73_idle_left.rbxm": string

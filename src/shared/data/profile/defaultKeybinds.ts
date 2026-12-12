@@ -90,6 +90,7 @@ export enum Action {
 	//Dual handling shit
 	DualEjectEmptiest = "DualEjectEmptiest", //X,
 	DualEjectBoth = "DualEjectBoth",
+	AimMiddle = "AimMiddle",
 
 	MainHandUse = "MainHandUse",
 	OffHandUse = "OffHandUse",
@@ -186,7 +187,8 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.DualEjectBoth]: [],
 	[Action.MainHandUse]: [],
 	[Action.OffHandUse]: [],
-	[Action.DualAimMiddle]: [],
+	[Action.DualAimMiddle]: [Enum.KeyCode.R],
+	[Action.AimMiddle]: [Enum.KeyCode.R],
 };
 
 export interface BindOptions {
@@ -196,6 +198,8 @@ export interface BindOptions {
 export const BIND_OPTIONS: Partial<Record<Action, BindOptions>> = {
 	[Action.DualEjectEmptiest]: { held: false, holdTime: 0.4 },
 	[Action.DualEjectBoth]: { held: true, holdTime: 0.4 },
+	[Action.AimGun]: { held: true, holdTime: 0 },
+	[Action.AimMiddle]: { held: true, holdTime: 0 }, // new action, MMB
 };
 
 export const MODE_ONLY: Partial<Record<Action, LoadoutMode[]>> = {
@@ -204,6 +208,7 @@ export const MODE_ONLY: Partial<Record<Action, LoadoutMode[]>> = {
 	[Action.DualAimMiddle]: ["GunGun"],
 	[Action.DualEjectEmptiest]: ["GunGun"],
 	[Action.DualEjectBoth]: ["GunGun"],
+	[Action.AimMiddle]: ["GunGun"],
 };
 export const MODE_SUPPRESSED: Partial<Record<LoadoutMode, Action[]>> = {
 	GunMelee: [Action.LightAttack, Action.HeavyAttack, Action.FireGun, Action.AimGun], // no focus aim
@@ -216,10 +221,15 @@ export const MODE_SUPPRESSED: Partial<Record<LoadoutMode, Action[]>> = {
 		Action.TakeoutMagezine,
 	],
 	MeleeMelee: [Action.LightAttack, Action.HeavyAttack], // tba
+	FistsGun: [Action.LightAttack, Action.HeavyAttack, Action.Parry],
 };
+
+const FISTS_GUN_BLOCKED = new Set<Action>([Action.LightAttack, Action.HeavyAttack, Action.Parry]);
+
 export function isActionAllowedInMode(a: Action, mode: LoadoutMode) {
 	const only = MODE_ONLY[a];
 	if (only && !only.includes(mode)) return false;
+	if (mode === "FistsGun" && FISTS_GUN_BLOCKED.has(a)) return false;
 	return !(MODE_SUPPRESSED[mode]?.includes(a) ?? false);
 }
 

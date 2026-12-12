@@ -1,5 +1,15 @@
 import { Character } from "@rbxts/wcs";
+import { clearAim, setAim, setMiddleAim } from "client/clientutils/aimState";
+import { getHeldGuns } from "client/clientutils/heldItem";
+import { getMode } from "client/clientutils/loadoutMode";
+import { LoadoutMode } from "shared/data/items/itemRegistry";
 import { Action } from "shared/data/profile/defaultKeybinds";
+
+export function gunHands(mode: LoadoutMode): Hand[] {
+	const guns = getHeldGuns(); // from heldItem.ts, see below
+	if (mode === "GunGun") return guns.map((g) => g.hand);
+	return guns.size() > 0 ? [guns[0].hand] : []; // Single / GunMelee: the main gun
+}
 
 export const GunInteractionHandlers: Partial<
 	Record<Action, (char: Character, input: InputObject, active: boolean) => void>
@@ -27,20 +37,23 @@ export const GunInteractionHandlers: Partial<
 		// 	// rifleSkill?.stopShooting();
 		// }
 	},
+
 	[Action.AimGun]: (char, input, active) => {
-		// const parrySkill = char.GetSkillFromConstructor(Parry);
-		// if (parrySkill?.parrying) {
-		// 	print("cant aim while parrying");
-		// 	return;
-		// }
-		// const pistolSkill = char.GetSkillFromConstructor(Pistol);
-		// const smgSkill = char.GetSkillFromConstructor(Smg);
-		// // const rifleSkill = char.GetSkillFromConstructor(Rifle);
-		// const sniperSkill = char.GetSkillFromConstructor(Sniper);
-		// pistolSkill?.Aim(active);
-		// smgSkill?.Aim(active);
-		// // rifleSkill?.Aim(active);
-		// sniperSkill?.Aim(active);
+		if (!active) {
+			clearAim();
+			return;
+		}
+		const m = getMode();
+		if (m !== "Single" && m !== "FistsGun") return;
+		for (const hand of gunHands(m)) setAim(hand, true, Action.AimGun);
+		for (const hand of gunHands("Single")) setAim(hand, true, Action.AimGun);
+	},
+	[Action.AimMiddle]: (char, input, active) => {
+		if (!active) {
+			clearAim();
+			return;
+		}
+		setMiddleAim(true);
 	},
 	[Action.QuickReload]: (char, input, active) => {
 		// if (!active) return;

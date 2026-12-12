@@ -1,3 +1,4 @@
+//src/shared/data/items/playerStats/melee/fists.ts
 import assets from "shared/assets";
 import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";
 
