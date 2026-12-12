@@ -16,15 +16,16 @@ import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { ref } from "@willy/jecs-utils";
 import { Wildcard } from "@rbxts/jecs";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
-import { resolveHeldHand } from "shared/utils/medical/armState";
+import { crutchHandOf, resolveHeldHand } from "shared/utils/medical/armState";
 import { getMeleeStats } from "shared/data/items/playerStats/melee";
+import { updateCrutchAnim } from "shared/utils/medical/crutchState";
 
 const PREDICTION_TIMEOUT = 1;
 const HIDDEN_ATTRIBUTE = "LocallyHidden";
 
 const UNIVERSAL_IDLE: { right: string; left?: string } = {
 	right: assets["anims/character/holdingItem.rbxm"],
-	// left: assets["anims/character/holdingItemLeft.rbxm"],
+	left: assets["anims/character/holdingItem_left.rbxm"],
 };
 
 let idleCurrent: AnimationTrack | undefined;
@@ -33,6 +34,7 @@ let hand: Hand = "Right";
 let localEntity: Entity | undefined;
 let prediction: { name: string | undefined; expires: number } | undefined;
 let held: { character: Model; name: string; hand: Hand; model: Model } | undefined;
+let heldOff: { character: Model; name: string; hand: Hand; model: Model } | undefined;
 
 /** only names that have a model count; "fists" / "" = nothing in hand */
 function normalize(name: string | undefined): string | undefined {
@@ -74,6 +76,7 @@ export function toggleHand() {
 function hideServerCopy(model: Model) {
 	if (ItemAssets[model.Name] === undefined) return;
 	if (model.GetAttribute(CLIENT_CLONE_ATTRIBUTE) === true) return;
+	// if (model.GetAttribute("OffhandModel") === true) return;
 	const hide = (d: Instance) => {
 		if (d.IsA("BasePart")) d.LocalTransparencyModifier = 1;
 	};
@@ -87,6 +90,9 @@ export function watchCharacter(character: Model) {
 	};
 	character.GetChildren().forEach(handle);
 	character.ChildAdded.Connect(handle);
+	for (const attr of ["OffhandItem", "OffhandRole", "CrutchHand"]) {
+		character.GetAttributeChangedSignal(attr).Connect(updateHeldItem);
+	}
 	updateHeldItem();
 }
 
@@ -103,14 +109,29 @@ export function updateHeldItem() {
 		else desired = prediction.name;
 	}
 
-	const effectiveHand = resolveHeldHand(e, hand); // limp right arm -> left
+	const effectiveHand = resolveHeldHand(e, hand, crutchHandOf(character)); // limp right arm -> left
+	updateCrutchAnim();
 	if (character.GetAttribute(HELD_HAND_ATTRIBUTE) !== effectiveHand) {
 		character.SetAttribute(HELD_HAND_ATTRIBUTE, effectiveHand);
 	}
 
 	syncHeldModel(character, desired, effectiveHand);
+	syncOffhandModel(character, effectiveHand);
 	// nothing in hand = fists, which have their own idle in PlayerMeleeWeaponStats
-	playIdle(character, getIdleId(desired ?? "fists", effectiveHand));
+	playIdle(character, IDLE, getIdleId(desired ?? "fists", effectiveHand), Enum.AnimationPriority.Idle);
+
+	// offhand: only for akimbo. Crutch has its own animation track, so it gets no item idle.
+	const offRole = character.GetAttribute("OffhandRole");
+	if (heldOff !== undefined && offRole === "Akimbo") {
+		playIdle(
+			character,
+			IDLE_OFF,
+			getIdleId(heldOff.name, heldOff.hand),
+			Enum.AnimationPriority.Movement, // above the main idle so it wins the offhand arm
+		);
+	} else {
+		stopIdleTrack(character, IDLE_OFF);
+	}
 }
 
 function getIdleId(itemName: string, handSide: Hand): string {
@@ -130,15 +151,22 @@ function stopIdle() {
 }
 
 const IDLE = "idle";
-let idleId: string | undefined;
+const IDLE_OFF = "idle_offhand";
+const idleIds = new Map<string, string>(); // track name -> animation id currently playing
 
-function playIdle(character: Model, id: string) {
-	if (idleId === id && AnimationUtils.isAnim(character, IDLE, id)) return;
-	AnimationUtils.stopAnim(character, IDLE, undefined, 0.15);
-	const track = AnimationUtils.loadAnim(character, IDLE, id, 0.15, true);
+function playIdle(character: Model, name: string, id: string, priority: Enum.AnimationPriority) {
+	if (idleIds.get(name) === id && AnimationUtils.isAnim(character, name, id)) return;
+	AnimationUtils.stopAnim(character, name, undefined, 0.15);
+	const track = AnimationUtils.loadAnim(character, name, id, 0.15, true);
 	if (track === undefined) return;
-	track.Priority = Enum.AnimationPriority.Idle;
-	idleId = id;
+	track.Priority = priority;
+	idleIds.set(name, id);
+}
+
+function stopIdleTrack(character: Model, name: string) {
+	if (!idleIds.has(name)) return;
+	AnimationUtils.stopAnim(character, name, undefined, 0.15);
+	idleIds.delete(name);
 }
 
 const warned = new Set<string>();
@@ -170,4 +198,35 @@ function syncHeldModel(character: Model, desired: string | undefined, handSide: 
 		return;
 	}
 	held = { character, name: desired, hand: handSide, model: clone };
+}
+
+function syncOffhandModel(character: Model, mainHand: Hand) {
+	const role = character.GetAttribute("OffhandRole");
+	const attr = character.GetAttribute("OffhandItem");
+	const desired = role !== "None" && typeIs(attr, "string") && attr !== "" ? normalize(attr) : undefined;
+
+	const crutch = crutchHandOf(character);
+	const side: Hand = role === "Crutch" && crutch !== undefined ? crutch : mainHand === "Right" ? "Left" : "Right";
+
+	const upToDate =
+		heldOff !== undefined &&
+		heldOff.character === character &&
+		heldOff.name === desired &&
+		heldOff.hand === side &&
+		heldOff.model.Parent === character;
+	if (upToDate || (heldOff === undefined && desired === undefined)) return;
+
+	heldOff?.model.Destroy();
+	heldOff = undefined;
+	if (desired === undefined) return;
+
+	const clone = ItemAssets[desired]!.Clone();
+	clone.SetAttribute(CLIENT_CLONE_ATTRIBUTE, true);
+	prepareItemModel(clone);
+	clone.Parent = character;
+	if (!weldItemToHand(clone, character, side, role === "Crutch" ? "Crutch" : undefined)) {
+		clone.Destroy();
+		return;
+	}
+	heldOff = { character, name: desired, hand: side, model: clone };
 }

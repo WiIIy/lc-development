@@ -21,10 +21,12 @@ export const PlayerComponents = {
 	CurrentlyEquipped: component<string>(),
 
 	IsMelee: world.entity(),
-	ItemModel: component<BaseItemModel>(), 
+	ItemModel: component<BaseItemModel>(),
 	AnimationQueue: component<string[]>(),
 	AnimationLayers: component<Record<string, string>>(),
 
 	PlayerBehavior: component<PlayerBehaviorState>(),
 	IsReloading: component<boolean>(),
+
+	OffhandEquipped: component<string>(),
 };

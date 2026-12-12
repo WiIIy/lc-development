@@ -14,8 +14,8 @@ type Arm = (typeof ARMS)[number];
 // one looped pose per arm, keying ONLY that arm's joint so the other arm still animates.
 // Export both from Studio, sync with Asphalt, and fix the paths to match your files.
 const STIFF_ANIMATION: Record<Arm, string> = {
-	"Left Arm": assets["anims/character/stiff_left.rbxm"],
-	"Right Arm": assets["anims/character/stiff_right.rbxm"],
+	"Left Arm": assets["anims/character/medical/stiff_left.rbxm"],
+	"Right Arm": assets["anims/character/medical/stiff_right.rbxm"],
 };
 
 const tracks = new Map<Model, Map<Arm, AnimationTrack>>();

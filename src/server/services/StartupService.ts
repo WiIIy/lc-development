@@ -59,6 +59,7 @@ class StartUpService implements OnStart {
 			server.set_reliable(playerEntity, Components.Health);
 			server.set_reliable(playerEntity, Components.Stamina);
 			server.set_reliable(playerEntity, Components.Blood);
+			server.set_relation(playerEntity, Components.OffhandEquipped);
 			// server.set_reliable(playerEntity, Components.CurrentlyEquipped);
 
 			server.set_reliable(playerEntity, Components.Player);

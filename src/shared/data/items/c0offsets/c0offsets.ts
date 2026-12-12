@@ -20,14 +20,22 @@ const RIGHT_HAND_OFFSETS: Record<string, C0Offset> = {
 	...JUNK_OFFSETS,
 };
 
+const CRUTCH_OFFSETS: Record<string, C0Offset> = {
+	R50: {
+		position: new Vector3(/* tuck under arm */),
+		orientation: new Vector3(/* upright */),
+		leftSpin: new Vector3(),
+	},
+};
+
 /** reflect across the character's X axis: M * cf * M with M = diag(-1, 1, 1) */
 export function mirrorCFrame(cf: CFrame): CFrame {
 	const [x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22] = cf.GetComponents();
 	return new CFrame(-x, y, z, r00, -r01, -r02, -r10, r11, r12, -r20, r21, r22);
 }
 
-export function getItemC0(itemName: string, hand: Hand): CFrame | undefined {
-	const offset = RIGHT_HAND_OFFSETS[itemName];
+export function getItemC0(itemName: string, hand: Hand, pose?: "crutch"): CFrame | undefined {
+	const offset = (pose === "crutch" ? CRUTCH_OFFSETS[itemName] : undefined) ?? RIGHT_HAND_OFFSETS[itemName];
 	if (offset === undefined) return undefined;
 	const o = offset.orientation;
 	const right = new CFrame(offset.position).mul(CFrame.fromOrientation(math.rad(o.X), math.rad(o.Y), math.rad(o.Z)));

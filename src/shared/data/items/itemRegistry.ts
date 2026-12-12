@@ -1,3 +1,7 @@
+import { ALL_FIREARMS, ALL_MELEE_WEAPONS } from "./all";
+import { SkillClass } from "./SkillRegistry";
+
+//src/shared/data/items/itemRegistry.ts
 export type HandRequirement =
 	| "OneHanded" // Default: works normally in 1 arm
 	| "OneHandedPenalty" // Works in 1 arm with heavy recoil/swing penalty
@@ -45,4 +49,68 @@ for (const [id, raw] of pairs(RAW_ITEMS)) {
 		canBeDualWielded: raw.canBeDualWielded ?? false,
 		canBeCrutch: raw.canBeCrutch ?? false,
 	};
+}
+
+export type OffhandRole = "None" | "Crutch" | "Akimbo";
+export type LoadoutMode = "Single" | "Crutch" | "GunMelee" | "MeleeMelee" | "GunGun";
+type Kind = "Gun" | "Melee" | "Other";
+
+function kindOf(name: string): Kind {
+	if (ALL_FIREARMS.includes(name)) return "Gun";
+	if ((ALL_MELEE_WEAPONS as readonly string[]).includes(name)) return "Melee";
+	return "Other";
+}
+
+/** Can this item be placed in the offhand slot at all? */
+export function canGoOffhand(name: string): boolean {
+	const m = ITEM_METADATA[name];
+	return m !== undefined && (m.canBeDualWielded || m.canBeCrutch);
+}
+
+/** crutchHand is defined only when a leg is broken, the offhand item can be a crutch, and that arm works */
+export function getOffhandRole(
+	main: string | undefined,
+	off: string | undefined,
+	crutchHand: Hand | undefined,
+): OffhandRole {
+	if (off === undefined || off === "") return "None";
+	const o = ITEM_METADATA[off];
+	if (o === undefined) return "None";
+
+	const hasMain = main !== undefined && main !== "" && main !== "fists";
+	const m = hasMain ? ITEM_METADATA[main!] : undefined;
+
+	if (m?.handRequirement === "TwoHandedRequired") return "None"; // no free hand
+	if (crutchHand !== undefined && o.canBeCrutch) return "Crutch"; // beats akimbo, the arm is taken
+	if (o.canBeDualWielded && (!hasMain || m === undefined || m.canBeDualWielded)) return "Akimbo";
+	// if (!hasMain && o.canBeDualWielded) return "Akimbo"; // item in the offhand, main hand empty
+	return "None";
+}
+
+export function getLoadoutMode(main: string | undefined, off: string | undefined, role: OffhandRole): LoadoutMode {
+	if (role === "Crutch") return "Crutch";
+	if (role !== "Akimbo") return "Single";
+	const a = kindOf(main!),
+		b = kindOf(off!);
+	if (a === "Gun" && b === "Gun") return "GunGun";
+	if (a === "Melee" && b === "Melee") return "MeleeMelee";
+	return "GunMelee";
+}
+
+export type OffhandRoleName = "None" | "Crutch" | "Akimbo";
+
+/** Skills ADDED by the offhand role. Crutch needs none for now (it is pure animation).
+ *  Replace the empty Akimbo list with [Akimbo] once that skill class exists. */
+const OFFHAND_ROLE_SKILLS: Record<OffhandRoleName, SkillClass[]> = {
+	None: [],
+	Crutch: [],
+	Akimbo: [],
+};
+
+export function getOffhandSkills(role: OffhandRoleName): SkillClass[] {
+	return OFFHAND_ROLE_SKILLS[role];
+}
+
+export function canBeCrutch(name: string): boolean {
+	return ITEM_METADATA[name]?.canBeCrutch === true;
 }

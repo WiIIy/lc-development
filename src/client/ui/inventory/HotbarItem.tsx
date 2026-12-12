@@ -87,7 +87,11 @@ export function HotbarItem(props: HotbarItemProps): Element {
 			const backpackSlot = getSlotIdFromName(targetGui.Name, "BackpackSlot", "B");
 			const backpackItem = getSlotIdFromName(targetGui.Name, "BackpackItem", "B");
 
-			const targetSlotId = hotbarSlot || hotbarItem || backpackSlot || backpackItem;
+			const offhandSlot = getSlotIdFromName(targetGui.Name, "OffhandSlot", "O");
+			const offhandItem = getSlotIdFromName(targetGui.Name, "OffhandItem", "O");
+			const targetSlotId = hotbarSlot || hotbarItem || backpackSlot || backpackItem || offhandSlot || offhandItem;
+
+			// const targetSlotId = hotbarSlot || hotbarItem || backpackSlot || backpackItem;
 
 			if (targetSlotId) {
 				props.onDrop(props, targetSlotId);
@@ -98,7 +102,7 @@ export function HotbarItem(props: HotbarItemProps): Element {
 
 		if (!dropTargetFound) {
 			const isOverContainer = validTargets.some(
-				(g) => g.Name === "Hotbar slots" || g.Name === "BackpackContainer",
+				(g) => g.Name === "Hotbar slots" || g.Name === "BackpackContainer" || g.Name === "OffhandHolder",
 			);
 			if (!isOverContainer) {
 				props.onDropGround(props);

@@ -87,7 +87,18 @@ export const BaseInteractionHandlers: Partial<
 	},
 	[Action.TestArms]: (char, input, active) => {
 		if (!active) return;
-		toggleHand();
+
+		const current = InventoryStore.getCurrentSlot();
+		if (current === undefined) return;
+		const hotbarSlot = "H" + tostring(current);
+
+		if (InventoryStore.getHotbarItemName() !== undefined) {
+			// item in hand -> move it to the offhand (swaps if the offhand is occupied)
+			RemoteEvents.requestMoveOrSwapItem.fire(hotbarSlot, "O1");
+		} else {
+			// empty hand -> pull the offhand item back into this slot
+			RemoteEvents.requestMoveOrSwapItem.fire("O1", hotbarSlot);
+		}
 	},
 
 	[Action.PickupItem]: (char, input, active) => {
@@ -108,5 +119,4 @@ export const BaseInteractionHandlers: Partial<
 			predictEquip(target.Name);
 		}
 	},
-	
 };

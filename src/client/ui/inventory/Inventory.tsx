@@ -11,7 +11,12 @@ import { BodyStats } from "./BodyStats";
 import { PlayerList } from "./PlayerList";
 import { UICONSTS } from "../Uistyle";
 import { SpareItem, SpareItems } from "./SpareItems";
-import { HOTBAR_SLOT_NUMBERS, BACKPACK_SLOT_NUMBERS, VALID_HOTBAR_SLOTS } from "shared/data/items/all";
+import {
+	HOTBAR_SLOT_NUMBERS,
+	BACKPACK_SLOT_NUMBERS,
+	VALID_HOTBAR_SLOTS,
+	OFFHAND_SLOT_NUMBERS,
+} from "shared/data/items/all";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { SpareItemCategories } from "shared/data/items/stats/ammoStats";
 import { useSlotLayouts } from "../hooks/useSlotLayouts";
@@ -48,6 +53,9 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 	const [modalTrue, setModalTrue] = useState(false);
 
 	const actualStore = useInventoryItems() ?? [];
+
+	const offhandHolderRef = useRef<Frame>();
+	const offhandSlotLayouts = useSlotLayouts(offhandHolderRef, inventoryRef, OFFHAND_SLOT_NUMBERS);
 	// print("inve -", actualStore, backPackVisible, inventoryRef, hotbarSlotsRef);
 
 	const savedItems = [
@@ -133,6 +141,14 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 				...foundItem,
 			};
 		}),
+		...["O1"].map((slot) => ({
+			slot,
+			slotType: "Offhand" as SlotType,
+			name: "",
+			icon: "",
+			amount: 0,
+			...savedItems.find((i) => i.slot === slot),
+		})),
 	] as ItemData[];
 
 	if (!previewMode) {
@@ -204,71 +220,6 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 		RemoteEvents.requestMoveOrSwapItem.fire(item.slot, emptySlot);
 	};
 
-	//deprecated. now use useSlotLayout.tsx
-	//-- useEffect calls are for calculating positions when screen is resized
-	// useEffect(() => {
-	// 	const slotsContainer = hotbarSlotsRef.current;
-	// 	const inventoryContainer = inventoryRef.current;
-	// 	// print(slotsContainer, inventoryContainer)
-	// 	if (!slotsContainer || !inventoryContainer) return;
-
-	// 	const calculateLayouts = () => {
-	// 		const inventoryAbsPos = inventoryContainer.AbsolutePosition;
-	// 		const newLayouts: SlotLayouts = {};
-	// 		const children = slotsContainer.GetChildren().filter((c): c is Frame => c.IsA("Frame"));
-	// 		children.forEach((child, index) => {
-	// 			const slotId = HOTBAR_SLOT_NUMBERS[index];
-	// 			if (slotId) {
-	// 				const relativePosition = child.AbsolutePosition.sub(inventoryAbsPos);
-	// 				newLayouts[slotId] = {
-	// 					position: UDim2.fromOffset(relativePosition.X, relativePosition.Y),
-	// 					size: UDim2.fromOffset(child.AbsoluteSize.X, child.AbsoluteSize.Y),
-	// 				};
-	// 			}
-	// 		});
-	// 		setHotbarSlotLayouts(newLayouts);
-	// 	};
-
-	// 	const taskHandle = task.delay(0, calculateLayouts);
-	// 	const connection = slotsContainer.GetPropertyChangedSignal("AbsoluteSize").Connect(calculateLayouts);
-
-	// 	return () => {
-	// 		task.cancel(taskHandle);
-	// 		connection.Disconnect();
-	// 	};
-	// }, []);
-
-	// useEffect(() => {
-	// 	const slotsContainer = backpackSlotsRef.current;
-	// 	const inventoryContainer = inventoryRef.current;
-	// 	if (!slotsContainer || !inventoryContainer) return;
-
-	// 	const calculateLayouts = () => {
-	// 		const inventoryAbsPos = inventoryContainer.AbsolutePosition;
-	// 		const newLayouts: SlotLayouts = {};
-	// 		const children = slotsContainer.GetChildren().filter((c): c is Frame => c.IsA("Frame"));
-	// 		children.forEach((child, index) => {
-	// 			const slotId = BACKPACK_SLOT_NUMBERS[index];
-	// 			if (slotId) {
-	// 				const relativePosition = child.AbsolutePosition.sub(inventoryAbsPos);
-	// 				newLayouts[slotId] = {
-	// 					position: UDim2.fromOffset(relativePosition.X, relativePosition.Y),
-	// 					size: UDim2.fromOffset(child.AbsoluteSize.X, child.AbsoluteSize.Y),
-	// 				};
-	// 			}
-	// 		});
-	// 		setBackpackSlotLayouts(newLayouts);
-	// 	};
-
-	// 	const taskHandle = task.delay(0, calculateLayouts);
-	// 	const connection = slotsContainer.GetPropertyChangedSignal("AbsoluteSize").Connect(calculateLayouts);
-
-	// 	return () => {
-	// 		task.cancel(taskHandle);
-	// 		connection.Disconnect();
-	// 	};
-	// }, []);
-
 	return (
 		<frame key={"Inventory"} ref={inventoryRef} Size={UDim2.fromScale(1, 1)} BackgroundTransparency={1}>
 			<ItemActionsInfo />
@@ -328,9 +279,13 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 			{/*the actual draggable items. this block was problematic and still hard to display on story*/}
 			{inventoryStore.map((item) => {
 				const isHotbar = item.slotType === "Hotbar";
-				// const layout = isHotbar ? hotbarSlotLayouts[item.slot] : backpackSlotLayouts[item.slot];
+				const isOffhand = item.slotType === "Offhand";
 
-				let layout = isHotbar ? hotbarSlotLayouts[item.slot] : backpackSlotLayouts[item.slot];
+				let layout = isHotbar
+					? hotbarSlotLayouts[item.slot]
+					: isOffhand
+					? offhandSlotLayouts[item.slot]
+					: backpackSlotLayouts[item.slot];
 				if (previewMode && !layout) {
 					layout = {
 						position: isHotbar ? UDim2.fromScale(0.4, 0.95) : UDim2.fromScale(0.8, 0.5),
@@ -342,7 +297,8 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 				const { position, size } = layout;
 				const centerOffset = UDim2.fromOffset(size.X.Offset / 2, size.Y.Offset / 2);
 				const centeredPosition = position.add(centerOffset);
-				const isVisible = isHotbar || (item.slotType === "Backpack" && backPackVisible);
+				const isVisible = isHotbar || isOffhand || (item.slotType === "Backpack" && backPackVisible);
+				// eslint-disable-next-line roblox-ts/lua-truthiness
 				const iconId = ITEM_ICON_MAP[item.name] || "";
 
 				return (
@@ -387,6 +343,49 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 					<HotbarSlot key={`HotbarSlot_H${slotNum}`} slotNumber={slotNum} />
 				))}
 			</frame>
+
+			<frame
+				key="OffhandAnchor"
+				BackgroundTransparency={1}
+				ZIndex={-1}
+				Size={UDim2.fromScale(0.36, 0.08)}
+				AnchorPoint={new Vector2(0.5, 1)}
+				Position={UDim2.fromScale(0.5, 0.99)}
+			>
+				<uiaspectratioconstraint AspectRatio={HOTBAR_SLOT_NUMBERS.size() + 0.4} />
+				<frame
+					key="OffhandHolder"
+					ref={offhandHolderRef}
+					Size={UDim2.fromScale(1 / (HOTBAR_SLOT_NUMBERS.size() + 0.4), 1)}
+					AnchorPoint={new Vector2(1, 0.5)}
+					Position={new UDim2(0, -6, 0.5, 0)}
+					BackgroundColor3={new Color3(0.1, 0.1, 0.1)}
+					BorderSizePixel={1}
+					BorderColor3={new Color3(0.3, 0.3, 0.3)}
+					ZIndex={-1}
+				>
+					{/* <uipadding PaddingLeft={new UDim(0, 7)} PaddingRight={new UDim(0, 7)} /> */}
+					<OffhandSlot />
+				</frame>
+			</frame>
+		</frame>
+	);
+}
+
+export function OffhandSlot(): Element {
+	return (
+		<frame
+			key="OffhandSlot_O1"
+			Size={UDim2.fromScale(1, 1)}
+			BackgroundTransparency={0}
+			AnchorPoint={new Vector2(0, 0.5)}
+			Position={UDim2.fromScale(0, 0.5)}
+			ZIndex={0}
+			BackgroundColor3={UICONSTS.color.darkgray}
+			BorderSizePixel={0}
+			// BorderColor3={new Color3(1, 1, 1)} /* + HotbarSlot's exact props */
+		>
+			<uiaspectratioconstraint AspectRatio={1} />
 		</frame>
 	);
 }

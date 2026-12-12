@@ -20,6 +20,7 @@ const shared_components = {
 	relation: Replecs.Relation,
 	activeStatusEffects: Components.ActiveStatusEffects,
 	ally: Components.Ally,
+	offhandEquipped: Components.OffhandEquipped,
 };
 
 // Mark each component as shared and set its name

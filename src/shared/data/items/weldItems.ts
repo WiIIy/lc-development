@@ -1,4 +1,5 @@
 import { getItemC0 } from "./c0offsets/c0offsets";
+import { OffhandRole } from "./itemRegistry";
 
 export const HELD_HAND_ATTRIBUTE = "HeldHand";
 export const CLIENT_CLONE_ATTRIBUTE = "ClientHeldItem";
@@ -18,13 +19,12 @@ export function prepareItemModel(item: Model) {
 }
 
 /** Welds item.handle to the hand's arm. Safe to call again to switch hands. */
-/** Welds item.handle to the hand's arm. Safe to call again to switch hands. */
-export function weldItemToHand(item: Model, character: Model, hand: Hand): boolean {
+export function weldItemToHand(item: Model, character: Model, hand: Hand, role?: OffhandRole): boolean {
 	const handle = item.FindFirstChild("handle");
 	const arm = character.FindFirstChild(hand === "Right" ? "Right Arm" : "Left Arm");
 	if (handle === undefined || !handle.IsA("BasePart") || arm === undefined || !arm.IsA("BasePart")) return false;
 
-	const c0 = getItemC0(item.Name, hand) ?? new CFrame();
+	const c0 = getItemC0(item.Name, hand, role === "Crutch" ? "crutch" : undefined) ?? new CFrame();
 
 	// remove the grip from BOTH arms (this is what makes switching hands work)
 	for (const armName of ["Right Arm", "Left Arm"]) {

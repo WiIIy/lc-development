@@ -22,6 +22,12 @@ declare const assets: {
 	"anims/character/item/melee/fists/fistsshove_right.rbxm": string
 	"anims/character/item/melee/hammer/hammeridle_left.rbxm": string
 	"anims/character/item/melee/hammer/hammeridle_right.rbxm": string
+	"anims/character/medical/crutchL_idle.rbxm": string
+	"anims/character/medical/crutchL_walk.rbxm": string
+	"anims/character/medical/crutchR_idle.rbxm": string
+	"anims/character/medical/crutchR_walk.rbxm": string
+	"anims/character/medical/stiff_left.rbxm": string
+	"anims/character/medical/stiff_right.rbxm": string
 	"anims/character/npc/movement/crosssarmidle.rbxm": string
 	"anims/character/npc/movement/idleloop.rbxm": string
 	"anims/character/npc/movement/walkingloop.rbxm": string
@@ -29,8 +35,6 @@ declare const assets: {
 	"anims/character/npc/takehit/ow2.rbxm": string
 	"anims/character/npc/takehit/ow3.rbxm": string
 	"anims/character/sit.rbxm": string
-	"anims/character/stiff_left.rbxm": string
-	"anims/character/stiff_right.rbxm": string
 	"effects/environment/explosion.rbxm": string
 	"effects/environment/fire.rbxm": string
 	"effects/environment/poison_cloud.rbxm": string

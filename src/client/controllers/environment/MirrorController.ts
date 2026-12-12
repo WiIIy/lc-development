@@ -26,7 +26,7 @@ const RIG_HIDDEN_NAMES = new Set<string>([
 
 // Items whose reflection is facing the wrong way. Matches the item's Tool/Model/Accessory name
 // (or any ancestor's name up to the character), so every part inside gets flipped.
-const MIRROR_FIX_ITEMS = new Set<string>(["ComicallyHugeKnife"]);
+const MIRROR_FIX_ITEMS = new Set<string>(["ComicallyHugeKnife", "Knife", "Hammer"]);
 
 function needsMirrorFix(part: BasePart): boolean {
 	let current: Instance | undefined = part;

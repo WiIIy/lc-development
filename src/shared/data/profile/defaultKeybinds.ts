@@ -1,4 +1,7 @@
 //src/shared/data/profile/defaultKeybinds.ts
+
+import { LoadoutMode } from "../items/itemRegistry";
+
 export enum Action {
 	//player gamme actions
 	LightAttack = "LightAttack", //LMB
@@ -83,6 +86,14 @@ export enum Action {
 	TestArms = "TestArms", //V
 
 	KillBind = "KillBind", //0
+
+	//Dual handling shit
+	DualEjectEmptiest = "DualEjectEmptiest", //X,
+	DualEjectBoth = "DualEjectBoth",
+
+	MainHandUse = "MainHandUse",
+	OffHandUse = "OffHandUse",
+	DualAimMiddle = "DualAimMiddle",
 }
 
 export function inputIsKey(inp: InputObject, keycode: Enum.KeyCode | Enum.UserInputType) {
@@ -170,7 +181,47 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 
 	[Action.KillBind]: [Enum.KeyCode.Zero],
 	[Action.MedicalView]: [Enum.KeyCode.Y],
+
+	[Action.DualEjectEmptiest]: [],
+	[Action.DualEjectBoth]: [],
+	[Action.MainHandUse]: [],
+	[Action.OffHandUse]: [],
+	[Action.DualAimMiddle]: [],
 };
+
+export interface BindOptions {
+	held?: boolean; // true = fires after holdTime while still down; false = fires on release if shorter than holdTime; undefined = normal press
+	holdTime?: number; // seconds, default 0.3
+}
+export const BIND_OPTIONS: Partial<Record<Action, BindOptions>> = {
+	[Action.DualEjectEmptiest]: { held: false, holdTime: 0.4 },
+	[Action.DualEjectBoth]: { held: true, holdTime: 0.4 },
+};
+
+export const MODE_ONLY: Partial<Record<Action, LoadoutMode[]>> = {
+	[Action.MainHandUse]: ["GunMelee", "GunGun", "MeleeMelee"],
+	[Action.OffHandUse]: ["GunMelee", "GunGun", "MeleeMelee"],
+	[Action.DualAimMiddle]: ["GunGun"],
+	[Action.DualEjectEmptiest]: ["GunGun"],
+	[Action.DualEjectBoth]: ["GunGun"],
+};
+export const MODE_SUPPRESSED: Partial<Record<LoadoutMode, Action[]>> = {
+	GunMelee: [Action.LightAttack, Action.HeavyAttack, Action.FireGun, Action.AimGun], // no focus aim
+	GunGun: [
+		Action.LightAttack,
+		Action.HeavyAttack,
+		Action.FireGun,
+		Action.AimGun,
+		Action.Parry,
+		Action.TakeoutMagezine,
+	],
+	MeleeMelee: [Action.LightAttack, Action.HeavyAttack], // tba
+};
+export function isActionAllowedInMode(a: Action, mode: LoadoutMode) {
+	const only = MODE_ONLY[a];
+	if (only && !only.includes(mode)) return false;
+	return !(MODE_SUPPRESSED[mode]?.includes(a) ?? false);
+}
 
 // export enum ActionCategory {
 // 	Gameplay, // Attacks, Movement, Items

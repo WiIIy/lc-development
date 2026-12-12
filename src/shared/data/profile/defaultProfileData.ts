@@ -1,3 +1,4 @@
+import { createEmptyItem } from "shared/utils/profile/createEmptyItem";
 import { defaultDossierData } from "./defaultDossierData";
 
 export const defaultProfileData: ProfileData = {
@@ -15,6 +16,7 @@ export const defaultProfileData: ProfileData = {
 			name: "",
 			icon: "",
 		})),
+		createEmptyItem("O1", "Offhand"),
 	],
 	currentSlot: "1",
 

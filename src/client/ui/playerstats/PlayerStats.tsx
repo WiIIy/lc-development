@@ -14,7 +14,7 @@ import {
 import { Blindness } from "../statuseffects/Blindness";
 import { UICONSTS } from "../Uistyle";
 
-const width = 0.28;
+const width = 0.2;
 const leftOffset = 0.015;
 
 export function formatDebuffName(status: StatusEffect): string {

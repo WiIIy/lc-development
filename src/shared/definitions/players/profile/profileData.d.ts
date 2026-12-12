@@ -1,3 +1,4 @@
+//src/shared/definitions/players/profile/profileData.ts
 type ProfileData = {
 	Scrips: number;
 	Items: ItemData[]; // The consolidated, single list of ALL inventory slots (Hotbar + Backpack)

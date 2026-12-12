@@ -10,7 +10,7 @@ import {
 	hideViewmodel,
 	medicalViewActive,
 } from "client/clientAtoms";
-import { KEYBINDS, inputIsKey, Action } from "shared/data/profile/defaultKeybinds";
+import { KEYBINDS, inputIsKey, Action, BIND_OPTIONS, isActionAllowedInMode } from "shared/data/profile/defaultKeybinds";
 import { antlerDebuggerDisplaying, debugMenuDisplaying, isAiming } from "shared/sharedAtoms";
 import { getCoverSpotsInRadius } from "shared/utils/npc/pathfinding/getCoverSpotInRadius";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
@@ -30,6 +30,8 @@ import {
 } from "client/inputhandlers";
 import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
 import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
+import { InventoryStore } from "client/ui/stores/InventoryStore";
+import { LoadoutMode, OffhandRole, getLoadoutMode } from "shared/data/items/itemRegistry";
 
 // Helper to handle Left/Right modifier key variants seamlessly
 function isModifierActive(keyCode: Enum.KeyCode): boolean {
@@ -56,6 +58,40 @@ const MEDICAL_ALLOWED = new Set<Action>([Action.MedicalView, Action.DebugMenu, A
 const SHIFT_INTOLERANT = new Set<Action>([
 	// e.g. Action.PickupItem, Action.OpenBackpack
 ]);
+
+const DEFAULT_HOLD = 0.3;
+const holdThreads = new Map<Action, thread>();
+const holdFired = new Set<Action>();
+const tapStart = new Map<Action, number>();
+
+const bindUses = (a: Action, input: InputObject) => KEYBINDS[a]?.some((k) => inputIsKey(input, k)) ?? false;
+
+function getMode(): LoadoutMode {
+	const char = Players.LocalPlayer.Character;
+	const role = (char?.GetAttribute("OffhandRole") as OffhandRole | undefined) ?? "None";
+	return getLoadoutMode(InventoryStore.getHotbarItemName(), char?.GetAttribute("OffhandItem") as string | undefined, role);
+}
+
+function handleRelease(character: Character, input: InputObject) {
+	holdThreads.forEach((thread, a) => {
+		if (!bindUses(a, input)) return;
+		task.cancel(thread);
+		holdThreads.delete(a);
+	});
+	for (const a of [...holdFired]) {
+		if (!bindUses(a, input)) continue;
+		holdFired.delete(a);
+		ActionHandlers[a]?.(character, input, false);
+	}
+	for (const [a, start] of [...tapStart]) {
+		if (!bindUses(a, input)) continue;
+		tapStart.delete(a);
+		if (os.clock() - start < (BIND_OPTIONS[a]?.holdTime ?? DEFAULT_HOLD)) {
+			ActionHandlers[a]?.(character, input, true);
+			ActionHandlers[a]?.(character, input, false);
+		}
+	}
+}
 
 export function isActionBound(action: Action, input: InputObject): boolean {
 	const binds = KEYBINDS[action];
@@ -271,12 +307,28 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 		return false;
 	});
 
+	const mode = getMode();
+
 	// 3. Execute handlers for all matching actions that have defined logic
 	for (const action of matchedActions) {
-		if (medicalViewActive() && !MEDICAL_ALLOWED.has(action)) continue;
-		const handler = ActionHandlers[action];
-		if (handler) handler(character, input, isInputBegan);
+	if (medicalViewActive() && !MEDICAL_ALLOWED.has(action)) continue;
+	if (!isActionAllowedInMode(action, mode)) continue;
+	const handler = ActionHandlers[action];
+	if (!handler) continue;
+
+	const opts = BIND_OPTIONS[action];
+	if (isInputBegan && opts?.held === true) {
+		holdThreads.set(action, task.delay(opts.holdTime ?? DEFAULT_HOLD, () => {
+			holdThreads.delete(action);
+			holdFired.add(action);
+			handler(character, input, true);
+		}));
+	} else if (isInputBegan && opts?.held === false) {
+		tapStart.set(action, os.clock());
+	} else if (isInputBegan) {
+		handler(character, input, true);
 	}
+}
 }
 
 UserInputService.InputBegan.Connect((input, gp) => handleInput(input, gp, true));

@@ -9,7 +9,7 @@ export const MELEE_OFFSETS: Record<string, C0Offset> = {
 	Knife: {
 		position: new Vector3(0.165, -0.789, -0.951),
 		orientation: new Vector3(-0, -90, 0),
-		leftSpin: new Vector3(),
+		leftSpin: new Vector3(0, 180, 0),
 	},
 	Baseballbat: {
 		position: new Vector3(-0.2, -0.736, -1.556),
@@ -44,6 +44,6 @@ export const MELEE_OFFSETS: Record<string, C0Offset> = {
 	ComicallyHugeKnife: {
 		position: new Vector3(-0.207, -0.925, -1.486),
 		orientation: new Vector3(0, -90, 0),
-		leftSpin: new Vector3(0,180,0),
+		leftSpin: new Vector3(0, 180, 0),
 	},
 };

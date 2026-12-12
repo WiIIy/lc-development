@@ -18,6 +18,7 @@ ALL_STACKABLE_ITEMS,
 ALL_FIREARMS,
 EMPTY_ITEM_NAME,
 VALID_HOTBAR_SLOTS,
+OFFHAND_SLOT,
 } from "shared/data/items/all";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { ItemAssets } from "shared/data/items/modelassets";
@@ -29,10 +30,11 @@ import { createEmptyItem } from "shared/utils/profile/createEmptyItem";
 import { AccessoryService } from "./AccessoryService";
 import { HELD_HAND_ATTRIBUTE, prepareItemModel, weldItemToHand } from "shared/data/items/weldItems";
 import { PICKUPABLE_PROPS } from "shared/data/items/all";
-import { resolveHeldHand } from "shared/utils/medical/armState";
+import { CRUTCH_HAND_ATTRIBUTE, crutchHandOf, getBrokenLegSide, isArmDisabled, resolveHeldHand } from "shared/utils/medical/armState";
 import { getSkillsForItem, SkillClass } from "shared/data/items/SkillRegistry";
 import { canPickUpItem, clearDeathDrop } from "shared/utils/world/dropOwnership";
 import { EQUIPPED_CLONE_ATTRIBUTE } from "shared/utils/npc/attack/npcHeldWeapon";
+import { canBeCrutch, canGoOffhand, getOffhandRole, getOffhandSkills, OffhandRole } from "shared/data/items/itemRegistry";
 
 /** Return true if handled. Used by PropService so InventoryService never imports it. */
 export type PickupInterceptor = (player: Player, playerEntity: Entity, instance: Instance) => boolean;
@@ -236,7 +238,7 @@ export class InventoryService implements OnStart {
 	}
 
 	/** Clones, welds and registers the held model. The ONLY place a held model is created. */
-	public equipModel(player: Player, playerEntity: Entity, itemEntity: Entity, itemName: string): Model | undefined {
+	public equipModel(player: Player, playerEntity: Entity, itemEntity: Entity, itemName: string, opts?: { offhand?: boolean; role?: OffhandRole },): Model | undefined {
 		const template = ItemAssets[itemName];
 		const character = player.Character;
 		if (template === undefined || character === undefined) return undefined;
@@ -247,18 +249,17 @@ export class InventoryService implements OnStart {
 		model.Parent = character;
 
 		// preferred hand (F key), switched to the working arm if it's limp
-		const hand = resolveHeldHand(playerEntity, this.heldHands.get(player) ?? "Right");
-		character.SetAttribute(HELD_HAND_ATTRIBUTE, hand); // animations mirror off this
-		if (weldItemToHand(model, character, hand)) {
-			ref.set(model, itemEntity);
-			world.set(itemEntity, Components.ItemModel, model);
-		} else {
-			model.Destroy(); // never leave an unwelded ghost on the character
-			warn(`[equipModel] could not weld "${itemName}" (missing C0 offset in c0Offsets.ts?)`);
-		}
+		const crutchHand = crutchHandOf(character);
+		const mainHand = resolveHeldHand(playerEntity, this.heldHands.get(player) ?? "Right", crutchHand);
+		const hand: Hand = opts?.offhand
+			? opts.role === "Crutch" && crutchHand !== undefined ? crutchHand : (mainHand === "Right" ? "Left" : "Right")
+			: mainHand;
+		if (!opts?.offhand) character.SetAttribute(HELD_HAND_ATTRIBUTE, hand);
+		else model.SetAttribute("OffhandModel", true); // before model.Parent = character, so the client can skip hiding it
 
-		// the pair is set even if the weld failed, so combat and skills still see the item
-		world.set(playerEntity, pair(Components.CurrentlyEquipped, itemEntity) as Id, itemName);
+		// at the end
+		const relation = opts?.offhand ? Components.OffhandEquipped : Components.CurrentlyEquipped;
+		world.set(playerEntity, pair(relation, itemEntity) as Id, itemName);
 		return model;
 	}
 
@@ -285,6 +286,10 @@ export class InventoryService implements OnStart {
 			SessionStart.set(player, os.time());
 			profile.AddUserId(player.UserId);
 			profile.Reconcile();
+
+			if (!profile.Data.Items.some((i) => i.slot === OFFHAND_SLOT)) {
+				profile.Data.Items.push(createEmptyItem(OFFHAND_SLOT, "Offhand"));
+			}
 
 			//these lines reset your items
 			// profile.Data.Items = defaultProfileData.Items.map((item) => ({ ...item }));
@@ -334,53 +339,48 @@ export class InventoryService implements OnStart {
 		if (world.get(playerEntity, Components.CarriedProp) !== undefined) return; //dont sync inventory if carrying prop
 
 		const wcsCharacter = world.get(playerEntity, Components.WCSCharacter);
+		const character = player.Character;
 		const oldItemEntity = world.target(playerEntity, Components.CurrentlyEquipped);
 
 		if (oldItemEntity !== undefined) {
-			for (const listener of this.unequipListeners) listener(player, playerEntity, wcsCharacter); // e.g. remove skills
+			for (const listener of this.unequipListeners) listener(player, playerEntity, wcsCharacter);
 			this.clearEquipped(playerEntity);
 			world.set(playerEntity, Components.AnimationQueue, []);
 		}
+		this.clearEquipped(playerEntity, Components.OffhandEquipped); // always, independent of main
 
-		// skills follow the item: empty slot = fists
+		// ---- offhand role ----
+		const offName = (findItemBySlot(profile.Data.Items, OFFHAND_SLOT) as ItemData | undefined)?.name ?? EMPTY_ITEM_NAME;
+		const leg = getBrokenLegSide(playerEntity);
+		const crutchHand = leg !== undefined && canBeCrutch(offName) && !isArmDisabled(playerEntity, leg) ? leg : undefined;
+		let role: OffhandRole = this.medicalHidden.has(player) ? "None" : getOffhandRole(heldName, offName, crutchHand);
+		if (role === "Akimbo" && (isArmDisabled(playerEntity, "Right") || isArmDisabled(playerEntity, "Left"))) role = "None";
+
+		character?.SetAttribute("OffhandRole", role);
+		character?.SetAttribute("OffhandItem", role === "None" ? "" : offName);
+		character?.SetAttribute(CRUTCH_HAND_ATTRIBUTE, role === "Crutch" ? crutchHand : undefined);
+
+			print("offhand", heldName, offName, role);
+
 		if (wcsCharacter !== undefined) {
-			const equippedName = heldName === EMPTY_ITEM_NAME ? FISTS_ID : heldName;
-			this.applySkills(player, wcsCharacter, equippedName);
+			this.applySkills(player, wcsCharacter, heldName === EMPTY_ITEM_NAME ? FISTS_ID : heldName, getOffhandSkills(role));
 		}
-
-		//========== Manage equipping item ====================//
 
 		const inventory = world.get(playerEntity, Components.Inventory);
 		if (inventory === undefined) return;
 
-		if (heldName === EMPTY_ITEM_NAME) {
-			this.equipFists(playerEntity);
-			return;
-		}	
-
-		if (!assetModel) {
-			print("SYNCCLIENTINVENTORY: asset model missing");
-			return;
+		// offhand first, so it exists even when the main slot is empty (fists)
+		if (role !== "None") {
+			const offEntity = inventory.find((e) => world.get(e, Components.InventoryItem)?.slot === OFFHAND_SLOT);
+			if (offEntity !== undefined) this.equipModel(player, playerEntity, offEntity, offName, { offhand: true, role });
 		}
 
-		const itemEntity = inventory.find((e) => {
-			const data = world.get(e, Components.InventoryItem) as { slot: string; slotType: SlotType };
-			if (data === undefined) return false;
-			return data.slot === "H" + profile.Data.currentSlot;
-		});
+		if (heldName === EMPTY_ITEM_NAME) { this.equipFists(playerEntity); return; }
+		if (!assetModel) { print("SYNCCLIENTINVENTORY: asset model missing"); return; }
 
-		if (itemEntity === undefined) return;
-
-		//set new item before registering skill
-		const char = player.Character;
-		if (char === undefined) return;
-
+		const itemEntity = inventory.find((e) => world.get(e, Components.InventoryItem)?.slot === "H" + profile.Data.currentSlot);
+		if (itemEntity === undefined || character === undefined) return;
 		this.equipModel(player, playerEntity, itemEntity, heldName);
-
-		if (!wcsCharacter) {
-			print("no wcs character");
-			return;
-		}
 	}
 
 	/**this function only sends the inventorySync remote, updates just data, not repacking the whole item entity (for ammo displays)*/
@@ -533,11 +533,18 @@ export class InventoryService implements OnStart {
 		const playerEntity = ref.find(player);
 		if (!profile || !playerEntity) return false;
 
+		const items = profile.Data.Items;
+		const dragged = items.find((i) => i.slot === draggedSlot);
+		const target = items.find((i) => i.slot === targetSlot);
+		if (!dragged || !target || dragged.name === EMPTY_ITEM_NAME) return false;
+		if (targetSlot === OFFHAND_SLOT && !canGoOffhand(dragged.name)) return false;
+		if (draggedSlot === OFFHAND_SLOT && target.name !== EMPTY_ITEM_NAME && !canGoOffhand(target.name)) return false;
+
 		const inventoryComponent = world.get(playerEntity, Components.Inventory);
 
 		//Update ECS InventoryItem Component
-		const targetSlotType: SlotType = targetSlot.sub(1, 1) === "B" ? "Backpack" : "Hotbar";
-		const draggedSlotType: SlotType = draggedSlot.sub(1, 1) === "B" ? "Backpack" : "Hotbar";
+		const targetSlotType: SlotType = targetSlot.sub(1, 1) === "B" ? "Backpack" : targetSlot.sub(1, 1) === "O" ? "Offhand" : "Hotbar";
+		const draggedSlotType: SlotType = draggedSlot.sub(1, 1) === "B" ? "Backpack" : draggedSlot.sub(1, 1) === "O" ? "Offhand" : "Hotbar";
 
 		const draggedItemEntity = inventoryComponent?.find((e) => {
 			const data = world.get(e, Components.InventoryItem);
@@ -810,20 +817,15 @@ export class InventoryService implements OnStart {
 
 	/** Removes whatever is in CurrentlyEquipped. Placeholder fists entities are deleted, real item entities persist.
 	 *  Public so PropService can use it. */
-	public clearEquipped(playerEntity: Entity) {
-		const oldItemEntity = world.target(playerEntity, Components.CurrentlyEquipped);
-		if (oldItemEntity === undefined) return;
-
-		world.remove(playerEntity, pair(Components.CurrentlyEquipped, oldItemEntity));
-		world.get(oldItemEntity, Components.ItemModel)?.Destroy(); // don't rely on the monitor
-
-		if (fistsEntities.has(oldItemEntity)) {
-			fistsEntities.delete(oldItemEntity);
-			world.delete(oldItemEntity);
-		} else {
-			world.remove(oldItemEntity, Components.ItemModel);
-		}
+	public clearEquipped(playerEntity: Entity, relation = Components.CurrentlyEquipped) {
+		const old = world.target(playerEntity, relation);
+		if (old === undefined) return;
+		world.remove(playerEntity, pair(relation, old));
+		world.get(old, Components.ItemModel)?.Destroy();
+		if (fistsEntities.has(old)) { fistsEntities.delete(old); world.delete(old); }
+		else world.remove(old, Components.ItemModel);
 	}
+
 
 	/** Puts a fresh fists entity into CurrentlyEquipped. Used whenever the current hotbar slot is empty. */
 	private equipFists(playerEntity: Entity) {
@@ -862,7 +864,7 @@ export class InventoryService implements OnStart {
 	}
 
 	/** Makes the character's skills match what `itemName` needs. Only the difference is created or destroyed. */
-	private applySkills(player: Player, wcsCharacter: Character, itemName: string) {
+	private applySkills(player: Player, wcsCharacter: Character, itemName: string, extra: SkillClass[] = []) {
 		let entry = this.equippedSkills.get(player);
 		if (entry === undefined || entry.character !== wcsCharacter) {
 			// first time, or respawn (the old Character and its skills are already destroyed)
@@ -870,7 +872,8 @@ export class InventoryService implements OnStart {
 			this.equippedSkills.set(player, entry);
 		}
 
-		const wanted = getSkillsForItem(itemName);
+		
+		const wanted = [...getSkillsForItem(itemName), ...extra];
 
 		for (const [skillClass, skill] of entry.skills) {
 			if (!wanted.includes(skillClass)) {

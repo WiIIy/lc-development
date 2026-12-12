@@ -20,7 +20,7 @@ type GameMap = Folder & {
 	WalkPoints: Folder & {};
 	ExitPoints: Folder & {};
 };
-type SlotType = "Hotbar" | "Backpack";
+type SlotType = "Hotbar" | "Backpack" | "Offhand";
 
 interface ReplicatedStorage {
 	// bullet: Part;

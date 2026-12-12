@@ -1,3 +1,4 @@
+//src/shared/data/items/all.ts
 export const PICKUPABLE_PROPS = ["Cup", "Bottle1", "Waterbottle", "Propane", "Extingusher"];
 
 export const HIGHLIGHT_ONLY_PROPS = ["Door", "DoorTemplate", "Vent", "VentOpening", "OpenSlightHitbox", "OpenHitbox"];
@@ -98,6 +99,9 @@ export const HOTBAR_SLOT_NUMBERS = ["H1", "H2", "H3", "H4", "H5", "H6", "H7"];
 export const BACKPACK_SLOT_NUMBERS = ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"];
 export const VALID_HOTBAR_SLOTS = ["1", "2", "3", "4", "5", "6", "7"];
 export const KEYCODE_LIST = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"];
+
+export const OFFHAND_SLOT = "O1";
+export const OFFHAND_SLOT_NUMBERS = [OFFHAND_SLOT];
 
 export const ItemAliases: Record<string, string> = {
 	"H&J R50": "R50",
