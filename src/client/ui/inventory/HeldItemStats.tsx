@@ -5,6 +5,7 @@ import { useInventoryItems } from "../hooks/useInventoryItems";
 import { InventoryStore } from "../stores/InventoryStore";
 import { OFFHAND_SLOT } from "shared/data/items/all";
 import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
+import { isMagOut } from "client/clientutils/magOut";
 
 interface StatRow { label: string; text: string; fraction: number; color: Color3 }
 
@@ -55,6 +56,7 @@ export function HeldItemStats(): Element {
 	const items = useInventoryItems(); // re-renders on every inventorySync
 	const [akimbo, setAkimbo] = useState(false);
     const [mainHand, setMainHand] = useState<Hand>("Right");
+    const [magState, setMagState] = useState<{ Left: boolean; Right: boolean }>({ Left: false, Right: false });
 
     useEffect(() => {
         let conns: RBXScriptConnection[] = [];
@@ -65,10 +67,13 @@ export function HeldItemStats(): Element {
             const read = () => {
                 setAkimbo(char.GetAttribute("OffhandRole") === "Akimbo");
                 setMainHand(char.GetAttribute(HELD_HAND_ATTRIBUTE) === "Left" ? "Left" : "Right");
+                setMagState({ Left: isMagOut("Left"), Right: isMagOut("Right") });
             };
             read();
             conns.push(char.GetAttributeChangedSignal("OffhandRole").Connect(read));
             conns.push(char.GetAttributeChangedSignal(HELD_HAND_ATTRIBUTE).Connect(read));
+            conns.push(char.GetAttributeChangedSignal("MagOutLeft").Connect(read));
+            conns.push(char.GetAttributeChangedSignal("MagOutRight").Connect(read));
         };
         bind(Players.LocalPlayer.Character);
         const added = Players.LocalPlayer.CharacterAdded.Connect(bind);
@@ -82,7 +87,8 @@ export function HeldItemStats(): Element {
     const off = akimbo ? items.find((i) => i.slot === OFFHAND_SLOT) : undefined;
     const offHand: Hand = mainHand === "Right" ? "Left" : "Right";
 
-    const groups: { name: string; hand: Hand; rows: StatRow[] }[] = [];
+   const groups: { name: string; hand: Hand; rows: StatRow[]; magOut: boolean }[] = [];
+
     const candidates: { item: ItemData; hand: Hand }[] = [];
     if (main !== undefined) candidates.push({ item: main, hand: mainHand });
     if (off !== undefined) candidates.push({ item: off, hand: offHand });
@@ -90,7 +96,7 @@ export function HeldItemStats(): Element {
     for (const { item, hand } of candidates) {
         if (item.name === "") continue;
         const rows = getStatRows(item);
-        if (rows.size() > 0) groups.push({ name: item.name, hand, rows });
+        if (rows.size() > 0) groups.push({ name: item.name, hand, rows, magOut: magState[hand] });
     }
 
     if (groups.size() === 0) return <frame Visible={false} />;
@@ -112,10 +118,26 @@ export function HeldItemStats(): Element {
                     BackgroundTransparency={1}
                     LayoutOrder={g.hand === "Left" ? 0 : 1}
                 >
-                    <uilistlayout FillDirection={"Horizontal"} Padding={new UDim(0, 8)} />
-                    {g.rows.map((r) => (
-                        <Stat key={r.label} row={r} />
-                    ))}
+                   <uilistlayout FillDirection={"Vertical"} SortOrder={"LayoutOrder"} HorizontalAlignment={"Center"} Padding={new UDim(0, 2)} />
+
+                    {/* always reserve the row so the stats don't jump when the mag comes out */}
+                    <textlabel
+                        LayoutOrder={0}
+                        AutomaticSize={"XY"}
+                        Size={UDim2.fromOffset(0, 12)}
+                        BackgroundTransparency={1}
+                        Text={g.magOut ? "MAG OUT" : " "}
+                        TextSize={11}
+                        TextColor3={Color3.fromRGB(255, 190, 60)}
+                        Font={Enum.Font.GothamBold}
+                    />
+
+                    <frame LayoutOrder={1} AutomaticSize={"XY"} Size={UDim2.fromOffset(0, 0)} BackgroundTransparency={1}>
+                        <uilistlayout FillDirection={"Horizontal"} Padding={new UDim(0, 8)} />
+                        {g.rows.map((r) => (
+                            <Stat key={r.label} row={r} />
+                        ))}
+                    </frame>
                 </frame>
             ))}
 		</frame>

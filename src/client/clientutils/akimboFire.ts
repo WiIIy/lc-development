@@ -10,6 +10,7 @@ import { getHeldGuns } from "./heldItem";
 import { pulseStance } from "./aimState";
 import "./ownShotFilter";
 import { anyMagOut, isMagOut } from "./magOut";
+import { rackSlide } from "./gunSlide";
 
 const lastFire: Record<Hand, number> = { Left: 0, Right: 0 };
 const held: Record<Hand, boolean> = { Left: false, Right: false };
@@ -59,6 +60,7 @@ function tryFire(wcs: Character, hand: Hand): Result {
 	const handle = getHandle(gun.model);
 	if (handle !== undefined) playLocalFx(char, handle, gun.name, target, stats);
 	pulseStance(hand);
+	rackSlide(gun.model);
 	
 	return "fired";
 }
