@@ -11,6 +11,7 @@ import {
 } from "shared/data/items/playerStats/melee";
 // import { allAnimationIds, resolveAnimationId } from "shared/data/items/placeholderAnimations";
 import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
+import { getLocalPlayerEntity } from "./sharedGetLocalPlayerEntity";
 
 export const PLAYER_WEAPON_ATTRIBUTE = "MeleeWeapon"; // written by PlayerCombatSystem
 export const PARRY_DISABLED_ATTRIBUTE = "ParryDisabled";
@@ -159,7 +160,7 @@ export function stopBlock(character: Model): boolean {
 
 /** animation for a move, taking held hand and limp arms into account */
 function pickSwingAnimation(character: Model, weapon: PlayerMeleeWeapon, attack: PlayerAttackName): string | undefined {
-	const playerEntity = ref.find(Players.LocalPlayer);
+	const playerEntity = getLocalPlayerEntity();
 	if (playerEntity === undefined) {
 		warn("[playerAnimations] no ECS entity for the local player");
 		return undefined;

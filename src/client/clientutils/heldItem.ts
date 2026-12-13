@@ -21,6 +21,7 @@ import { getMeleeStats } from "shared/data/items/playerStats/melee";
 import { updateCrutchAnim } from "shared/utils/medical/crutchState";
 import { ALL_FIREARMS } from "shared/data/items/all";
 import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm";
+import { getLocalPlayerEntity } from "./getLocalPlayerEntity";
 
 const PREDICTION_TIMEOUT = 1;
 const HIDDEN_ATTRIBUTE = "LocallyHidden";
@@ -46,9 +47,9 @@ function normalize(name: string | undefined): string | undefined {
 	return name !== undefined && ItemAssets[name] !== undefined ? name : undefined;
 }
 
-function getLocalEntity(): Entity | undefined {
-	return ref.find(Players.LocalPlayer);
-}
+// function getLocalEntity(): Entity | undefined {
+// 	return ref.find(Players.LocalPlayer);
+// }
 
 function getServerEquipped(e: Entity): string | undefined {
 	return world.get(e, pair(Components.CurrentlyEquipped, Wildcard)) as string | undefined;
@@ -105,7 +106,7 @@ export function watchCharacter(character: Model) {
 /** call every frame, it only rebuilds when something changed */
 export function updateHeldItem() {
 	const character = Players.LocalPlayer.Character;
-	const e = getLocalEntity();
+	const e = getLocalPlayerEntity();
 	if (character === undefined || e === undefined) return;
 
 	const serverName = normalize(getServerEquipped(e));

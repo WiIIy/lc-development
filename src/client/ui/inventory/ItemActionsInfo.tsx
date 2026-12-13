@@ -16,6 +16,7 @@ import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter
 import { getHeldGuns } from "client/clientutils/heldItem";
 import { getMode } from "client/clientutils/loadoutMode";
 import { AKIMBO_ACTIONS } from "shared/data/items/itemActionsConfig";
+import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
 
 interface ActionDisplayData {
 	key: string;
@@ -98,7 +99,7 @@ export function ItemActionsInfo(): Element {
 				});
 			}
 
-			const playerEntity = ref.find(Players.LocalPlayer);
+			const playerEntity = getLocalPlayerEntity();
 			const wcsChar = getCurrentWCS_Character();
 			if (playerEntity === undefined || !wcsChar) return;
 			const heldItem = world.get(playerEntity, pair(Components.CurrentlyEquipped, Wildcard));

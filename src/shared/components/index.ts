@@ -52,5 +52,15 @@ setSerdes(Components.ActiveStatusEffects, {
 	},
 });
 
+setSerdes(Components.UserId, {
+	bytespan: 8,
+	serialize: (id: number) => {
+		const buff = buffer.create(8);
+		buffer.writef64(buff, 0, id); // f64 is exact for any UserId
+		return buff;
+	},
+	deserialize: (buff: buffer) => buffer.readf64(buff, 0),
+});
+
 export type ComponentsMap = typeof Components;
 export default Components;

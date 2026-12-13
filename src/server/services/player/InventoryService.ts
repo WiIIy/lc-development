@@ -257,9 +257,18 @@ export class InventoryService implements OnStart {
 			? opts.role === "Crutch" && crutchHand !== undefined ? crutchHand : (mainHand === "Right" ? "Left" : "Right")
 			: mainHand;
 		if (!opts?.offhand) character.SetAttribute(HELD_HAND_ATTRIBUTE, hand);
-		else model.SetAttribute("OffhandModel", true); // before model.Parent = character, so the client can skip hiding it
+		else model.SetAttribute("OffhandModel", true);
 
-		// at the end
+		model.Parent = character;
+		if (!weldItemToHand(model, character as Model, hand, opts?.role)) {
+			model.Destroy();
+			warn(`[equipModel] could not weld "${itemName}" (missing handle or arm?)`);
+			return undefined;
+		}
+
+		ref.set(model, itemEntity); // model -> entity lookup, same as the npc path
+		world.set(itemEntity, Components.ItemModel, model); // clearEquipped / setHeldHand read this
+
 		const relation = opts?.offhand ? Components.OffhandEquipped : Components.CurrentlyEquipped;
 		world.set(playerEntity, pair(relation, itemEntity) as Id, itemName);
 		return model;

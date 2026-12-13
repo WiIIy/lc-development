@@ -1,13 +1,14 @@
 // src/shared/data/commands.ts  (the server registers from this, the client UI lists from this)
-export const DEFAULT_ADMIN = "WillysInPain";
+export const DEFAULT_ADMINS = ["WillysInPain", "Theawsomegirlgamerz"];
 export const ADMIN_ATTRIBUTE = "IsAdmin";
 
 export interface CommandInfo {
 	name: string;
+	/** extra slash names that run the same command, e.g. "teleport" for "tp" */
+	aliases?: string[];
 	/** false = everyone can run it (its own arguments may still need admin) */
 	admin: boolean;
 	syntax: string[];
-	/** extra lines only admins see, for commands that everyone can run */
 	adminSyntax?: string[];
 }
 
@@ -58,4 +59,14 @@ export const COMMANDS: CommandInfo[] = [
 	},
 	{ name: "deleteNpc", admin: true, syntax: ["/deleteNpc [weapon](_difficulty) [count] - no count = all of them"] },
 	{ name: "give", admin: true, syntax: ["/give [item] - give yourself an item (partial names work)"] },
+	{
+		name: "tp",
+		aliases: ["teleport"],
+		admin: true,
+		syntax: [
+			"/tp [player] - teleport yourself to a player (partial names work)",
+			"/tp [player1] [player2] - teleport player1 to player2, e.g. /tp wi th",
+			"/teleport works the same as /tp",
+		],
+	},
 ];

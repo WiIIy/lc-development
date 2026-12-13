@@ -25,11 +25,10 @@ const pendingSync = new Set<Player>();
 
 function handleInitialSync(_world: World): void {
 	const { server } = replicator;
-	if (!server.inited) return;
-
 	for (const [_, player] of NetworkRoutes.ReplecsInitialSyncRoute.query()) {
 		pendingSync.add(player as Player);
 	}
+	if (!server.inited) return;
 
 	for (const plr of pendingSync) {
 		if (plr.Parent === undefined) {

@@ -63,7 +63,8 @@ export class ServerSettingsService implements OnStart {
 
 	/** TODO: swap for your real admin check (group rank, allowlist...) */
 	private canEdit(player: Player): boolean {
-		return RunService.IsStudio() || player.UserId === game.CreatorId;
+		// return RunService.IsStudio() || player.UserId === game.CreatorId;
+		return true; //everyone can do this for now
 	}
 
 	// ---------- applying settings ----------

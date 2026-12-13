@@ -9,35 +9,30 @@ import { scheduler } from "shared/scheduler";
 import Log from "@rbxts/log";
 import { ref } from "@willy/jecs-utils";
 import { replicator } from "shared/world";
+import { Players } from "@rbxts/services";
 
 let initialSyncReceived = false;
-let lastRequestTime = 0;
 let replicatorReady = false;
 
+let lastRequestTime = 0;
+let attempts = 0;
+
+export function requestResync(): void {
+	if (!game.IsLoaded()) return;
+	const now = os.clock();
+	if (now - lastRequestTime < math.min(2 + attempts, 10)) return;
+	attempts++;
+	lastRequestTime = now;
+	NetworkRoutes.ReplecsInitialSyncRoute.send({ request: true } as unknown as buffer);
+}
+
 function setupReplicator(_world: World): void {
-	if (replicatorReady) return;
-
-	if (replicator.client.inited) {
-		replicatorReady = true;
-		return;
-	}
 	const { client } = replicator;
-	client.init();
-
-
 	if (!client.inited) {
+		client.init();
 		client.handle_global((id) => ref(id));
 	}
-	if (initialSyncReceived) {
-		scheduler.removeSystem(setupReplicator);
-		return;
-	}
-	const now = os.clock();
-	if (now - lastRequestTime > 0.5) {
-		lastRequestTime = now;
-		const initialPayload = { request: true } as unknown as buffer;
-		NetworkRoutes.ReplecsInitialSyncRoute.send(initialPayload);
-	}
+	if (!initialSyncReceived) requestResync();
 }
 
 function updateReplicator(_world: World): void {

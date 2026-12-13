@@ -21,6 +21,7 @@ import { ClientContext } from "shared/ClientContext";
 import { RemoteEvents } from "client/network";
 import { Entity, Wildcard, pair } from "@rbxts/jecs";
 import { refreshColors } from "client/clientutils/clientSetupFriendlyWilly";
+import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
 // import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
 
 type StateKey = keyof PlayerBehaviorState;
@@ -158,38 +159,34 @@ export class PlayerStateController implements OnStart, OnRender {
 		this.refreshPlayerList();
 		// and after a short delay, to cover late initial sync
 		task.delay(1, () => this.refreshPlayerList());
-		// task.delay(3, () => {
-		// 	for (const [e, plr] of world.query(Components.Player)) {
-		// 		print(
-		// 			"[diag] Player entity",
-		// 			e,
-		// 			plr,
-		// 			plr === Players.LocalPlayer,
-		// 			"health:",
-		// 			world.get(e, Components.Health),
-		// 		);
-		// 	}
-		// 	print("[diag] ref.find(local) =", ref.find(Players.LocalPlayer));
-		// });
-		// task.delay(3, () => {
-		// 	let total = 0,
-		// 		withUserId = 0,
-		// 		withHealth = 0;
-		// 	for (const [e] of world.query(Components.UserId)) withUserId++;
-		// 	for (const [e] of world.query(Components.Health)) withHealth++;
-		// 	print("[sync]", "userId:", withUserId, "health:", withHealth, "local:", getLocalPlayerEntity());
-		// });
-
-		// task.delay(15, () => {
-		// 	let allies = 0,
-		// 		healths = 0;
-		// 	for (const [_] of world.query(Components.Ally)) allies++;
-		// 	for (const [_] of world.query(Components.Health)) healths++;
-		// 	print("[sync late] allies:", allies, "healths:", healths);
-		// });
-
-		// const hs = replicator.client.generate_handshake(); // client: replicator.client
-		// for (const [name, v] of pairs(hs.components)) print("[hs]", name, v);
+		task.delay(5, () => {
+			let nUid = 0,
+				nPlr = 0,
+				nHealth = 0,
+				nAny = 0;
+			for (const [e, uid] of world.query(Components.UserId)) {
+				nUid++;
+				print("[uid]", e, uid, "me:", Players.LocalPlayer.UserId);
+			}
+			for (const [e, p] of world.query(Components.Player)) {
+				nPlr++;
+				print("[plr]", e, p);
+			}
+			for (const [e] of world.query(Components.Health)) nHealth++;
+			for (const [e] of world.query(Components.ActiveStatusEffects)) nAny++;
+			print(
+				"[diag] UserId:",
+				nUid,
+				"Player:",
+				nPlr,
+				"Health:",
+				nHealth,
+				"Effects:",
+				nAny,
+				"ref:",
+				ref.find(Players.LocalPlayer),
+			);
+		});
 	}
 
 	onRender(dt: number): void {
@@ -198,7 +195,7 @@ export class PlayerStateController implements OnStart, OnRender {
 		this.syncAccum += dt;
 		if (this.syncAccum >= 0.1) {
 			this.syncAccum = 0;
-			const e = this.resolveLocalEntity();
+			const e = getLocalPlayerEntity(); // requests a resync by itself when missing
 			if (e !== undefined) this.syncAll(e);
 		}
 	}

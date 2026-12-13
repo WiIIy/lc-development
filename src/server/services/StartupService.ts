@@ -66,6 +66,11 @@ class StartUpService implements OnStart {
 			server.set_reliable(playerEntity, Components.UserId);
 			server.set_reliable(playerEntity, Components.ActiveStatusEffects);
 
+			world.set(playerEntity, Components.Player, plr);
+			world.set(playerEntity, Components.UserId, plr.UserId);
+
+			print("[srv]", plr.Name, "uid:", world.get(playerEntity, Components.UserId), "ready:", server.is_player_ready(plr));
+
 			// server.set_reliable(playerEntity, Components.UserId);
 
 			// world.set(playerEntity, Components.PlayerString, plr.Name);
@@ -81,6 +86,13 @@ class StartUpService implements OnStart {
 				const charR6 = await promiseR6(character);
 				// world.set(playerEntity, Components.Character, charR6); //i feel like ths is a ton of data to save and be iterated
 				// world.set(playerEntity, Components.Model, charR6); //to fix
+
+				//remove stale tags
+				world.remove(playerEntity, Components.Dead);
+				world.remove(playerEntity, Components.Attacking);
+				world.remove(playerEntity, Components.Parrying);
+				world.remove(playerEntity, Components.Stunned);
+
 				world.set(playerEntity, Components.Transform, charR6.HumanoidRootPart.CFrame);
 				world.set(playerEntity, Components.Player, plr);
 				world.set(playerEntity, Components.UserId, plr.UserId);

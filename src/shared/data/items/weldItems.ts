@@ -25,27 +25,14 @@ export function weldItemToHand(item: Model, character: Model, hand: Hand, role?:
 
 	const c0 = getItemC0(item.Name, hand, role === "Crutch" ? "crutch" : undefined) ?? new CFrame();
 
-	// remove the grip from BOTH arms (this is what makes switching hands work)
-	for (const armName of ["Right Arm", "Left Arm"]) {
-		const a = character.FindFirstChild(armName);
-		if (a === undefined) continue;
-		for (const child of a.GetChildren()) {
-			if (
-				child.IsA("Motor6D") &&
-				child.Name === GRIP_NAME &&
-				child.Part1 !== undefined &&
-				child.Part1.IsDescendantOf(item)
-			) {
-				child.Destroy();
-			}
-		}
-	}
+	// re-welding (hand switch): drop this item's old grip
+	handle.FindFirstChild(GRIP_NAME)?.Destroy();
 
 	const motor = new Instance("Motor6D");
 	motor.Name = GRIP_NAME;
 	motor.Part0 = arm;
 	motor.Part1 = handle;
 	motor.C0 = c0;
-	motor.Parent = arm;
+	motor.Parent = handle;
 	return true;
 }
