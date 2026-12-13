@@ -21,6 +21,7 @@ const shared_components = {
 	activeStatusEffects: Components.ActiveStatusEffects,
 	ally: Components.Ally,
 	offhandEquipped: Components.OffhandEquipped,
+	userId: Components.UserId,
 };
 
 // Mark each component as shared and set its name

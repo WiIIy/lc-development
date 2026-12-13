@@ -11,6 +11,7 @@ export const PlayerComponents = {
 	ActiveStatusEffects: component<StatusEffect[]>(),
 
 	Player: component<Player>(),
+	UserId: component<number>(),
 	PlayerString: component<string>(),
 	JustJoined: world.entity(),
 	Character: component<CharacterRigR6>(),

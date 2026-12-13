@@ -63,6 +63,7 @@ class StartUpService implements OnStart {
 			// server.set_reliable(playerEntity, Components.CurrentlyEquipped);
 
 			server.set_reliable(playerEntity, Components.Player);
+			server.set_reliable(playerEntity, Components.UserId);
 			server.set_reliable(playerEntity, Components.ActiveStatusEffects);
 
 			// server.set_reliable(playerEntity, Components.UserId);
@@ -82,6 +83,7 @@ class StartUpService implements OnStart {
 				// world.set(playerEntity, Components.Model, charR6); //to fix
 				world.set(playerEntity, Components.Transform, charR6.HumanoidRootPart.CFrame);
 				world.set(playerEntity, Components.Player, plr);
+				world.set(playerEntity, Components.UserId, plr.UserId);
 				charR6.PrimaryPart = charR6.HumanoidRootPart;
 
 				// const rArmCollidePart = charR6["Right Arm"].Clone();

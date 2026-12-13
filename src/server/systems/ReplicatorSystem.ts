@@ -21,17 +21,32 @@ function setupReplicator(_world: World): void {
 	server.init();
 }
 
+const pendingSync = new Set<Player>();
+
 function handleInitialSync(_world: World): void {
 	const { server } = replicator;
-	if (!server.inited) return; // request arrived before init, client must retry
+	if (!server.inited) return;
+
 	for (const [_, player] of NetworkRoutes.ReplecsInitialSyncRoute.query()) {
-		const plr = player as Player;
+		pendingSync.add(player as Player);
+	}
 
-		server.mark_player_ready(plr); // activate first
-		const [buf, variants] = server.get_full(plr); // now includes Willy
-
-		NetworkRoutes.ReplecsInitialSyncRoute.send({ buf, variants: variants ?? [] } as unknown as buffer).to(plr);
-		Log.Debug(`[Network] Sent full snapshot to ${plr.Name}`);
+	for (const plr of pendingSync) {
+		if (plr.Parent === undefined) {
+			pendingSync.delete(plr);
+			continue;
+		}
+		const [ok, err] = pcall(() => {
+			server.mark_player_ready(plr);
+			const [buf, variants] = server.get_full(plr);
+			NetworkRoutes.ReplecsInitialSyncRoute.send({ buf, variants: variants ?? [] } as unknown as buffer).to(plr);
+		});
+		if (ok) {
+			pendingSync.delete(plr);
+			Log.Debug(`[Network] Sent full snapshot to ${plr.Name}`);
+		} else {
+			Log.Warn(`[Network] full sync failed for ${plr.Name}, will retry: ${err}`);
+		}
 	}
 }
 

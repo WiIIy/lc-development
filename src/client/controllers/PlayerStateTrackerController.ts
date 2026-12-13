@@ -67,6 +67,9 @@ export class PlayerStateController implements OnStart, OnRender {
 	private humanoid?: Humanoid;
 	private listeners = new Map<StateKey, Set<(n: never, o: never) => void>>();
 
+	private localEntity?: Entity;
+	private syncAccum = 0;
+
 	constructor() {
 		ClientContext.PlayerStateController = this;
 	}
@@ -76,12 +79,12 @@ export class PlayerStateController implements OnStart, OnRender {
 		if (player.Character) this.bindCharacter(player.Character);
 		player.CharacterAdded.Connect((char) => this.bindCharacter(char));
 
-		const syncAll = (e: Entity) => {
-			syncStamina(e);
-			syncHealth(e);
-			syncBlood(e);
-			syncStatusEffects(e);
-		};
+		// const syncAll = (e: Entity) => {
+		// 	syncStamina(e);
+		// 	syncHealth(e);
+		// 	syncBlood(e);
+		// 	syncStatusEffects(e);
+		// };
 
 		// observer(world.query(Components.UserId), (e) => {
 		// 	if (world.get(e, Components.UserId) === Players.LocalPlayer.UserId) {
@@ -127,7 +130,7 @@ export class PlayerStateController implements OnStart, OnRender {
 		observer(world.query(Components.Player), (e) => {
 			if (world.get(e, Components.Player) === Players.LocalPlayer) {
 				ref.set(Players.LocalPlayer, e);
-				syncAll(e); // the other components may have arrived first and been skipped
+				// syncAll(e); // the other components may have arrived first and been skipped
 			}
 		});
 		observer(world.query(Components.Stamina), syncStamina);
@@ -156,6 +159,19 @@ export class PlayerStateController implements OnStart, OnRender {
 		// and after a short delay, to cover late initial sync
 		task.delay(1, () => this.refreshPlayerList());
 		// task.delay(3, () => {
+		// 	for (const [e, plr] of world.query(Components.Player)) {
+		// 		print(
+		// 			"[diag] Player entity",
+		// 			e,
+		// 			plr,
+		// 			plr === Players.LocalPlayer,
+		// 			"health:",
+		// 			world.get(e, Components.Health),
+		// 		);
+		// 	}
+		// 	print("[diag] ref.find(local) =", ref.find(Players.LocalPlayer));
+		// });
+		// task.delay(3, () => {
 		// 	let total = 0,
 		// 		withUserId = 0,
 		// 		withHealth = 0;
@@ -178,7 +194,13 @@ export class PlayerStateController implements OnStart, OnRender {
 
 	onRender(dt: number): void {
 		this.updateMovementState();
-		// TODO: bodyState (crouch), speedState (sprint/dash), environmentState (hidden)
+
+		this.syncAccum += dt;
+		if (this.syncAccum >= 0.1) {
+			this.syncAccum = 0;
+			const e = this.resolveLocalEntity();
+			if (e !== undefined) this.syncAll(e);
+		}
 	}
 
 	// ---------- Setters ----------
@@ -307,8 +329,10 @@ export class PlayerStateController implements OnStart, OnRender {
 	public refreshPlayerList(exclude?: Player) {
 		const list: PlayerListData[] = [];
 
-		for (const [e, plr] of world.query(Components.Player)) {
-			if (plr === Players.LocalPlayer || plr === exclude) continue;
+		for (const [e, uid] of world.query(Components.UserId)) {
+			if (uid === Players.LocalPlayer.UserId) continue;
+			const plr = Players.GetPlayerByUserId(uid);
+			if (plr === undefined || plr === exclude) continue;
 
 			const health = world.get(e, Components.Health);
 			const statusEffects = world.get(e, Components.ActiveStatusEffects);
@@ -340,5 +364,42 @@ export class PlayerStateController implements OnStart, OnRender {
 		if (!playerListEqual(list, playerListAtom())) {
 			playerListAtom(list);
 		}
+	}
+
+	private resolveLocalEntity(): Entity | undefined {
+		if (this.localEntity !== undefined && world.contains(this.localEntity)) return this.localEntity;
+		this.localEntity = undefined;
+		for (const [e, uid] of world.query(Components.UserId)) {
+			if (uid === Players.LocalPlayer.UserId) {
+				this.localEntity = e;
+				ref.set(Players.LocalPlayer, e);
+				if (world.get(e, Components.Player) === undefined) {
+					world.set(e, Components.Player, Players.LocalPlayer); // viewmodels / WCS rely on this
+				}
+				return e;
+			}
+		}
+		return undefined;
+	}
+
+	// move syncAll out of onStart into a method so onRender can call it
+	private syncAll(e: Entity) {
+		const s = world.get(e, Components.Stamina);
+		if (s) {
+			currentStaminaAtom(s.current);
+			maxStaminaAtom(s.max);
+		}
+		const h = world.get(e, Components.Health);
+		if (h) {
+			currentHealthAtom(h.current);
+			maxHealthAtom(h.max);
+		}
+		const b = world.get(e, Components.Blood);
+		if (b) {
+			currentBloodAtom(b.current);
+			maxBloodAtom(b.max);
+		}
+		const fx = world.get(e, Components.ActiveStatusEffects);
+		if (fx) activeStatusEffectsAtom(fx);
 	}
 }
