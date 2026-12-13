@@ -201,7 +201,7 @@ export const BIND_OPTIONS: Partial<Record<Action, BindOptions>> = {
 	[Action.DualEjectEmptiest]: { held: false, holdTime: 0.4 },
 	[Action.DualEjectBoth]: { held: true, holdTime: 0.4 },
 	[Action.AimGun]: { held: true, holdTime: 0 },
-	[Action.AimMiddle]: { held: true, holdTime: 0 }, // new action, MMB
+	[Action.AimMiddle]: { held: true, holdTime: 0 }, // ALT
 	[Action.LeftHandUse]: { held: true, holdTime: 0 },
 	[Action.RightHandUse]: { held: true, holdTime: 0 },
 	[Action.FireGun]: { held: true, holdTime: 0 },

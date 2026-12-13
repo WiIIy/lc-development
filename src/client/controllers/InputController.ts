@@ -36,6 +36,7 @@ import { getLoadoutMode } from "shared/data/items/itemRegistry";
 import { getMode } from "client/clientutils/loadoutMode";
 import { clearAim, setAim } from "client/clientutils/aimState";
 import { AkimboInteractionHandlers } from "client/inputhandlers/item/AkimboHandlers";
+import { anyMagOut } from "client/clientutils/magOut";
 
 // Helper to handle Left/Right modifier key variants seamlessly
 function isModifierActive(keyCode: Enum.KeyCode): boolean {
@@ -241,6 +242,7 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 		// }z
 		if (medicalViewActive() && !MEDICAL_ALLOWED.has(action)) continue;
 		if (!isActionAllowedInMode(action, mode)) continue;
+		if ((action === Action.Parry || action === Action.DualAimMiddle) && anyMagOut()) continue; // R loads a round instead
 		const handler = ActionHandlers[action];
 		if (!handler) continue;
 

@@ -13,6 +13,7 @@ type ActionStateContext = {
 	isThrowMode: boolean; // Added for Throwing context
 	loadoutMode: LoadoutMode;
 	gunHand?: Hand;
+	magManual?: boolean;
 };
 
 type ItemActionDefinition = {

@@ -134,6 +134,8 @@ export class CommandService implements OnStart {
 				return this.give(caller, args);
 			case "tp":
 				return this.teleport(caller, args);
+			case "infammo":
+				return this.infAmmo(caller, args);
 		}
 	}
 
@@ -438,5 +440,16 @@ export class CommandService implements OnStart {
 
 		character.PivotTo(target.CFrame.mul(new CFrame(0, 0, 4))); // 4 studs behind the destination
 		this.announce(`${subject.Name} was teleported to ${destination.Name}`);
+	}
+
+	private infAmmo(caller: Player, args: string[]) {
+		const selfOff = args[0]?.lower() === "false";
+		const query = selfOff ? "self" : args[0];
+		const targets = this.targets(caller, query);
+		if (targets === undefined) return;
+		const on = !selfOff && args[1]?.lower() !== "false";
+		for (const player of targets) this.inventoryService.setInfiniteAmmo(player, on);
+		const who = query?.lower() === "all" ? "everyone" : targets[0].Name;
+		this.announce(on ? `${who} has infinite ammo` : `${who} no longer has infinite ammo`);
 	}
 }

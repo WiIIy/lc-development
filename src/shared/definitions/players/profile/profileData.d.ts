@@ -1,8 +1,9 @@
-//src/shared/definitions/players/profile/profileData.ts
+//src/shared/definitions/players/profile/profileData.d.ts
 type ProfileData = {
 	Scrips: number;
 	Items: ItemData[]; // The consolidated, single list of ALL inventory slots (Hotbar + Backpack)
 	currentSlot: string;
+	Ammo: Record<string, number>;
 
 	dossiers: DossierData[];
 	equippedDossier: DossierData;

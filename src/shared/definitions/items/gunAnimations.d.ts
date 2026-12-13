@@ -5,3 +5,5 @@ type GunAnimations = {
 	magout: string;
 	parrying: string;
 };
+
+type AmmoType = "45" | "7.62";

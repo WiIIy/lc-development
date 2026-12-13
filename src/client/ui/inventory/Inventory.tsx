@@ -20,6 +20,9 @@ import {
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { SpareItemCategories } from "shared/data/items/stats/ammoStats";
 import { useSlotLayouts } from "../hooks/useSlotLayouts";
+import { AMMO_TYPES, AMMO_LABEL } from "shared/data/items/stats/ammoTypes";
+import { useAmmoReserves } from "../hooks/useAmmoReserves";
+import { HeldItemStats } from "./HeldItemStats";
 
 //Notes
 //add shift clicking
@@ -70,50 +73,61 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 		// Preview items
 	];
 
-	const spareItems: SpareItem[] = [
-		{
-			category: "Ammo",
-			name: ".45 ACP",
-			icon: "",
-			owned: 45,
-			selectedDropAmount: 38,
-		},
-		{
-			category: "Ammo",
-			name: "7.62 NATO",
-			icon: "",
-			owned: 10,
-			selectedDropAmount: 0,
-		},
-		{
-			category: "Ammo",
-			name: "BB Pellet",
-			icon: "",
-			owned: 10,
-			selectedDropAmount: 0,
-		},
-		{
-			category: "Material",
-			name: "Rusted Nail",
-			icon: "",
-			owned: 10,
-			selectedDropAmount: 7,
-		},
-		{
-			category: "Material",
-			name: "String",
-			icon: "",
-			owned: 30,
-			selectedDropAmount: 1,
-		},
-		{
-			category: "Material",
-			name: "Black Powder",
-			icon: "",
-			owned: 32,
-			selectedDropAmount: 32,
-		},
-	];
+	// const spareItems: SpareItem[] = [
+	// 	{
+	// 		category: "Ammo",
+	// 		name: ".45 ACP",
+	// 		icon: "",
+	// 		owned: 45,
+	// 		selectedDropAmount: 38,
+	// 	},
+	// 	{
+	// 		category: "Ammo",
+	// 		name: "7.62 NATO",
+	// 		icon: "",
+	// 		owned: 10,
+	// 		selectedDropAmount: 0,
+	// 	},
+	// 	{
+	// 		category: "Ammo",
+	// 		name: "BB Pellet",
+	// 		icon: "",
+	// 		owned: 10,
+	// 		selectedDropAmount: 0,
+	// 	},
+	// 	{
+	// 		category: "Material",
+	// 		name: "Rusted Nail",
+	// 		icon: "",
+	// 		owned: 10,
+	// 		selectedDropAmount: 7,
+	// 	},
+	// 	{
+	// 		category: "Material",
+	// 		name: "String",
+	// 		icon: "",
+	// 		owned: 30,
+	// 		selectedDropAmount: 1,
+	// 	},
+	// 	{
+	// 		category: "Material",
+	// 		name: "Black Powder",
+	// 		icon: "",
+	// 		owned: 32,
+	// 		selectedDropAmount: 32,
+	// 	},
+	// ];
+
+	const reserves = useAmmoReserves();
+	const spareItems: SpareItem[] = AMMO_TYPES.map((t) => ({
+		category: "Ammo",
+		ammoType: t,
+		name: AMMO_LABEL[t],
+		icon: "",
+		owned: reserves[t],
+		selectedDropAmount: 0,
+	}));
+	const handleDropAmmo = (t: AmmoType, amount: number) => RemoteEvents.requestDropAmmo.fire(t, amount);
 
 	let inventoryStore: ItemData[] = [];
 	// let itemStore: //TBA
@@ -223,6 +237,7 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 	return (
 		<frame key={"Inventory"} ref={inventoryRef} Size={UDim2.fromScale(1, 1)} BackgroundTransparency={1}>
 			<ItemActionsInfo />
+			<HeldItemStats />
 			<BodyStats visible={backPackVisible || previewMode} />
 			<PlayerList previewMode={previewMode} />
 
@@ -235,6 +250,14 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 				ZIndex={-2}
 				Visible={backPackVisible || previewMode}
 			>
+				<textbutton
+					Text=""
+					AutoButtonColor={false}
+					BackgroundTransparency={1}
+					BorderSizePixel={0}
+					Size={UDim2.fromScale(1, 1)}
+					ZIndex={-2}
+				/>
 				<uiaspectratioconstraint AspectRatio={1.4 / 2} />
 				<frame
 					key={"BackpackContainer"}
@@ -271,7 +294,7 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 						))}
 					</frame>
 
-					<SpareItems previewMode={previewMode} spareItems={spareItems} />
+					<SpareItems previewMode={previewMode} spareItems={spareItems} onDropAmmo={handleDropAmmo} />
 				</frame>
 			</frame>
 			<textbutton Modal={modalTrue} Transparency={1} TextTransparency={1} />

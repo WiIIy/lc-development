@@ -32,7 +32,7 @@ export const VAG73_STATS: PlayerGunWeapon = {
 		focus: assets["anims/character/item/guns/vag73/right/vag73_focus.rbxm"],
 		shoot: assets["anims/character/item/guns/vag73/right/vag73_shoot.rbxm"],
 		reload: assets["anims/character/item/guns/vag73/vag73_reload.rbxm"],
-		// magOut: assets[...], magIn: assets[...], cock: assets[...],  // TODO manual reload
+		magOut: assets["anims/character/item/guns/vag73/right/vag73_magout.rbxm"], //added
 		// parry: assets[...], shove: assets[...],                      // TODO
 	},
 	animationsLeft: {
@@ -41,5 +41,6 @@ export const VAG73_STATS: PlayerGunWeapon = {
 		focus: assets["anims/character/item/guns/vag73/left/vag73_focus_left.rbxm"],
 		shoot: assets["anims/character/item/guns/vag73/left/vag73_shoot_left.rbxm"],
 		reload: assets["anims/character/item/guns/vag73/vag73_reload.rbxm"], // no left version, reuse
+		magOut: assets["anims/character/item/guns/vag73/left/vag73_magout_left.rbxm"], //added
 	},
 };

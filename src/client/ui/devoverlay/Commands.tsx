@@ -9,7 +9,7 @@ export function CmdList(): React.Element {
 
 	useEffect(() => {
 		const input = UserInputService.InputBegan.Connect((inp, processed) => {
-			if (!processed && inp.KeyCode === Enum.KeyCode.C) setVisible((v) => !v);
+			if (!processed && inp.KeyCode === Enum.KeyCode.K) setVisible((v) => !v);
 		});
 		const read = () => setIsAdmin(player.GetAttribute(ADMIN_ATTRIBUTE) === true);
 		const changed = player.GetAttributeChangedSignal(ADMIN_ATTRIBUTE).Connect(read);

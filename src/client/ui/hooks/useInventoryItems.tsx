@@ -1,3 +1,4 @@
+//src/client/ui/hooks/useInventoryItems.ts
 import { useState, useEffect } from "@rbxts/react";
 import { InventoryStore } from "../stores/InventoryStore";
 

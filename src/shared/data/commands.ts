@@ -69,4 +69,5 @@ export const COMMANDS: CommandInfo[] = [
 			"/teleport works the same as /tp",
 		],
 	},
+	{ name: "infammo", admin: true, syntax: [`/infammo ${T} [false] - default: self; reserve ammo stays at 99`] },
 ];

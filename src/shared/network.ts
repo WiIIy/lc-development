@@ -16,6 +16,7 @@ interface ClientToServerEvents {
 	// Inventory System Remotes
 	requestMoveOrSwapItem: (draggedSlot: string, targetSlot: string) => boolean;
 	requestDropItem: (itemSlot: string) => void;
+	requestDropAmmo: (ammoType: string, amount: number) => void;
 	requestPickUpItem: (item: Instance) => void; //erm, secure these remotes
 	requestEquipItem: (itemSlot: string) => void;
 	requestSetCurrentSlot: (slotNumber: string) => void;

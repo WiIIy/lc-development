@@ -165,6 +165,7 @@ export class PlayerStateController implements OnStart, OnRender {
 		this.updateMovementState();
 
 		this.syncAccum += dt;
+		//keep this for 100 health
 		if (this.syncAccum >= 0.1) {
 			this.syncAccum = 0;
 			const e = getLocalPlayerEntity(); // requests a resync by itself when missing

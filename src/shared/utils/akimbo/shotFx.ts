@@ -1,3 +1,4 @@
+//src/shared/utils/akimbo/shotFx.ts
 import { FirearmBehavior, FirearmCaster } from "shared/data/items/stats/gunStats";
 import { BulletData } from "shared/utils/npc/attack/firearmCastListener"; // also registers the listeners
 import { BULLET_CONTAINER, asShotOwner, createBulletVisual } from "shared/utils/npc/attack/firearmEffects";

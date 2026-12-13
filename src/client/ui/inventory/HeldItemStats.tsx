@@ -1,0 +1,123 @@
+// client/ui/inventory/HeldItemStats.tsx (new)
+import React, { Element, useEffect, useState } from "@rbxts/react";
+import { Players } from "@rbxts/services";
+import { useInventoryItems } from "../hooks/useInventoryItems";
+import { InventoryStore } from "../stores/InventoryStore";
+import { OFFHAND_SLOT } from "shared/data/items/all";
+import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
+
+interface StatRow { label: string; text: string; fraction: number; color: Color3 }
+
+const GOOD = Color3.fromRGB(110, 200, 110);
+const BAD = Color3.fromRGB(210, 70, 60);
+const NEUTRAL = Color3.fromRGB(235, 235, 235);
+
+/** One place that knows the units: ammo cur/max, fuel in litres, condition in percent. */
+export function getStatRows(item: ItemData): StatRow[] {
+	const rows: StatRow[] = [];
+	const frac = (cur: number, max: number) => (max > 0 ? math.clamp(cur / max, 0, 1) : 0);
+
+	if (item.currentAmmo !== undefined && item.maxAmmo !== undefined) {
+		rows.push({
+			label: "AMMO",
+			text: `${item.currentAmmo}/${item.maxAmmo}`,
+			fraction: frac(item.currentAmmo, item.maxAmmo),
+			color: item.currentAmmo <= 0 ? BAD : NEUTRAL,
+		});
+	}
+	if (item.currentFuel !== undefined && item.maxFuel !== undefined) {
+		const f = frac(item.currentFuel, item.maxFuel);
+		rows.push({ label: "FUEL", text: `${math.floor(item.currentFuel)}L`, fraction: f, color: BAD.Lerp(GOOD, f) });
+	}
+	if (item.condition !== undefined) {
+		const f = math.clamp(item.condition / 100, 0, 1);
+		rows.push({ label: "COND", text: `${math.round(item.condition)}%`, fraction: f, color: BAD.Lerp(GOOD, f) });
+	}
+	return rows;
+}
+
+function Stat(props: { row: StatRow }): Element {
+	return (
+		<frame Size={UDim2.fromOffset(72, 30)} BackgroundTransparency={1}>
+			<textlabel Text={props.row.label} TextSize={8} TextColor3={new Color3(0.7, 0.7, 0.7)}
+				Size={new UDim2(1, 0, 0, 10)} BackgroundTransparency={1} />
+			<textlabel Text={props.row.text} TextSize={14} TextColor3={props.row.color}
+				Position={UDim2.fromOffset(0, 9)} Size={new UDim2(1, 0, 0, 14)} BackgroundTransparency={1} />
+			<frame Position={UDim2.fromOffset(0, 25)} Size={new UDim2(1, 0, 0, 3)}
+				BackgroundColor3={new Color3(0.15, 0.15, 0.15)} BorderSizePixel={0}>
+				<frame Size={UDim2.fromScale(props.row.fraction, 1)} BackgroundColor3={props.row.color} BorderSizePixel={0} />
+			</frame>
+		</frame>
+	);
+}
+
+export function HeldItemStats(): Element {
+	const items = useInventoryItems(); // re-renders on every inventorySync
+	const [akimbo, setAkimbo] = useState(false);
+    const [mainHand, setMainHand] = useState<Hand>("Right");
+
+    useEffect(() => {
+        let conns: RBXScriptConnection[] = [];
+        const bind = (char: Model | undefined) => {
+            for (const c of conns) c.Disconnect();
+            conns = [];
+            if (char === undefined) return;
+            const read = () => {
+                setAkimbo(char.GetAttribute("OffhandRole") === "Akimbo");
+                setMainHand(char.GetAttribute(HELD_HAND_ATTRIBUTE) === "Left" ? "Left" : "Right");
+            };
+            read();
+            conns.push(char.GetAttributeChangedSignal("OffhandRole").Connect(read));
+            conns.push(char.GetAttributeChangedSignal(HELD_HAND_ATTRIBUTE).Connect(read));
+        };
+        bind(Players.LocalPlayer.Character);
+        const added = Players.LocalPlayer.CharacterAdded.Connect(bind);
+        return () => {
+            added.Disconnect();
+            for (const c of conns) c.Disconnect();
+        };
+    }, []);
+
+	const main = items.find((i) => i.slot === "H" + InventoryStore.getCurrentSlot());
+    const off = akimbo ? items.find((i) => i.slot === OFFHAND_SLOT) : undefined;
+    const offHand: Hand = mainHand === "Right" ? "Left" : "Right";
+
+    const groups: { name: string; hand: Hand; rows: StatRow[] }[] = [];
+    const candidates: { item: ItemData; hand: Hand }[] = [];
+    if (main !== undefined) candidates.push({ item: main, hand: mainHand });
+    if (off !== undefined) candidates.push({ item: off, hand: offHand });
+
+    for (const { item, hand } of candidates) {
+        if (item.name === "") continue;
+        const rows = getStatRows(item);
+        if (rows.size() > 0) groups.push({ name: item.name, hand, rows });
+    }
+
+    if (groups.size() === 0) return <frame Visible={false} />;
+
+	return (
+		<frame AutomaticSize={"XY"} Size={UDim2.fromOffset(0, 0)} AnchorPoint={new Vector2(0.5, 1)}
+			Position={UDim2.fromScale(0.5, 0.9)} BackgroundTransparency={1}>
+			<uilistlayout
+                FillDirection={"Horizontal"}
+                HorizontalAlignment={"Center"}
+                SortOrder={"LayoutOrder"}
+                Padding={new UDim(0, 18)}
+            />
+            {groups.map((g) => (
+                <frame
+                    key={`g_${g.hand}`}
+                    AutomaticSize={"XY"}
+                    Size={UDim2.fromOffset(0, 0)}
+                    BackgroundTransparency={1}
+                    LayoutOrder={g.hand === "Left" ? 0 : 1}
+                >
+                    <uilistlayout FillDirection={"Horizontal"} Padding={new UDim(0, 8)} />
+                    {g.rows.map((r) => (
+                        <Stat key={r.label} row={r} />
+                    ))}
+                </frame>
+            ))}
+		</frame>
+	);
+}

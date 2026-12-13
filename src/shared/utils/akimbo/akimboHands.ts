@@ -1,9 +1,11 @@
+//src/client/clientutils/akimboHands.ts
 import { Entity, Name } from "@rbxts/jecs";
 import world from "shared/world";
 import Components from "shared/components";
 import { ALL_FIREARMS } from "shared/data/items/all";
 import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
 import { FIREARM_SETTINGS } from "shared/data/items/stats/gunStats";
+import { isMagOutEntity, isCockingEntity } from "./magState";
 
 /** which item entity is in the Left/Right hand (main hand = HELD_HAND_ATTRIBUTE, offhand = the other) */
 export function getHandItem(
@@ -26,6 +28,8 @@ export function publishHandAmmo(playerEntity: Entity, character: Model) {
 		const isGun = item !== undefined && ALL_FIREARMS.includes(item.name);
 		const ammo = isGun ? (world.get(item!.entity, Components.ChamberedAmmo) as number | undefined) ?? 0 : -1;
 		character.SetAttribute(`Ammo${hand}`, ammo);
+		character.SetAttribute(`MagOut${hand}`, isGun && isMagOutEntity(item!.entity));
+		character.SetAttribute(`Cocking${hand}`, isGun && isCockingEntity(item!.entity)); // shotguns, later
 	}
 }
 

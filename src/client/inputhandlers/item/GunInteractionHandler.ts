@@ -1,9 +1,12 @@
+//src/client/inputhandlers/item/GunInteractionHandler.ts
 import { Character } from "@rbxts/wcs";
 import { clearAim, setAim, setMiddleAim } from "client/clientutils/aimState";
 import { akimboUse } from "client/clientutils/akimboFire";
 import { getHeldGuns } from "client/clientutils/heldItem";
 import { getMode } from "client/clientutils/loadoutMode";
+import { anyMagOut, isMagOut, predictMag } from "client/clientutils/magOut";
 import { Action } from "shared/data/profile/defaultKeybinds";
+import { Akimbo } from "shared/skills/gun/akimbo";
 
 export function gunHands(mode: LoadoutMode): Hand[] {
 	const guns = getHeldGuns(); // from heldItem.ts, see below
@@ -28,6 +31,7 @@ export const GunInteractionHandlers: Partial<
 			clearAim();
 			return;
 		}
+		if (anyMagOut()) return;
 		const m = getMode();
 		if (m !== "Single" && m !== "FistsGun") return;
 		for (const hand of gunHands(m)) setAim(hand, true, Action.AimGun);
@@ -40,26 +44,23 @@ export const GunInteractionHandlers: Partial<
 		}
 		setMiddleAim(true);
 	},
-	[Action.QuickReload]: (char, input, active) => {
-		// if (!active) return;
-		// const pistolSkill = char.GetSkillFromConstructor(Pistol);
-		// const smgSkill = char.GetSkillFromConstructor(Smg);
-		// if (smgSkill?.magOut) {
-		// 	smgSkill.Reload();
-		// }
+	[Action.TakeoutMagezine]: (char, _i, active) => {
+		if (!active) return;
+		const g = getHeldGuns()[0];
+		if (g === undefined || isMagOut(g.hand)) return;
+		predictMag(g.hand, true);
+		char.GetSkillFromConstructor(Akimbo)?.magOutRequest(g.hand);
 	},
-	[Action.CockGun]: (char, input, active) => {
-		//auto pistols dont need cocking
+	[Action.QuickReload]: (char, _i, active) => {
+		if (!active) return;
+		char.GetSkillFromConstructor(Akimbo)?.loadRoundRequest();
 	},
-	[Action.TakeoutMagezine]: (char, input, active) => {
-		// if (!active) return;
-		// const pistolSkill = char.GetSkillFromConstructor(Pistol);
-		// const smgSkill = char.GetSkillFromConstructor(Smg);
-		// // const rifleSkill = char.GetSkillFromConstructor(Rifle);
-		// const sniperSkill = char.GetSkillFromConstructor(Sniper);
-		// pistolSkill?.takeoutInsertMag();
-		// smgSkill?.takeoutInsertMag();
-		// // rifleSkill?.takeoutInsertMag();
-		// sniperSkill?.takeoutInsertMag();
+	[Action.CockGun]: (char, _i, active) => {
+		if (!active) return;
+		const held = getHeldGuns();
+		const hand = (["Left", "Right"] as Hand[]).find((h) => held.some((g) => g.hand === h) && isMagOut(h));
+		if (hand === undefined) return;
+		predictMag(hand, false);
+		char.GetSkillFromConstructor(Akimbo)?.magInRequest(hand);
 	},
 };

@@ -1,3 +1,4 @@
+//src/client/clientutils/akimboFire.ts
 import { Players, Workspace } from "@rbxts/services";
 import { Character } from "@rbxts/wcs";
 import { Akimbo } from "shared/skills/gun/akimbo";
@@ -8,6 +9,7 @@ import { launchVisualBullet } from "shared/utils/akimbo/shotFx";
 import { getHeldGuns } from "./heldItem";
 import { pulseStance } from "./aimState";
 import "./ownShotFilter";
+import { anyMagOut, isMagOut } from "./magOut";
 
 const lastFire: Record<Hand, number> = { Left: 0, Right: 0 };
 const held: Record<Hand, boolean> = { Left: false, Right: false };
@@ -42,11 +44,13 @@ function tryFire(wcs: Character, hand: Hand): Result {
 	const head = char?.FindFirstChild("Head") as BasePart | undefined;
 	if (gun === undefined || char === undefined || head === undefined) return "nogun";
 
+	if (anyMagOut()) return "dry"; // <- add: no shot, no effects, no request
+
 	const stats = getFireStats(gun.name);
 	const now = os.clock();
 	if (now - lastFire[hand] < stats.delay) return "cooldown";
 	const ammo = char.GetAttribute(`Ammo${hand}`);
-	if (typeIs(ammo, "number") && ammo <= 0) return "dry"; // TODO click sound
+	if (!typeIs(ammo, "number") || ammo <= 0) return "dry";  //TODO click sound to indicate empty
 
 	lastFire[hand] = now;
 	const target = crosshairTarget(char);
@@ -55,6 +59,7 @@ function tryFire(wcs: Character, hand: Hand): Result {
 	const handle = getHandle(gun.model);
 	if (handle !== undefined) playLocalFx(char, handle, gun.name, target, stats);
 	pulseStance(hand);
+	
 	return "fired";
 }
 
@@ -64,6 +69,7 @@ export function akimboUse(wcs: Character, hand: Hand, active: boolean) {
 	held[hand] = active;
 	if (!active) return;
 	if (tryFire(wcs, hand) !== "fired") return; // "nogun" = melee hand, TODO akimboMelee (tap = light, hold = heavy)
+	if (anyMagOut()) return "dry";
 
 	const gun = getHeldGuns().find((g) => g.hand === hand);
 	if (gun !== undefined && getFireStats(gun.name).automatic) {

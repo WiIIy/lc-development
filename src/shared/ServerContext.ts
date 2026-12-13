@@ -12,6 +12,7 @@ export interface IInventoryService {
 	removeItemFromProfile(player: Player, slot: string): boolean;
 	getCurrentHotbarSlot(player: Player): string | undefined;
 	getProfile(player: Player): Profile<ProfileData> | undefined;
+	takeReserve(player: Player, type: AmmoType, wanted: number): number;
 }
 
 export interface IDamageService {

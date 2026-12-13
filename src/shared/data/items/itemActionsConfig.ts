@@ -150,4 +150,15 @@ export const AKIMBO_ACTIONS: Partial<Record<LoadoutMode, ItemActionDefinition[]>
 		A(Action.TakeoutMagezine, "Take out mag"),
 		A(Action.CockGun, "Reinsert mag"),
 	],
+	FistsGun: [
+		A(Action.FireGun, "Shoot"),
+		A(Action.AimGun, "Aim"),
+		A(Action.Shove, "Shove"),
+		A(Action.TakeoutMagezine, "Mag Out"),
+	],
 };
+
+export const MAG_OUT_ACTIONS: ItemActionDefinition[] = [
+	A(Action.CockGun, "Mag in"),
+	A(Action.QuickReload, "Insert bullet", (ctx) => ctx.magManual === true),
+];

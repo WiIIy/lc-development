@@ -15,8 +15,11 @@ import { ref } from "@willy/jecs-utils";
 import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
 import { getHeldGuns } from "client/clientutils/heldItem";
 import { getMode } from "client/clientutils/loadoutMode";
-import { AKIMBO_ACTIONS } from "shared/data/items/itemActionsConfig";
+import { AKIMBO_ACTIONS, MAG_OUT_ACTIONS } from "shared/data/items/itemActionsConfig";
 import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
+import { FIREARM_SETTINGS } from "shared/data/items/stats/gunStats";
+import { isMagOut } from "client/clientutils/magOut";
+import { getMagConfig } from "shared/data/items/stats/magConfig";
 
 interface ActionDisplayData {
 	key: string;
@@ -105,32 +108,45 @@ export function ItemActionsInfo(): Element {
 			const heldItem = world.get(playerEntity, pair(Components.CurrentlyEquipped, Wildcard));
 
 			// 2. Item Specific Actions based on Categories
+			// 2. Item specific actions
 			const mode = getMode();
 			const akimbo = AKIMBO_ACTIONS[mode];
-			if (akimbo !== undefined || heldItem !== undefined) {
+
+			// which held guns have their mag out, and is any of them manual-load
+			const heldGuns = getHeldGuns();
+			let anyOut = false;
+			let magManual = false;
+			for (const g of heldGuns) {
+				if (!isMagOut(g.hand)) continue;
+				anyOut = true;
+				const settings = FIREARM_SETTINGS[g.name as keyof typeof FIREARM_SETTINGS];
+				const capacity = (settings?.CAPACITY as number | undefined) ?? 0;
+				if (getMagConfig(g.name, capacity).manual) magManual = true;
+			}
+
+			if (anyOut || akimbo !== undefined || heldItem !== undefined) {
 				const context: ActionStateContext = {
 					isAiming: aimingState,
 					isDroneFocused: droneFocusState,
 					isDroneDeployed: droneDeployedState,
 					isThrowMode: throwModeState,
 					loadoutMode: mode,
-					gunHand: getHeldGuns()[0]?.hand,
+					gunHand: heldGuns[0]?.hand,
+					magManual,
 				};
 
-				// Fetch the pre-combined list of base + specific actions
-				const activeItemActions = akimbo ?? getItemActions(heldItem as string);
+				let activeItemActions: ItemActionDefinition[];
+				if (anyOut) activeItemActions = MAG_OUT_ACTIONS;
+				else if (akimbo !== undefined) activeItemActions = akimbo;
+				else activeItemActions = getItemActions(heldItem as string);
 
 				for (const actionDef of activeItemActions) {
-					if (actionDef.condition && !actionDef.condition(context)) {
-						continue;
-					}
+					if (actionDef.condition && !actionDef.condition(context)) continue;
 
 					let displayKey = "";
-					if (actionDef.trigger.type === "Raw") {
-						displayKey = actionDef.trigger.key;
-					} else if (actionDef.trigger.type === "Action") {
+					if (actionDef.trigger.type === "Raw") displayKey = actionDef.trigger.key;
+					else if (actionDef.trigger.type === "Action")
 						displayKey = getDisplayStringForAction(actionDef.trigger.action);
-					}
 
 					newActions.push({ key: displayKey, name: actionDef.description });
 				}
