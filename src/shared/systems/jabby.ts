@@ -5,8 +5,9 @@ import { RunService, UserInputService } from "@rbxts/services";
 import { scheduler } from "shared/scheduler";
 import world from "shared/world";
 
+//this is the jabby thats called
 export function setupJabby(): void {
-	print("jab1");
+	// print("jab1");
 	const prefix = RunService.IsServer() ? "[Server]" : "[Client]";
 	jabby.register({
 		applet: jabby.applets.world,

@@ -5,6 +5,6 @@ export class TestController implements OnStart {
 	constructor() {}
 
 	onStart(): void {
-		print("heh");
+		// print("heh");
 	}
 }

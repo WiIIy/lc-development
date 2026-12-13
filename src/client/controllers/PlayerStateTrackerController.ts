@@ -159,34 +159,6 @@ export class PlayerStateController implements OnStart, OnRender {
 		this.refreshPlayerList();
 		// and after a short delay, to cover late initial sync
 		task.delay(1, () => this.refreshPlayerList());
-		task.delay(5, () => {
-			let nUid = 0,
-				nPlr = 0,
-				nHealth = 0,
-				nAny = 0;
-			for (const [e, uid] of world.query(Components.UserId)) {
-				nUid++;
-				print("[uid]", e, uid, "me:", Players.LocalPlayer.UserId);
-			}
-			for (const [e, p] of world.query(Components.Player)) {
-				nPlr++;
-				print("[plr]", e, p);
-			}
-			for (const [e] of world.query(Components.Health)) nHealth++;
-			for (const [e] of world.query(Components.ActiveStatusEffects)) nAny++;
-			print(
-				"[diag] UserId:",
-				nUid,
-				"Player:",
-				nPlr,
-				"Health:",
-				nHealth,
-				"Effects:",
-				nAny,
-				"ref:",
-				ref.find(Players.LocalPlayer),
-			);
-		});
 	}
 
 	onRender(dt: number): void {

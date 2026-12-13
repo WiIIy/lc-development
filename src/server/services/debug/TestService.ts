@@ -5,6 +5,6 @@ export class TestService implements OnStart {
 	constructor() {}
 
 	onStart(): void {
-		print("heh");
+		// print("heh");
 	}
 }
