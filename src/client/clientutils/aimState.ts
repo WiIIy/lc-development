@@ -48,3 +48,10 @@ export function stepBlend(dt: number): number {
 	if (math.abs(blend - target) < 0.001) blend = target;
 	return blend;
 }
+
+const STANCE_SECONDS = 2;
+const stanceUntil: Record<Hand, number> = { Right: 0, Left: 0 };
+export function pulseStance(hand: Hand, seconds = STANCE_SECONDS) {
+	stanceUntil[hand] = os.clock() + seconds; // every shot restarts the 2s
+}
+export const isHandStance = (hand: Hand) => wanted[hand] || os.clock() < stanceUntil[hand];

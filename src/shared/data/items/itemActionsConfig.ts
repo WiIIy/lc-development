@@ -107,3 +107,47 @@ export const SPECIFIC_ITEM_ACTIONS: Record<string, ItemActionDefinition[]> = {
 	],
 	Lighter: [{ trigger: { type: "Action", action: Action.LightLighter }, description: "Open" }],
 };
+
+const A = (
+	action: Action,
+	description: string,
+	condition?: ItemActionDefinition["condition"],
+): ItemActionDefinition => ({ trigger: { type: "Action", action }, description, condition });
+const K = (key: string, description: string, condition?: ItemActionDefinition["condition"]): ItemActionDefinition => ({
+	trigger: { type: "Raw", key },
+	description,
+	condition,
+});
+const gunLeft = (ctx: ActionStateContext) => ctx.gunHand === "Left";
+const gunRight = (ctx: ActionStateContext) => ctx.gunHand === "Right";
+
+export const AKIMBO_ACTIONS: Partial<Record<LoadoutMode, ItemActionDefinition[]>> = {
+	GunGun: [
+		A(Action.LeftHandUse, "Fire left gun"),
+		A(Action.RightHandUse, "Fire right gun"),
+		A(Action.Parry, "Block / insert bullet"),
+		A(Action.Shove, "Shove"),
+		A(Action.AimMiddle, "Aim"),
+		A(Action.DualEjectEmptiest, "Eject emptiest"),
+		K("X (hold)", "Eject both"),
+		A(Action.CockGun, "Reinsert"),
+	],
+	MeleeMelee: [
+		A(Action.LeftHandUse, "Left: light (hold heavy)"),
+		A(Action.RightHandUse, "Right: light (hold heavy)"),
+		A(Action.Parry, "Block"),
+		A(Action.Shove, "Shove"),
+	],
+	GunMelee: [
+		A(Action.LeftHandUse, "Fire left gun", gunLeft),
+		A(Action.RightHandUse, "Light (hold heavy)", gunLeft),
+		A(Action.LeftHandUse, "Light (hold heavy)", gunRight),
+		A(Action.RightHandUse, "Fire right gun", gunRight),
+		A(Action.Parry, "Block / refill ammo"),
+		A(Action.Shove, "Shove (right hand)", gunLeft),
+		A(Action.Shove, "Shove (left hand)", gunRight),
+		A(Action.AimMiddle, "Aim"),
+		A(Action.TakeoutMagezine, "Take out mag"),
+		A(Action.CockGun, "Reinsert mag"),
+	],
+};

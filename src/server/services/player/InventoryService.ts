@@ -34,7 +34,9 @@ import { CRUTCH_HAND_ATTRIBUTE, crutchHandOf, getBrokenLegSide, isArmDisabled, r
 import { getSkillsForItem, SkillClass } from "shared/data/items/SkillRegistry";
 import { canPickUpItem, clearDeathDrop } from "shared/utils/world/dropOwnership";
 import { EQUIPPED_CLONE_ATTRIBUTE } from "shared/utils/npc/attack/npcHeldWeapon";
-import { canBeCrutch, canGoOffhand, getOffhandRole, getOffhandSkills, OffhandRole } from "shared/data/items/itemRegistry";
+import { canBeCrutch, canGoOffhand, getOffhandRole, getOffhandSkills } from "shared/data/items/itemRegistry";
+import { publishHandAmmo } from "shared/utils/akimbo/akimboHands";
+import { Akimbo } from "shared/skills/gun/akimbo";
 
 /** Return true if handled. Used by PropService so InventoryService never imports it. */
 export type PickupInterceptor = (player: Player, playerEntity: Entity, instance: Instance) => boolean;
@@ -367,11 +369,16 @@ export class InventoryService implements OnStart {
 			// the offhand item contributes its own skills only when it is actually wielded (Akimbo).
 			// A crutch must not swing or shoot.
 			const offhandItemSkills = role === "Akimbo" ? getSkillsForItem(offName) : [];
-			this.applySkills(player, wcsCharacter, mainId, [...getOffhandSkills(role), ...offhandItemSkills]);
+			const gunSkill = ALL_FIREARMS.includes(heldName) ? [Akimbo] : [];
+			this.applySkills(player, wcsCharacter, mainId, [...getOffhandSkills(role), ...offhandItemSkills, ...gunSkill]);
 		}
 
 		const inventory = world.get(playerEntity, Components.Inventory);
 		if (inventory === undefined) return;
+
+		if (character !== undefined) {
+			character.SetAttribute(HELD_HAND_ATTRIBUTE, resolveHeldHand(playerEntity, this.heldHands.get(player) ?? "Right", crutchHand));
+		}
 
 		// offhand first, so it exists even when the main slot is empty (fists)
 		if (role !== "None") {
@@ -901,4 +908,10 @@ export class InventoryService implements OnStart {
 	public isHeldHidden(player: Player) {
 		return this.medicalHidden.has(player);
 	}
+
+	private publishAmmo(player: Player) {
+	const pe = ref.find(player);
+	const ch = player.Character;
+	if (pe !== undefined && ch !== undefined) publishHandAmmo(pe, ch);
+}
 }

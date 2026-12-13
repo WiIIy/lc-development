@@ -2,8 +2,9 @@
 import { Players } from "@rbxts/services";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { getHeldGuns } from "./heldItem";
-import { isHandAiming, stepBlend, anyAiming, isMiddleAim } from "./aimState";
+import { isHandAiming, stepBlend, anyAiming, isMiddleAim, isHandStance } from "./aimState";
 import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm";
+import { getMode } from "./loadoutMode";
 
 const CONVERGE = 100; // studs. both guns point at this spot on the crosshair ray
 const EYE_RELIEF = 1.4; // camera sits this far behind the aimpart
@@ -13,12 +14,14 @@ const GAIN = 0.6; // how much of the remaining error is corrected per frame
 const playing = new Map<string, string>(); // track name -> animation id currently playing
 const corr = new Map<Hand, CFrame>(); // accumulated world-space rotation per arm
 
+const middleAim = () => isMiddleAim() && getMode() === "GunGun";
+
 function aimAnimId(itemName: string, hand: Hand): string | undefined {
 	return getGunAnims(itemName, hand)?.aim;
 }
 
 function syncTracks(character: Model) {
-	const middle = isMiddleAim();
+	const middle = middleAim() || (getMode() === "GunGun" && (isHandStance("Left") || isHandStance("Right")));
 
 	if (middle) ensureTrack(character, "aim_middle", AKIMBO_ANIMS.aimMiddle);
 	else dropTrack(character, "aim_middle");
@@ -27,7 +30,7 @@ function syncTracks(character: Model) {
 		const name = `aim_${hand}`;
 		const gun = getHeldGuns().find((g) => g.hand === hand);
 		const id = gun !== undefined ? aimAnimId(gun.name, hand) : undefined;
-		if (!middle && isHandAiming(hand) && id !== undefined) ensureTrack(character, name, id);
+		if (!middle && isHandStance(hand) && id !== undefined) ensureTrack(character, name, id);
 		else dropTrack(character, name);
 	}
 }
@@ -54,7 +57,7 @@ export function applyAim(camCF: CFrame, character: Model, dt: number): { cframe:
 	syncTracks(character);
 	const blend = stepBlend(dt);
 
-	if (isMiddleAim()) {
+	if (middleAim()) {
 		corr.clear();
 		return { cframe: camCF, fov: BASE_FOV + (AIM_FOV - BASE_FOV) * blend };
 	}

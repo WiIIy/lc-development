@@ -1,5 +1,4 @@
 import { getItemC0 } from "./c0offsets/c0offsets";
-import { OffhandRole } from "./itemRegistry";
 
 export const HELD_HAND_ATTRIBUTE = "HeldHand";
 export const CLIENT_CLONE_ATTRIBUTE = "ClientHeldItem";

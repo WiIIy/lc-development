@@ -84,6 +84,7 @@ function hideServerCopy(model: Model) {
 	// if (model.GetAttribute("OffhandModel") === true) return;
 	const hide = (d: Instance) => {
 		if (d.IsA("BasePart")) d.LocalTransparencyModifier = 1;
+		else if (d.IsA("Sound") && d.FindFirstAncestor("FirearmSounds") !== undefined) d.Volume = 0; // I play my own
 	};
 	model.GetDescendants().forEach(hide);
 	model.DescendantAdded.Connect(hide); // parts can replicate after the model itself

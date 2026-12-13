@@ -1,7 +1,5 @@
 //src/shared/data/profile/defaultKeybinds.ts
 
-import { LoadoutMode } from "../items/itemRegistry";
-
 export enum Action {
 	//player gamme actions
 	LightAttack = "LightAttack", //LMB
@@ -92,8 +90,12 @@ export enum Action {
 	DualEjectBoth = "DualEjectBoth",
 	AimMiddle = "AimMiddle",
 
-	MainHandUse = "MainHandUse",
-	OffHandUse = "OffHandUse",
+	// MainHandUse = "MainHandUse",
+	// OffHandUse = "OffHandUse",
+
+	LeftHandUse = "LeftHandUse", //LMB
+	RightHandUse = "RightHandUse", //RMB
+
 	DualAimMiddle = "DualAimMiddle",
 }
 
@@ -183,12 +185,12 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.KillBind]: [Enum.KeyCode.Zero],
 	[Action.MedicalView]: [Enum.KeyCode.Y],
 
-	[Action.DualEjectEmptiest]: [],
-	[Action.DualEjectBoth]: [],
-	[Action.MainHandUse]: [],
-	[Action.OffHandUse]: [],
+	[Action.LeftHandUse]: [Enum.UserInputType.MouseButton1],
+	[Action.RightHandUse]: [Enum.UserInputType.MouseButton2],
 	[Action.DualAimMiddle]: [Enum.KeyCode.R],
-	[Action.AimMiddle]: [Enum.KeyCode.R],
+	[Action.AimMiddle]: [Enum.KeyCode.LeftAlt],
+	[Action.DualEjectEmptiest]: [Enum.KeyCode.X],
+	[Action.DualEjectBoth]: [Enum.KeyCode.X],
 };
 
 export interface BindOptions {
@@ -200,15 +202,18 @@ export const BIND_OPTIONS: Partial<Record<Action, BindOptions>> = {
 	[Action.DualEjectBoth]: { held: true, holdTime: 0.4 },
 	[Action.AimGun]: { held: true, holdTime: 0 },
 	[Action.AimMiddle]: { held: true, holdTime: 0 }, // new action, MMB
+	[Action.LeftHandUse]: { held: true, holdTime: 0 },
+	[Action.RightHandUse]: { held: true, holdTime: 0 },
+	[Action.FireGun]: { held: true, holdTime: 0 },
 };
 
 export const MODE_ONLY: Partial<Record<Action, LoadoutMode[]>> = {
-	[Action.MainHandUse]: ["GunMelee", "GunGun", "MeleeMelee"],
-	[Action.OffHandUse]: ["GunMelee", "GunGun", "MeleeMelee"],
 	[Action.DualAimMiddle]: ["GunGun"],
 	[Action.DualEjectEmptiest]: ["GunGun"],
 	[Action.DualEjectBoth]: ["GunGun"],
-	[Action.AimMiddle]: ["GunGun"],
+	[Action.LeftHandUse]: ["GunMelee", "GunGun", "MeleeMelee"],
+	[Action.RightHandUse]: ["GunMelee", "GunGun", "MeleeMelee"],
+	[Action.AimMiddle]: ["GunGun", "GunMelee"],
 };
 export const MODE_SUPPRESSED: Partial<Record<LoadoutMode, Action[]>> = {
 	GunMelee: [Action.LightAttack, Action.HeavyAttack, Action.FireGun, Action.AimGun], // no focus aim

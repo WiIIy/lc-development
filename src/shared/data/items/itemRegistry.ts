@@ -52,11 +52,6 @@ for (const [id, raw] of pairs(RAW_ITEMS)) {
 	};
 }
 
-export type OffhandRole = "None" | "Crutch" | "Akimbo";
-export type LoadoutMode = "Single" | "Crutch" | "FistsGun" | "GunMelee" | "MeleeMelee" | "GunGun";
-
-type Kind = "Gun" | "Melee" | "Other";
-
 function kindOf(name: string): Kind {
 	if (ALL_FIREARMS.includes(name)) return "Gun";
 	if ((ALL_MELEE_WEAPONS as readonly string[]).includes(name)) return "Melee";

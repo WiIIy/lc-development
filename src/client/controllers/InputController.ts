@@ -32,9 +32,10 @@ import {
 import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
 import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
-import { LoadoutMode, OffhandRole, getLoadoutMode } from "shared/data/items/itemRegistry";
+import { getLoadoutMode } from "shared/data/items/itemRegistry";
 import { getMode } from "client/clientutils/loadoutMode";
 import { clearAim, setAim } from "client/clientutils/aimState";
+import { AkimboInteractionHandlers } from "client/inputhandlers/item/AkimboHandlers";
 
 // Helper to handle Left/Right modifier key variants seamlessly
 function isModifierActive(keyCode: Enum.KeyCode): boolean {
@@ -62,7 +63,7 @@ const SHIFT_INTOLERANT = new Set<Action>([
 	// e.g. Action.PickupItem, Action.OpenBackpack
 ]);
 
-
+const ALT_TOLERANT = new Set<Action>([Action.LeftHandUse, Action.RightHandUse]);
 const DEFAULT_HOLD = 0.3;
 const holdThreads = new Map<Action, thread>();
 const holdFired = new Set<Action>();
@@ -131,7 +132,7 @@ export function isActionBound(action: Action, input: InputObject): boolean {
 
 	if (shiftPressed && !hasShift && !tolerateShift) return false;
 	if (ctrlPressed && !hasCtrl) return false;
-	if (altPressed && !hasAlt) return false;
+	if (altPressed && !hasAlt && !ALT_TOLERANT.has(action)) return false;
 
 	return true;
 }
@@ -151,6 +152,7 @@ const ActionHandlers = {
 	...ThrowableHandlers,
 	...DossierHandlers,
 	...UIHandlers,
+	...AkimboInteractionHandlers,
 
 	[Action.GrapplingHook]: (char, input, active) => {
 		// if (!active) return;
@@ -170,14 +172,14 @@ const ActionHandlers = {
 		// }
 	},
 
-	[Action.Parry]: (char, input, active) => {
-	if (getMode() === "GunMelee") {
-		if (!active) { clearAim(); return; }
-		for (const hand of gunHands("GunMelee")) setAim(hand, true, Action.Parry);
-		return;
-	}
-	baseParry(char, input, active);
-},
+// 	[Action.Parry]: (char, input, active) => {
+// 	// if (getMode() === "GunMelee") {
+// 	// 	if (!active) { clearAim(); return; }
+// 	// 	for (const hand of gunHands("GunMelee")) setAim(hand, true, Action.Parry);
+// 	// 	return;
+// 	// }
+// 	// baseParry(char, input, active);
+// },
 
 	
 } as Record<Action, (char: Character, input: InputObject, active: boolean) => void>;
@@ -203,7 +205,7 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 	// print("no proc")
 
 	const character = getCurrentWCS_Character();
-	if (!character) return;
+	if (!character) { print("A2 no wcs character"); return; }    
 	if (!isInputBegan) { handleRelease(character, input); return; }
 
 	// 1. Gather all actions that match the current input state
@@ -216,6 +218,7 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 	}
 	// print("matched", matchedActions)
 
+	// print("B matched", matchedActions, getMode());  
 	if (matchedActions.size() === 0) return;
 
 	// 2. Sort actions so multi-key combos (Shift + LMB) run before single keys (LMB)
@@ -233,24 +236,27 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 
 	// 3. Execute handlers for all matching actions that have defined logic
 	for (const action of matchedActions) {
-	if (medicalViewActive() && !MEDICAL_ALLOWED.has(action)) continue;
-	if (!isActionAllowedInMode(action, mode)) continue;
-	const handler = ActionHandlers[action];
-	if (!handler) continue;
+		// if (action === Action.LeftHandUse || action === Action.RightHandUse) {
+			// print("C", action, isActionAllowedInMode(action, mode), ActionHandlers[action] !== undefined); // <<< C
+		// }z
+		if (medicalViewActive() && !MEDICAL_ALLOWED.has(action)) continue;
+		if (!isActionAllowedInMode(action, mode)) continue;
+		const handler = ActionHandlers[action];
+		if (!handler) continue;
 
-	const opts = BIND_OPTIONS[action];
-	if (isInputBegan && opts?.held === true) {
-		holdThreads.set(action, task.delay(opts.holdTime ?? DEFAULT_HOLD, () => {
-			holdThreads.delete(action);
-			holdFired.add(action);
+		const opts = BIND_OPTIONS[action];
+		if (isInputBegan && opts?.held === true) {
+			holdThreads.set(action, task.delay(opts.holdTime ?? DEFAULT_HOLD, () => {
+				holdThreads.delete(action);
+				holdFired.add(action);
+				handler(character, input, true);
+			}));
+		} else if (isInputBegan && opts?.held === false) {
+			tapStart.set(action, os.clock());
+		} else if (isInputBegan) {
 			handler(character, input, true);
-		}));
-	} else if (isInputBegan && opts?.held === false) {
-		tapStart.set(action, os.clock());
-	} else if (isInputBegan) {
-		handler(character, input, true);
+		}
 	}
-}
 }
 
 UserInputService.InputBegan.Connect((input, gp) => handleInput(input, gp, true));

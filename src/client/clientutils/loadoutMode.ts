@@ -1,6 +1,6 @@
 import { Players } from "@rbxts/services";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
-import { LoadoutMode, OffhandRole, getLoadoutMode } from "shared/data/items/itemRegistry";
+import { getLoadoutMode } from "shared/data/items/itemRegistry";
 
 export function getMode(): LoadoutMode {
 	const char = Players.LocalPlayer.Character;

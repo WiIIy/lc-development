@@ -6,6 +6,9 @@ import {
 	DEFAULT_BULLET_LIFETIME, DEFAULT_CASING_FORCE, DEFAULT_FLASH_DURATION, DEFAULT_SMOKE_DURATION,
 } from "shared/data/npcs/stats/firearmCosmeticDefaults";
 
+export const SHOT_OWNER_ATTRIBUTE = "ShotOwner";
+let activeOwner: number | undefined;
+
 /** Asphalt syncs a Model that holds the real part. Returns the part, whichever form the asset has */
 export function unwrapPart(asset: Instance, label: string): BasePart | undefined {
 	if (asset.IsA("BasePart")) return asset;
@@ -200,4 +203,13 @@ export function createBulletHole(result: RaycastResult, cosmetics?: FirearmCosme
 	weld.Part1 = hitPart;
 	weld.Parent = hole;
 	Debris.AddItem(hole, cosmetics?.bulletHoleLifetime ?? DEFAULT_BULLET_HOLE_LIFETIME);
+}
+
+export function asShotOwner(owner: number | undefined, fn: () => void) {
+	activeOwner = owner;
+	fn();
+	activeOwner = undefined;
+}
+function tagOwner(i: Instance) {
+	if (activeOwner !== undefined) i.SetAttribute(SHOT_OWNER_ATTRIBUTE, activeOwner);
 }

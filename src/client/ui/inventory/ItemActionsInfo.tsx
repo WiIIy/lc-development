@@ -13,6 +13,9 @@ import { getDisplayStringForAction } from "shared/utils/input/getDisplayStringFr
 import { getItemActions } from "shared/utils/input/getItemActions";
 import { ref } from "@willy/jecs-utils";
 import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
+import { getHeldGuns } from "client/clientutils/heldItem";
+import { getMode } from "client/clientutils/loadoutMode";
+import { AKIMBO_ACTIONS } from "shared/data/items/itemActionsConfig";
 
 interface ActionDisplayData {
 	key: string;
@@ -101,16 +104,20 @@ export function ItemActionsInfo(): Element {
 			const heldItem = world.get(playerEntity, pair(Components.CurrentlyEquipped, Wildcard));
 
 			// 2. Item Specific Actions based on Categories
-			if (heldItem !== undefined) {
+			const mode = getMode();
+			const akimbo = AKIMBO_ACTIONS[mode];
+			if (akimbo !== undefined || heldItem !== undefined) {
 				const context: ActionStateContext = {
 					isAiming: aimingState,
 					isDroneFocused: droneFocusState,
 					isDroneDeployed: droneDeployedState,
 					isThrowMode: throwModeState,
+					loadoutMode: mode,
+					gunHand: getHeldGuns()[0]?.hand,
 				};
 
 				// Fetch the pre-combined list of base + specific actions
-				const activeItemActions = getItemActions(heldItem as string);
+				const activeItemActions = akimbo ?? getItemActions(heldItem as string);
 
 				for (const actionDef of activeItemActions) {
 					if (actionDef.condition && !actionDef.condition(context)) {
