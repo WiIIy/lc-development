@@ -38,6 +38,7 @@ import { canBeCrutch, canGoOffhand, getOffhandRole, getOffhandSkills } from "sha
 import { publishHandAmmo } from "shared/utils/akimbo/akimboHands";
 import { Akimbo } from "shared/skills/gun/akimbo";
 import { AMMO_LABEL, AMMO_TYPES, ammoAttribute, INFINITE_AMMO_ATTRIBUTE, INFINITE_AMMO_COUNT } from "shared/data/items/stats/ammoTypes";
+import { isInfiniteSource } from "shared/data/items/infinite";
 
 /** Return true if handled. Used by PropService so InventoryService never imports it. */
 export type PickupInterceptor = (player: Player, playerEntity: Entity, instance: Instance) => boolean;
@@ -227,11 +228,24 @@ export class InventoryService implements OnStart {
 
 			// Prop pickups are handled by PropService
 			if (!ALL_ITEMS.includes(instance.Name)) return;
-				const itemEntity = ref.find(instance);
-				if (!canPickUpItem(player, itemEntity)) return; // someone else's death drop while griefing is off
-				if (itemEntity !== undefined) clearDeathDrop(itemEntity);
-				instance.Destroy();
-				this.addItemToProfile(player, instance.Name, ITEM_ICON_MAP[instance.Name], itemEntity);
+
+			// basic server-side distance check (the client TODO)
+			const root = player.Character?.PrimaryPart;
+			const pos = instance.IsA("Model") ? instance.GetPivot().Position : (instance as BasePart).Position;
+			if (root === undefined || root.Position.sub(pos).Magnitude > 15) return;
+
+			if (isInfiniteSource(instance)) {
+				// source stays in the world. Pass undefined so the player gets a brand new entity
+				// (existingEntity would move the world item's entity into the inventory).
+				this.addItemToProfile(player, instance.Name, ITEM_ICON_MAP[instance.Name], undefined);
+				return;
+			}
+
+			const itemEntity = ref.find(instance);
+			if (!canPickUpItem(player, itemEntity)) return;
+			if (itemEntity !== undefined) clearDeathDrop(itemEntity);
+			instance.Destroy();
+			this.addItemToProfile(player, instance.Name, ITEM_ICON_MAP[instance.Name], itemEntity);
 		});
 
 		RemoteEvents.requestSetHand.connect((player, hand) => {

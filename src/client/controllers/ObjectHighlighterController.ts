@@ -1,6 +1,4 @@
-import { ref } from "@willy/jecs-utils";
-import world from "shared/world";
-import { scheduler } from "shared/scheduler";
+//src/client/controllers/ObjectHighlighterController.ts
 import { Controller, OnRender, OnStart, OnTick } from "@flamework/core";
 import Make from "@rbxts/make";
 import { Workspace } from "@rbxts/services";
