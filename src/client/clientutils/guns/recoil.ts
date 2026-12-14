@@ -20,20 +20,29 @@ const armPos: Record<Hand, number> = { Left: 0, Right: 0 };
 const armVel: Record<Hand, number> = { Left: 0, Right: 0 };
 
 /** 0..0.9, published on the character by whatever applies your StatBlock */
-function reduction(): number {
+function finalStats() {
 	const e = getLocalPlayerEntity();
-	const stats = e !== undefined ? world.get(e, Components.FinalStats) : undefined;
-	return stats !== undefined ? math.clamp(stats.recoilReductionMultiplier, -1, 0.9) : 0;
+	return e !== undefined ? world.get(e, Components.FinalStats) : undefined;
 }
 
 export function addRecoil(gunName: string, hand: Hand) {
 	cfg = getRecoilConfig(gunName);
-	const m = (1 - reduction()) * (isAiming() ? cfg.aimMultiplier : 1);
-	pendingPitch += math.rad(cfg.climb * m);
-	pendingYaw += math.rad((math.random() * 2 - 1) * cfg.climbSpread * m);
-	const s = cfg.shake * m * PEAK;
-	shakeVel = shakeVel.add(new Vector3(s, (math.random() * 2 - 1) * s * 0.5, (math.random() * 2 - 1) * s));
-	armVel[hand] += cfg.armKick * m * PEAK;
+	const s = finalStats();
+	const aiming = isAiming();
+
+	const reduction = math.clamp(s?.recoilReductionMultiplier ?? 0, -1, 0.9);
+	const general = (1 - reduction) * (aiming ? cfg.aimMultiplier : 1); // shake, arm kick, climb
+
+	const aimClimbReduction = math.clamp(s?.aimClimbReductionMultiplier ?? 0, -1, 0.9);
+	const climbOnly = aiming ? cfg.aimClimbMultiplier * (1 - aimClimbReduction) : 1;
+	const climb = general * climbOnly;
+
+	pendingPitch += math.rad(cfg.climb * climb);
+	pendingYaw += math.rad((math.random() * 2 - 1) * cfg.climbSpread * climb);
+
+	const sk = cfg.shake * general * PEAK;
+	shakeVel = shakeVel.add(new Vector3(sk, (math.random() * 2 - 1) * sk * 0.5, (math.random() * 2 - 1) * sk));
+	armVel[hand] += cfg.armKick * general * PEAK;
 	lastShot = os.clock();
 }
 

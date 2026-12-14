@@ -30,6 +30,7 @@ export const BASE_STATS: StatBlock = {
 	staminaAbsorptionMultiplier: 0,
 	staminaRegen: 10,
 	fatigue: 0,
+	aimClimbReductionMultiplier: 0, //final climb multiplier = gun value * (1 - stat)
 };
 
 const SIGNED: [number, number] = [-1, 1];

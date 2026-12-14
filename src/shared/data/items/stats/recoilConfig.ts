@@ -7,7 +7,8 @@ export interface RecoilConfig {
 	armKick: number; // arm kick, roughly peak degrees
 	recoverDelay: number; // seconds after the last shot before the view settles back
 	recoverRate: number; // fraction of the unrecovered climb returned per second
-	aimMultiplier: number; // 0.6 = 40% less recoil while aiming
+	aimMultiplier: number; // 0.6 = 40% less recoil while aiming, all recoil while aiming (shake, arm kick, climb)
+	aimClimbMultiplier: number; // extra, climb only, while aiming
 }
 
 const DEFAULT_RECOIL: RecoilConfig = {
@@ -18,6 +19,7 @@ const DEFAULT_RECOIL: RecoilConfig = {
 	recoverDelay: 0.12,
 	recoverRate: 4,
 	aimMultiplier: 0.6,
+	aimClimbMultiplier: 0.5,
 };
 
 const OVERRIDES: Record<string, Partial<RecoilConfig>> = {
