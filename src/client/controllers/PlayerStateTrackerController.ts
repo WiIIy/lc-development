@@ -15,6 +15,8 @@ import {
 	activeStatusEffectsAtom,
 	playerActionAtom,
 	playerListAtom,
+	bloodPressureAtom,
+	bloodVolumeAtom,
 } from "client/clientAtoms";
 import world, { replicator } from "shared/world";
 import { ClientContext } from "shared/ClientContext";
@@ -371,5 +373,10 @@ export class PlayerStateController implements OnStart, OnRender {
 		}
 		const fx = world.get(e, Components.ActiveStatusEffects);
 		if (fx) activeStatusEffectsAtom(fx);
+		const bp = world.get(e, Components.BloodPressure);
+
+		if (bp) bloodPressureAtom(bp);
+		const bv = world.get(e, Components.BloodVolume);
+		if (bv) bloodVolumeAtom(bv.current);
 	}
 }

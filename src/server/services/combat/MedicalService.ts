@@ -8,6 +8,7 @@ import Components from "shared/components";
 import world from "shared/world";
 import { DEBUFF_DURATION, DEBUFF_IDS, DEBUFF_RULES, canAffect } from "shared/data/medical/debuffRules";
 import { reconcileArms } from "server/systems/medical/DisableArm";
+import { BLOOD_VOLUME_MAX } from "shared/data/medical/medicalDefaults";
 
 const LOG_MAX = 50;
 const POLL = 0.25;
@@ -88,7 +89,7 @@ export class MedicalService implements OnStart {
 		for (const b of dead) this.buttonSelections.delete(b);
 	}
 
-	
+
 	// ---------- logging ----------
 
 	private emit(text: string) {
@@ -125,7 +126,7 @@ export class MedicalService implements OnStart {
 			const label = `${s.id} (${(s.bodyPart ?? "body").upper()})`;
 
 			if (actor !== undefined && reason !== "expired") {
-			this.emit(`[${name}] ${label} removed by ${actor.Name}`);
+				this.emit(`[${name}] ${label} removed by ${actor.Name}`);
 			} else {
 				this.emit(`[${name}] ${label} has been lifted`);
 			}
@@ -171,11 +172,23 @@ export class MedicalService implements OnStart {
 		const e = this.resolveTarget(player, action.target);
 		if (e === undefined) return;
 
-		if (action.kind === "inflict") this.inflict(player, e, action.effect, action.bodyPart);
-		else if (action.kind === "clear") this.writeEffects(e, [], "cleared", player);
-		else if (action.kind === "remove") this.remove(player, e, action.effect, action.bodyPart);
-		else this.randomize(player, e);
-		
+		switch (action.kind) {
+			case "inflict":
+				this.inflict(player, e, action.effect, action.bodyPart);
+				break;
+			case "remove":
+				this.remove(player, e, action.effect, action.bodyPart);
+				break;
+			case "clear":
+				this.writeEffects(e, [], "cleared", player);
+				break;
+			case "randomize":
+				this.randomize(player, e);
+				break;
+			case "setStat":
+				this.applyStat(e, action);
+				break;
+		}
 	}
 
 	private remove(player: Player, e: Entity, effect: DebuffId, bodyPart: DebuffBodyPart) {
@@ -197,7 +210,7 @@ export class MedicalService implements OnStart {
 			if (playerEntity === undefined && !quiet) warn(`[MedicalService] no entity for ${player.Name}`);
 			return playerEntity;
 		}
-		const model = Workspace.FindFirstChild(FRIENDLY_WILLY_NAME) as Model | undefined;
+		const model = Workspace.FindFirstChild("Characters")?.FindFirstChild(FRIENDLY_WILLY_NAME) as Model | undefined;
 		const e = model !== undefined ? ref.find(model) : undefined;
 		if (e === undefined && !quiet) warn(`[MedicalService] ${FRIENDLY_WILLY_NAME} has no entity yet`);
 		return e;
@@ -283,7 +296,52 @@ export class MedicalService implements OnStart {
 		this.snapshots.set(e, updated);
 		this.emit(
 			`[${name}] given BANDAGE by ${player.Name} on part ${part}, ` +
-				`${halved ? "bleeding duration halved, " : ""}bleeding hp drain stopped`,
+			`${halved ? "bleeding duration halved, " : ""}bleeding hp drain stopped`,
 		);
+	}
+
+	private applyStat(e: Entity, input: Extract<MedicalAction, { kind: "setStat" }>) {
+		const health = world.get(e, Components.Health);
+		const humanoid = world.get(e, Components.Humanoid);
+
+
+		switch (input.stat) {
+			case "maxHealth": {
+				if (health === undefined || input.value === undefined || input.value !== input.value) return;
+				const max = math.clamp(input.value, 1, 10000);
+				const current = math.min(health.current, max);
+				world.set(e, Components.Health, { current, max });
+				if (humanoid !== undefined) {
+					humanoid.MaxHealth = max;
+					humanoid.Health = current;
+				}
+				break;
+			}
+			case "health": {
+				if (health === undefined  || input.value === undefined || input.value !== input.value) return;
+				const current = math.clamp(input.value, 0, health.max);
+				world.set(e, Components.Health, { current, max: health.max });
+				if (humanoid !== undefined) humanoid.Health = current; // regen trusts the humanoid
+				break;
+			}
+			case "bloodPressure":
+				if (input.systolic !== input.systolic  || input.systolic=== undefined  || input.diastolic === undefined   || input.diastolic !== input.diastolic) return;
+				world.set(e, Components.BloodPressure, {
+					systolic: math.clamp(input.systolic, 40, 300),
+					diastolic: math.clamp(input.diastolic, 20, 200),
+				});
+				break;
+			case "bloodVolume":
+				if (input.value !== input.value  || input.value === undefined) return;
+				world.set(e, Components.BloodVolume, {
+					current: math.clamp(input.value, 0, BLOOD_VOLUME_MAX),
+					max: BLOOD_VOLUME_MAX,
+				});
+				break;
+			case "saturation":
+				if (input.value !== input.value || input.value === undefined) return;
+				world.set(e, Components.Saturation, math.clamp(input.value, 0, 1));
+				break;
+		}
 	}
 }

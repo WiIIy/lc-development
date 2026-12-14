@@ -230,4 +230,3 @@ type AllyData = {
 	subtitle: string; // shown where the username goes, e.g. "Ally"
 	highlightColor: Color3;
 };
-

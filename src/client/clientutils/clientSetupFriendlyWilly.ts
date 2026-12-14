@@ -1,4 +1,5 @@
 // src/client/clientutils/clientSetupFriendlyWilly.ts
+import { Entity } from "@rbxts/jecs";
 import { Players, Workspace } from "@rbxts/services";
 import { ref } from "@willy/jecs-utils";
 import { RemoteEvents } from "client/network";
@@ -31,6 +32,18 @@ function getEffects(t: MedicalTarget): StatusEffect[] {
 	return result;
 }
 
+type BoxPart = Part & {
+	ClickDetector: ClickDetector;
+	SurfaceGui: SurfaceGui & { Frame: Frame & { TextBox: TextBox } };
+};
+type ValuePart = Part & { SurfaceGui: SurfaceGui & { Frame: Frame & { TextLabel: TextLabel } } };
+
+function entityOf(t: MedicalTarget): Entity | undefined {
+	if (t === "self") return ref.find(Players.LocalPlayer);
+	for (const [e] of world.query(Components.Ally)) return e;
+	return undefined;
+}
+
 export function setupFriendlyWilly() {
 	const buttons = Workspace.Buttons.WaitForChild("friendlyWillyButtons", 10) as friendlyWillyButtons | undefined;
 	if (buttons === undefined) {
@@ -38,6 +51,9 @@ export function setupFriendlyWilly() {
 		return;
 	}
 	const debuff = buttons.Debuff;
+
+	const regen = buttons.Regen;
+	const boxOf = (p: BoxPart) => p.SurfaceGui.Frame.TextBox;
 
 	let target: MedicalTarget = "npc";
 	const targetLabel = () => (target === "npc" ? "Npc" : "Self");
@@ -54,6 +70,14 @@ export function setupFriendlyWilly() {
 
 	buttons.ClearStats.ClickDetector.MouseClick.Connect(() => send({ kind: "clear", target }));
 	buttons.Randomize.ClickDetector.MouseClick.Connect(() => send({ kind: "randomize", target }));
+	const bindNumber = (part: BoxPart, stat: "health" | "maxHealth" | "bloodVolume" | "saturation") => {
+		const tb = boxOf(part);
+		part.ClickDetector.MouseClick.Connect(() => tb.CaptureFocus()); // TextBoxes on world parts need this
+		tb.FocusLost.Connect(() => {
+			const value = tonumber(tb.Text);
+			if (value !== undefined) send({ kind: "setStat", target, stat, value });
+		});
+	};
 
 	// --- each debuff: a body part cycler + an inflict button ---
 	const rows: { effect: DebuffId; cycler: LabelButton; inflict: LabelButton }[] = [
@@ -124,6 +148,53 @@ export function setupFriendlyWilly() {
 		medicalLog.setObscured(obscured);
 		killLog.setObscured(obscured);
 		setLabel(obscureButton, obscured ? "Reveal<br/>Logs" : "Obscure<br/>Logs");
+	});
+
+	bindNumber(regen.CurrHealth as BoxPart, "health");
+	bindNumber(regen.MaxHealth as BoxPart, "maxHealth");
+	bindNumber(regen.CurrBloodAmount as BoxPart, "bloodVolume");
+	bindNumber(regen.SaturationRate as unknown as BoxPart, "saturation"); // after you swap its TextLabel for a TextBox
+
+	// blood pressure is typed as "120/80"
+	const bpPart = regen.CurrBloodPressure as BoxPart;
+	bpPart.ClickDetector.MouseClick.Connect(() => boxOf(bpPart).CaptureFocus());
+	boxOf(bpPart).FocusLost.Connect(() => {
+		const [sys, dia] = boxOf(bpPart).Text.match("^%s*(%d+)%s*/%s*(%d+)%s*$");
+		if (sys !== undefined && dia !== undefined)
+			send({
+				kind: "setStat",
+				target,
+				stat: "bloodPressure",
+				systolic: tonumber(sys)!,
+				diastolic: tonumber(dia)!,
+			});
+	});
+
+	// displays follow the selected target
+	const show = (tb: TextBox | TextLabel, text: string) => {
+		if (tb.IsA("TextBox") && tb.IsFocused()) return; // don't overwrite while typing
+		tb.Text = text;
+	};
+	task.spawn(() => {
+		// eslint-disable-next-line no-constant-condition
+		while (true) {
+			task.wait(0.2);
+			const e = entityOf(target);
+			if (e === undefined) continue;
+			const h = world.get(e, Components.Health);
+			const bp = world.get(e, Components.BloodPressure);
+			const bv = world.get(e, Components.BloodVolume);
+			const sat = world.get(e, Components.Saturation);
+			const rate = world.get(e, Components.HealthRegenRate);
+			if (h) {
+				show(boxOf(regen.CurrHealth as BoxPart), `${math.floor(h.current)}`);
+				show(boxOf(regen.MaxHealth as BoxPart), `${h.max}`);
+			}
+			if (bp) show(boxOf(bpPart), `${math.floor(bp.systolic)}/${math.floor(bp.diastolic)}`);
+			if (bv) show(boxOf(regen.CurrBloodAmount as BoxPart), string.format("%.1f", bv.current));
+			if (sat !== undefined) show(boxOf(regen.SaturationRate as unknown as BoxPart), string.format("%.2f", sat));
+			if (rate !== undefined) show(regen.RegenRate.SurfaceGui.Frame.TextLabel, string.format("%.2f", rate));
+		}
 	});
 }
 

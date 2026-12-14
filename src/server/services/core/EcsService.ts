@@ -96,6 +96,7 @@ export class EcsService implements OnStart {
 	UpdateComponentValue(model: Model, update: ComponentUpdate) {
 		const e = this.enemyEntity(model);
 		if (e === undefined) return;
+		
 		switch (update.kind) {
 			case "health":
 				if (!isValidHealth(update.value)) return warn("[EcsService] rejected invalid health");
@@ -105,6 +106,7 @@ export class EcsService implements OnStart {
 				if (!DIFFICULTIES.includes(update.value)) return warn("[EcsService] rejected invalid difficulty");
 				world.set(e, Components.Difficulty, update.value);
 				break;
+			
 		}
 	}
 

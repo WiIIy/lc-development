@@ -23,6 +23,8 @@ import { useSlotLayouts } from "../hooks/useSlotLayouts";
 import { AMMO_TYPES, AMMO_LABEL } from "shared/data/items/stats/ammoTypes";
 import { useAmmoReserves } from "../hooks/useAmmoReserves";
 import { HeldItemStats } from "./HeldItemStats";
+import { inventoryOpenAtom } from "client/clientAtoms";
+import { useAtom } from "@rbxts/react-charm";
 
 //Notes
 //add shift clicking
@@ -49,7 +51,7 @@ interface InventoryProps {
 }
 
 export function Inventory({ previewMode = false }: InventoryProps): Element {
-	const [backPackVisible, setBackpackVisible] = useState(false);
+	const backPackVisible = useAtom(inventoryOpenAtom);
 	const inventoryRef = useRef<Frame>();
 	const hotbarSlotsRef = useRef<Frame>();
 	const backpackSlotsRef = useRef<Frame>();
@@ -190,8 +192,9 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 			if (!proc && inp.KeyCode === Enum.KeyCode.Tab) {
 				// print("currentInventoryStore", inventoryStore);
 				// print("currentAllItems", getAllInventoryItems());
-				setBackpackVisible(true);
+				// setBackpackVisible(true);
 				setModalTrue(true); //frees the mouse
+				inventoryOpenAtom(true);
 				// UserInputService.MouseIconEnabled = true || mouseIconEnabled;
 			}
 		});
@@ -199,8 +202,9 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 			if (!proc && inp.KeyCode === Enum.KeyCode.Tab) {
 				// UserInputService.MouseIconEnabled = false || mouseIconEnabled;
 				// print("mouseIconEnabled:", mouseIconEnabled);
-				setBackpackVisible(false);
+				// setBackpackVisible(false);
 				setModalTrue(false);
+				inventoryOpenAtom(false);
 			}
 		});
 		return () => {

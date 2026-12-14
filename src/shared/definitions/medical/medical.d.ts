@@ -16,11 +16,23 @@ type DebuffBodyPart =
 
 type MedicalTarget = "self" | "npc";
 
+type MedicalStatInput =
+	| { stat: "health" | "maxHealth" | "bloodVolume" | "saturation"; value: number }
+	| { stat: "bloodPressure"; systolic: number; diastolic: number };
+
 type MedicalAction =
 	| { kind: "inflict"; target: MedicalTarget; effect: DebuffId; bodyPart: DebuffBodyPart }
 	| { kind: "remove"; target: MedicalTarget; effect: DebuffId; bodyPart: DebuffBodyPart }
 	| { kind: "clear"; target: MedicalTarget }
-	| { kind: "randomize"; target: MedicalTarget };
+	| { kind: "randomize"; target: MedicalTarget }
+	| {
+			kind: "setStat";
+			target: MedicalTarget;
+			stat: "health" | "maxHealth" | "bloodVolume" | "saturation" | "bloodPressure";
+			value?: number;
+			systolic?: number;
+			diastolic?: number;
+	  };
 
 type MedicalLogEntry = {
 	time: number; // os.time()

@@ -48,6 +48,11 @@ export function setupFriendlyWilly(overrides: MedicalOverrides = {}): Model | un
 	server.set_reliable(entity, Components.Health);
 	server.set_reliable(entity, Components.ActiveStatusEffects);
 
+	server.set_reliable(entity, Components.BloodPressure);
+	server.set_reliable(entity, Components.BloodVolume);
+	server.set_reliable(entity, Components.Saturation);
+	server.set_reliable(entity, Components.HealthRegenRate);
+
 	if (!world.contains(entity) || humanoid.Health <= 0) return;
 	task.delay(1, () => {
 		world.set(entity, Name, model.Name);

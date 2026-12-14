@@ -16,6 +16,11 @@ export const maxStaminaAtom = atom<number>(100);
 export const currentHealthAtom = atom<number>(80);
 export const currentBloodAtom = atom<number>(80);
 export const currentStaminaAtom = atom<number>(80);
+
+export const bloodPressureAtom = atom<BloodPressureData>({ systolic: 120, diastolic: 80 });
+export const bloodVolumeAtom = atom(5);
+export const inventoryOpenAtom = atom(false); // true while Tab is held
+
 export const activeStatusEffectsAtom = atom<StatusEffect[]>([]); //not to be confused with wcs statuseffect
 export const hideViewmodel = atom<boolean>(false);
 
