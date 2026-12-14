@@ -27,14 +27,35 @@ const RIGHT: ThrowAnims = {
 	charge: assets["anims/character/item/throwable/default/right/charge.rbxm"],
 	hold: assets["anims/character/item/throwable/default/right/hold.rbxm"],
 	release: assets["anims/character/item/throwable/default/right/throw.rbxm"],
-	light: assets["anims/character/holdingItem.rbxm"],
 };
 const LEFT: ThrowAnims = {
 	charge: assets["anims/character/holdingItem_left.rbxm"],
 	hold: assets["anims/character/holdingItem_left.rbxm"],
 	release: assets["anims/character/holdingItem_left.rbxm"],
-	light: assets["anims/character/holdingItem_left.rbxm"],
 };
+
+const MOLOTOV_RIGHT: ThrowAnims = {
+	...RIGHT,
+	light: assets["anims/character/item/throwable/molotov/lightMolotov.rbxm"],
+};
+const MOLOTOV_LEFT: ThrowAnims = {
+	...LEFT,
+	light: assets["anims/character/item/throwable/molotov/lightMolotov_left.rbxm"],
+};
+
+export const LIGHTER_ANIMS = {
+	right: {
+		open: assets["anims/character/item/throwable/lighter/openR.rbxm"],
+		idle: assets["anims/character/item/throwable/lighter/holdR.rbxm"],
+		close: assets["anims/character/item/throwable/lighter/closeR.rbxm"],
+	},
+	left: {
+		open: assets["anims/character/item/throwable/lighter/openL.rbxm"],
+		idle: assets["anims/character/item/throwable/lighter/holdL.rbxm"],
+		close: assets["anims/character/item/throwable/lighter/closeL.rbxm"],
+	},
+};
+// const LIGHTER_RIGHT: ThrowAnims: {}
 
 const BASE: ThrowStats = {
 	chargeTime: 3,
@@ -71,7 +92,15 @@ export const THROWABLE_STATS: Record<string, ThrowStats | undefined> = {
 	Rat: { ...BASE, maxSpeed: 80 },
 	Lighter: { ...BASE, chargeTime: 2 },
 	Walkman: { ...BASE, damage: 4 },
-	Molotov: { ...BASE, minSpeed: 30, maxSpeed: 80, consumed: true, impact: "firepool" },
+	Molotov: {
+		...BASE,
+		minSpeed: 30,
+		maxSpeed: 80,
+		consumed: true,
+		impact: "firepool",
+		animationsRight: MOLOTOV_RIGHT,
+		animationsLeft: MOLOTOV_LEFT,
+	},
 	Snowball: { ...BASE, chargeTime: 1.5, maxSpeed: 100, consumed: true, impact: "stain" },
 };
 

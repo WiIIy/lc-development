@@ -11,7 +11,7 @@ import {
 	prepareItemModel,
 	weldItemToHand,
 } from "shared/data/items/weldItems";
-import { isThrowable, STAIN_CONFIG, THROWABLE_STATS, ThrowAnims } from "shared/data/items/playerStats/throwable";
+import { isThrowable, LIGHTER_ANIMS, STAIN_CONFIG, THROWABLE_STATS, ThrowAnims } from "shared/data/items/playerStats/throwable";
 import { MeleeLight } from "shared/skills/base/light";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { launchVisual, setEffects, throwVelocity } from "shared/utils/throwable/projectile";
@@ -20,11 +20,27 @@ import { closeWalkmanMenu, setChargeBar } from "./throwUi";
 const TAP_WINDOW = 0.25; // melee throwables: shorter than this is a light attack
 const RELEASE_FALLBACK = 0.2; // used until the release animation has its "release" marker
 const player = Players.LocalPlayer;
+const LIGHTER_SLOT = "lighterIdle";
 
 type Target = { name: string; offhand: boolean };
 let pending: { wcs: Character; target: Target; thread?: thread } | undefined;
-let charging: { target: Target; started: number; track?: AnimationTrack } | undefined;
+let charging: { target: Target; started: number; track?: AnimationTrack; holding?: boolean } | undefined;
 let releasing = false;
+
+function playLighterIdle(id: string) {
+	const character = player.Character;
+	if (character === undefined) return;
+	AnimationUtils.stopAnim(character, LIGHTER_SLOT, undefined, 0.1); // never leave two running
+	const track = AnimationUtils.loadAnim(character, LIGHTER_SLOT, id, 0.1, true);
+	if (track !== undefined) track.Priority = Enum.AnimationPriority.Action;
+}
+
+function stopLighterIdle() {
+	if (player.Character !== undefined) AnimationUtils.stopAnim(player.Character, LIGHTER_SLOT, undefined, 0.1);
+}
+
+const lighterIdlePlaying = () =>
+	player.Character !== undefined && AnimationUtils.getAnims(player.Character, LIGHTER_SLOT) !== undefined;
 
 const attribute = (name: string) => player.Character?.GetAttribute(name);
 
@@ -91,9 +107,7 @@ function beginCharge(alreadyHeld: number) {
 	const chargeTime = THROWABLE_STATS[target.name]!.chargeTime;
 	// stretch the charge animation so the arm is up exactly at full power
 	if (track !== undefined && track.Length > 0) track.AdjustSpeed(track.Length / chargeTime);
-	task.delay(chargeTime, () => {
-		if (charging === current) play(anims.hold, true);
-	});
+	charging.holding = false;
 }
 
 export function releaseThrow() {
@@ -184,7 +198,7 @@ function hideClone(hand: Hand, seconds: number) {
 }
 
 /** lighting animation: the lighter replaces whatever is in the other hand */
-function playLighting(hand: Hand) {
+function playMolotovLighting(hand: Hand) {
 	const character = player.Character;
 	if (character === undefined) return;
 	cancelThrow();
@@ -195,20 +209,37 @@ function playLighting(hand: Hand) {
 	if (lighter !== undefined) {
 		lighter.SetAttribute(CLIENT_CLONE_ATTRIBUTE, true);
 		prepareItemModel(lighter);
-		setEffects(lighter, false);
+		setEffects(lighter, false); // off until the "click" marker
 		lighter.Parent = character;
-		weldItemToHand(lighter, character, hand); // weld first, offsets are looked up by name
+		weldItemToHand(lighter, character, hand);
 		lighter.Name = "TempLighter";
 	}
 
-	const anims = hand === "Left" ? THROWABLE_STATS.Molotov!.animationsLeft : THROWABLE_STATS.Molotov!.animationsRight;
+	const molotovHand: Hand = hand === "Left" ? "Right" : "Left";
+	const anims = molotovHand === "Left" ? THROWABLE_STATS.Molotov!.animationsLeft : THROWABLE_STATS.Molotov!.animationsRight;
 	const track = anims.light !== undefined ? play(anims.light, false) : undefined;
-	const flame = (on: boolean) => {
-		if (lighter !== undefined) setEffects(lighter, on);
+
+	let clicked = false;
+	const click = () => {
+		if (clicked) return;
+		clicked = true;
+		if (lighter !== undefined) {
+			setEffects(lighter, true);
+			(lighter.FindFirstChild("handle")?.FindFirstChild("zippo_open") as Sound | undefined)?.Play();
+		}
+		RemoteEvents.lightMarker.fire("click");
 	};
-	track?.GetMarkerReachedSignal("light").Connect(() => flame(true));
-	track?.GetMarkerReachedSignal("off").Connect(() => flame(false));
-	task.delay(0.6, () => flame(true)); // fallback until the markers exist
+	let lit = false;
+	const light = () => {
+		if (lit) return;
+		lit = true;
+		click(); // never light the molotov without the lighter flame
+		RemoteEvents.lightMarker.fire("light");
+	};
+	track?.GetMarkerReachedSignal("click").Connect(click);
+	track?.GetMarkerReachedSignal("light").Connect(light);
+	// fallback if markers are missing
+	task.delay(track !== undefined && track.Length > 0 ? track.Length : 0.6, light);
 
 	const connection = character.GetAttributeChangedSignal("LightingHand").Connect(() => {
 		if (character.GetAttribute("LightingHand") !== undefined) return;
@@ -219,12 +250,75 @@ function playLighting(hand: Hand) {
 	});
 }
 
+let lighterToggling = false; // heartbeat must not force the flame while the open anim plays
+let lighterGen = 0; // invalidates an old open -> idle chain
+let lighterWasLit = false;
+
+function playLighterToggle(hand: Hand, on: boolean) {
+	const model = cloneInHand(hand);
+	const set = hand === "Left" ? LIGHTER_ANIMS.left : LIGHTER_ANIMS.right;
+	const gen = ++lighterGen;
+
+	if (!on) {
+		lighterToggling = false;
+		stopLighterIdle();
+		play(set.close, false);
+		if (model !== undefined) setEffects(model, false);
+		return;
+	}
+
+	const open = play(set.open, false);
+	if (open === undefined) {
+		lighterToggling = false;
+		return; // heartbeat syncs the flame from the attribute
+	}
+	lighterToggling = true;
+	open.GetMarkerReachedSignal("click").Connect(() => {
+		(model?.FindFirstChild("handle")?.FindFirstChild("zippo_open") as Sound | undefined)?.Play();
+	});
+	open.GetMarkerReachedSignal("light").Connect(() => {
+		if (gen !== lighterGen) return;
+		if (model !== undefined) setEffects(model, true);
+		lighterToggling = false;
+	});
+	open.Stopped.Connect(() => {
+		if (gen !== lighterGen) return;
+		lighterToggling = false;
+		playLighterIdle(set.idle); // replaces the old stopLighterIdle() + play(set.idle, true)
+	});
+}
+
 function watch(character: Model) {
 	character.GetAttributeChangedSignal("LightingHand").Connect(() => {
 		const hand = character.GetAttribute("LightingHand") as Hand | undefined;
-		if (hand !== undefined) playLighting(hand);
+		if (hand !== undefined) playMolotovLighting(hand);
 	});
+
+	for (const attr of ["LitMain", "LitOff"]) {
+		character.GetAttributeChangedSignal(attr).Connect(() => {
+			if (isLighting()) return; // molotov lighting has its own function
+
+			const offhand = attr === "LitOff";
+			const name = offhand ? attribute("OffhandItem") : InventoryStore.getHotbarItemName();
+			const lit = character.GetAttribute(attr) === true;
+
+			if (name !== "Lighter") {
+				// lighter put away while lit: kill the idle
+				if (!lit && lighterWasLit) {
+					lighterWasLit = false;
+					lighterGen++;
+					lighterToggling = false;
+					stopLighterIdle();
+				}
+				return;
+			}
+			if (lit === lighterWasLit) return;
+			lighterWasLit = lit;
+			playLighterToggle(handOf(offhand), lit);
+		});
+	}
 }
+
 if (player.Character !== undefined) watch(player.Character);
 player.CharacterAdded.Connect((character) => {
 	cancelThrow();
@@ -234,6 +328,7 @@ player.CharacterAdded.Connect((character) => {
 RunService.Heartbeat.Connect(() => {
 	// flames on my own held copies follow the server's state
 	for (const model of clones()) {
+		if (lighterToggling && model.Name === "Lighter") continue;
 		if (model.Name === "Lighter" || model.Name === "Molotov") {
 			const offhand = model === cloneInHand(handOf(true));
 			setEffects(model, attribute(offhand ? "LitOff" : "LitMain") === true);
@@ -242,6 +337,18 @@ RunService.Heartbeat.Connect(() => {
 
 	if (InventoryStore.getHotbarItemName() !== "Walkman") closeWalkmanMenu();
 
+	if (lighterIdlePlaying()) {
+		const holdingLit =
+			(attribute("LitMain") === true && InventoryStore.getHotbarItemName() === "Lighter") ||
+			(attribute("LitOff") === true && attribute("OffhandItem") === "Lighter");
+		if (!holdingLit) {
+			lighterWasLit = false;
+			lighterGen++;
+			lighterToggling = false;
+			stopLighterIdle();
+		}
+	}
+
 	if (charging === undefined) return;
 	if (getThrowTarget()?.name !== charging.target.name) {
 		cancelThrow();
@@ -249,6 +356,20 @@ RunService.Heartbeat.Connect(() => {
 	}
 	const stats = THROWABLE_STATS[charging.target.name]!;
 	setChargeBar(math.clamp((os.clock() - charging.started) / stats.chargeTime, 0, 1));
+	
+	const t = math.clamp((os.clock() - charging.started) / stats.chargeTime, 0, 1);
+	setChargeBar(t);
+
+	const track = charging.track;
+	if (track !== undefined && !charging.holding) {
+		if (track.Length > 0 && track.Speed === 1) track.AdjustSpeed(track.Length / stats.chargeTime);
+		// freeze on the last frame until the bar is full
+		if (t < 1 && track.Length > 0 && track.TimePosition >= track.Length - 0.03) track.AdjustSpeed(0);
+		if (t >= 1) {
+			charging.holding = true;
+			play(animsFor(charging.target).hold, true);
+		}
+	}
 });
 
 // ------------------------------- remotes -------------------------------

@@ -30,6 +30,14 @@ declare const assets: {
 	"anims/character/item/throwable/default/right/charge.rbxm": string
 	"anims/character/item/throwable/default/right/hold.rbxm": string
 	"anims/character/item/throwable/default/right/throw.rbxm": string
+	"anims/character/item/throwable/lighter/closeL.rbxm": string
+	"anims/character/item/throwable/lighter/closeR.rbxm": string
+	"anims/character/item/throwable/lighter/holdL.rbxm": string
+	"anims/character/item/throwable/lighter/holdR.rbxm": string
+	"anims/character/item/throwable/lighter/openL.rbxm": string
+	"anims/character/item/throwable/lighter/openR.rbxm": string
+	"anims/character/item/throwable/molotov/lightMolotov.rbxm": string
+	"anims/character/item/throwable/molotov/lightMolotov_left.rbxm": string
 	"anims/character/medical/crutchL_idle.rbxm": string
 	"anims/character/medical/crutchL_walk.rbxm": string
 	"anims/character/medical/crutchR_idle.rbxm": string

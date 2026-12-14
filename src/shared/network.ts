@@ -97,6 +97,7 @@ interface ClientToServerEvents {
 	throwRelease(direction: Vector3, charge: number): void;
 	itemUse(): void;
 	walkmanControl(action: "select" | "toggle", track: number): void;
+	lightMarker(event: string): void;
 }
 
 interface ServerToClientEvents {

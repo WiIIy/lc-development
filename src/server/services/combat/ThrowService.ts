@@ -1,6 +1,6 @@
 //src/server/services/combat/ThrowService.ts
 import { OnStart, Service } from "@flamework/core";
-import { CollectionService, Players, RunService, Workspace } from "@rbxts/services";
+import { CollectionService, Players, ReplicatedStorage, RunService, Workspace } from "@rbxts/services";
 import { Entity, Name } from "@rbxts/jecs";
 import { ref } from "@willy/jecs-utils";
 import { RemoteEvents } from "server/network";
@@ -18,7 +18,8 @@ import { InventoryService } from "../player/InventoryService";
 import { WorldItemService } from "../environment/WorldItemService";
 
 const LIGHT_IGNITE_AT = 0.6;
-const LIGHT_DURATION = 1.2;
+const LIGHT_FALLBACK = 2; // must be after the "light" marker
+const LIGHT_DURATION = 3; // must be longer than the molotov light animation
 const FIRE_DURATION = 10;
 const FIRE_DPS = 10;
 const FIRE_TICK = 0.5;
@@ -45,6 +46,7 @@ export class ThrowService implements OnStart {
 	private readonly carriers = new Map<Entity, BasePart>();
 	private readonly litWorld = new Map<Entity, Entity>(); // lit item in the world -> who threw it
 	private readonly shownEffects = new Map<Model, boolean>();
+	private readonly lighting = new Map<Player, { click: () => void; light: () => void }>();
 
 	constructor(private readonly inventory: InventoryService, private readonly worldItemService: WorldItemService,) {}
 
@@ -54,6 +56,11 @@ export class ThrowService implements OnStart {
 		RemoteEvents.throwRelease.connect((player, direction, charge) => this.release(player, direction, charge));
 		RemoteEvents.itemUse.connect((player) => this.useItem(player));
 		RemoteEvents.walkmanControl.connect((player, action, track) => this.walkman(player, action, track));
+		RemoteEvents.lightMarker.connect((player, marker) => {
+			const l = this.lighting.get(player);
+			if (marker === "click") l?.click();
+			else if (marker === "light") l?.light();
+		});
 
 		// lit molotov / lighting animation: the item cannot be switched, moved or dropped
 		this.inventory.registerSlotSwitchGuard((player) => !this.busy.has(player) && this.litMolotov(player) === undefined);
@@ -78,6 +85,7 @@ export class ThrowService implements OnStart {
 		Players.PlayerRemoving.Connect((player) => {
 			this.charges.delete(player);
 			this.busy.delete(player);
+			this.lighting.delete(player);
 		});
 
 		RunService.Heartbeat.Connect(() => this.update());
@@ -290,6 +298,8 @@ export class ThrowService implements OnStart {
 
 	/** the lighter takes over the other hand for the length of the animation */
 	private lightMolotov(player: Player, item: Held) {
+		//"click" - turn on lighter
+		//"light" - light molotov
 		const character = player.Character;
 		if (character === undefined) return;
 		this.busy.add(player);
@@ -319,13 +329,26 @@ export class ThrowService implements OnStart {
 
 		character.SetAttribute("LightingHand", lighterHand);
 
-		task.delay(LIGHT_IGNITE_AT, () => {
+		let clicked = false;
+		const click = () => {
+			if (clicked) return;
+			clicked = true;
 			if (lighter !== undefined) setEffects(lighter, true);
+		};
+		let lit = false;
+		const light = () => {
+			if (lit) return;
+			lit = true;
+			click(); // never light the molotov without the lighter flame
 			if (!world.contains(item.entity) || player.Character !== character) return;
 			world.add(item.entity, Components.Lit);
 			this.publish(player);
-		});
+		};
+		this.lighting.set(player, { click, light });
+
+		task.delay(LIGHT_FALLBACK, light);
 		task.delay(LIGHT_DURATION, () => {
+			this.lighting.delete(player);
 			lighter?.Destroy();
 			for (const [part, transparency] of hidden) part.Transparency = transparency;
 			character.SetAttribute("LightingHand", undefined);
@@ -347,12 +370,12 @@ export class ThrowService implements OnStart {
 	// ------------------------------- fire -------------------------------
 
 	private createFirePool(attacker: Entity, position: Vector3, normal: Vector3) {
-		const pool = new Instance("Part");
+		const pool = ReplicatedStorage.LCAssets.effects.particles.Flame.Clone();
 		pool.Name = "FirePool";
 		pool.Size = new Vector3(10, 0.2, 10);
 		pool.Color = new Color3(1, 0.3, 0);
 		pool.Material = Enum.Material.Neon;
-		pool.Transparency = 0.4;
+		pool.Transparency = 1;
 		pool.Anchored = true;
 		pool.CanCollide = false;
 		pool.CanQuery = false;
@@ -428,6 +451,8 @@ export class ThrowService implements OnStart {
 		sound = new Instance("Sound");
 		sound.Name = "WalkmanMusic";
 		sound.SoundId = entry.soundId;
+		sound.PlaybackSpeed = entry.playbackSpeed ?? 1;
+		sound.Volume = entry.volume ?? 0.5;
 		sound.RollOffMaxDistance = 60;
 		sound.Parent = root;
 		const created = sound;
