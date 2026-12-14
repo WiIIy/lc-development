@@ -84,7 +84,8 @@ function hideServerCopy(model: Model) {
 	if (model.GetAttribute(CLIENT_CLONE_ATTRIBUTE) === true) return;
 	// if (model.GetAttribute("OffhandModel") === true) return;
 	const hide = (d: Instance) => {
-		if (d.IsA("BasePart")) d.LocalTransparencyModifier = 1;
+		if (d.IsA("BasePart") || d.IsA("ParticleEmitter")) d.LocalTransparencyModifier = 1;
+		else if (d.IsA("PointLight") || d.IsA("SpotLight")) d.Brightness = 0;
 		else if (d.IsA("Sound") && d.FindFirstAncestor("FirearmSounds") !== undefined) d.Volume = 0; // I play my own
 	};
 	model.GetDescendants().forEach(hide);

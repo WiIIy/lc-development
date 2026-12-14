@@ -97,6 +97,7 @@ export enum Action {
 	RightHandUse = "RightHandUse", //RMB
 
 	DualAimMiddle = "DualAimMiddle",
+	ItemUse = "ItemUse",
 }
 
 export function inputIsKey(inp: InputObject, keycode: Enum.KeyCode | Enum.UserInputType) {
@@ -191,6 +192,8 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.AimMiddle]: [Enum.KeyCode.LeftAlt],
 	[Action.DualEjectEmptiest]: [Enum.KeyCode.X],
 	[Action.DualEjectBoth]: [Enum.KeyCode.X],
+
+	[Action.ItemUse]: [Enum.UserInputType.MouseButton2],
 };
 
 export interface BindOptions {

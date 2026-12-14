@@ -91,6 +91,12 @@ interface ClientToServerEvents {
 	requestSitUnsit: (seat?: Seat) => void;
 	requestKillLogHistory: () => void;
 	setMedicalView: (active: boolean, sitting: boolean) => void;
+
+	throwStart(): void;
+	throwCancel(): void;
+	throwRelease(direction: Vector3, charge: number): void;
+	itemUse(): void;
+	walkmanControl(action: "select" | "toggle", track: number): void;
 }
 
 interface ServerToClientEvents {
@@ -124,6 +130,9 @@ interface ServerToClientEvents {
 	killLogEntry: (entry: KillLogEntry) => void;
 	killLogHistory: (entries: KillLogEntry[]) => void;
 	systemMessage: (text: string) => void;
+
+	throwVisual(userId: number, itemName: string, origin: Vector3, velocity: Vector3, lit: boolean): void;
+	screenStain(): void;
 }
 
 interface ClientToServerFunctions {

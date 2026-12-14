@@ -37,6 +37,8 @@ import { getMode } from "client/clientutils/loadoutMode";
 import { clearAim, setAim } from "client/clientutils/guns/aimState";
 import { AkimboInteractionHandlers } from "client/inputhandlers/item/AkimboHandlers";
 import { anyMagOut } from "client/clientutils/guns/magOut";
+import { cancelThrow, getThrowTarget, hasLitMolotov, isLighting, releaseThrow } from "client/clientutils/items/throwController";
+import { action } from "@rbxts/jabby/out/vide";
 
 // Helper to handle Left/Right modifier key variants seamlessly
 function isModifierActive(keyCode: Enum.KeyCode): boolean {
@@ -198,6 +200,7 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 			if (KEYBINDS[Action.ToggleSprint]?.some((key) => inputIsKey(input, key))) {
 				BaseInteractionHandlers[Action.ToggleSprint]!(held, input, false);
 			}
+			if (KEYBINDS[Action.ThrowItem].some((key) => inputIsKey(input, key))) releaseThrow();
 		}
 		return;
 	}
@@ -235,11 +238,24 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 
 	const mode = getMode();
 
+
 	// 3. Execute handlers for all matching actions that have defined logic
 	for (const action of matchedActions) {
 		// if (action === Action.LeftHandUse || action === Action.RightHandUse) {
 		// print("C", action, isActionAllowedInMode(action, mode), ActionHandlers[action] !== undefined); // <<< C
 		// }z
+
+		// no actions while the lighting animation plays
+		if (isLighting() && action !== Action.DebugMenu && action !== Action.DebugMenuAlt) continue;
+		// LMB belongs to the throw when something is throwable (knife tap = light attack, handled there)
+		if (
+			(action === Action.LightAttack || action === Action.FireGun) &&
+			isActionAllowedInMode(Action.ThrowItem, mode) &&
+			getThrowTarget() !== undefined
+		) continue;
+		if (action === Action.DropItem && hasLitMolotov()) continue;
+
+
 		if (medicalViewActive() && !MEDICAL_ALLOWED.has(action)) continue;
 		if (!isActionAllowedInMode(action, mode)) continue;
 		if ((action === Action.Parry || action === Action.DualAimMiddle) && anyMagOut()) continue; // R loads a round instead
@@ -269,6 +285,7 @@ function resetInput() {
 	holdThreads.clear();
 	holdFired.clear();
 	tapStart.clear();
+	cancelThrow();
 	clearAim();
 }
 UserInputService.WindowFocusReleased.Connect(resetInput);

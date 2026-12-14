@@ -15,7 +15,6 @@ export const ALL_MELEE_WEAPONS = [
 	"Fists",
 	"Fireaxe",
 	"Baseballbat",
-	"Brick",
 	"Knife",
 	"Sledgehammer",
 	"Gauntlet",
@@ -42,6 +41,7 @@ export const ALL_MEDICAL_ITEMS = [
 	...ALL_SERUMS,
 ];
 
+
 //-- GUN ---------------------------------------------------------------------
 export const ALL_PISTOLS = ["Vag73", "Silenced Pistol", "Taurus", "Flare"];
 export const ALL_SMGS = ["M10"];
@@ -52,7 +52,7 @@ export const ALL_FIREARMS = ["Pistol", ...ALL_PISTOLS, ...ALL_SMGS, ...ALL_SHOTG
 
 //-- THROWABLE ---------------------------------------------------------------------
 export const EMBEDDED_THROWABLES = ["Knife", "Kabar", "Detonator"]; //fixed trajectory weight and length
-export const NONEMBEDDED_THROWABLES = ["Rat", "Grenade", "Brick"];
+export const NONEMBEDDED_THROWABLES = ["Rat", "Grenade", "Brick", "Snowball"];
 export const ALL_THROWABLES = [...EMBEDDED_THROWABLES, ...NONEMBEDDED_THROWABLES];
 
 //-- MISC ---------------------------------------------------------------------

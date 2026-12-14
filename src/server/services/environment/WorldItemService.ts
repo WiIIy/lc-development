@@ -1,6 +1,6 @@
 //src/server/services/environment/WorldItemService.ts
 import { Service, OnStart } from "@flamework/core";
-import { Name } from "@rbxts/jecs";
+import { Entity, Name } from "@rbxts/jecs";
 import { monitor, ref } from "@willy/jecs-utils";
 import { Workspace } from "@rbxts/services";
 import world from "shared/world";
@@ -28,7 +28,7 @@ export class WorldItemService implements OnStart {
 				return;
 			}
 
-			this.models.get(e)?.Destroy(); // never leave two copies of one item
+			if (this.models.has(e)) return; // already adopted (e.g. a thrown item that landed).  // never leave two copies of one item
 			const clone = asset.Clone();
 			for (const d of clone.GetDescendants()) {
 				if (d.IsA("Motor6D") && LEGACY_JOINTS.includes(d.Name)) d.Destroy();
@@ -51,4 +51,8 @@ export class WorldItemService implements OnStart {
 			this.models.delete(e);
 		});
 	}
+
+	adopt(e: Entity, model: Model) {
+		this.models.set(e, model);
+}
 }

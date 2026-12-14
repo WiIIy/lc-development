@@ -38,4 +38,6 @@ export const ItemComponents = {
 
 	// Reload state
 	IsReloading: component<boolean>(),
+
+	Lit: world.entity(),
 };

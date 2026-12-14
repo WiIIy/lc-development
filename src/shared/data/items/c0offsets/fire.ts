@@ -8,7 +8,7 @@ export const FIRE_OFFSETS: Record<string, C0Offset> = {
 	},
 	Molotov: {
 		position: new Vector3(-0.357, -0.784, -0.612),
-		orientation: new Vector3(0, -90, 60),
+		orientation: new Vector3(0, -90, 90),
 		leftSpin: new Vector3(),
 	},
 	Lighter: {

@@ -37,6 +37,8 @@ const RAW_ITEMS: Record<string, RawItemConfig> = {
 	R50: { displayName: "H&J R50", handRequirement: "TwoHandedRequired", canBeCrutch: true },
 	Teeth: { handRequirement: "TwoHandedRequired" },
 	ArmImplant: { displayName: "Prosthetic Arm", handRequirement: "NoHandsAllowed" },
+
+	Molotov: { canBeDualWielded: true },
 };
 
 // Resolved registry with guaranteed defaults

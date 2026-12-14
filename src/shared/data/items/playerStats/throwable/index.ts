@@ -1,0 +1,85 @@
+import assets from "shared/assets";
+
+export type ThrowAnims = { charge: string; hold: string; release: string; light?: string };
+
+export interface ThrowStats {
+	chargeTime: number; // seconds to max force
+	minSpeed: number;
+	maxSpeed: number;
+	gravity: Vector3;
+	damage: number; // at zero charge
+	maxChargeMultiplier: number;
+	headMultiplier: number;
+	bleedChance: number; // at full charge
+	fractureChance: number;
+	embed: boolean;
+	consumed: boolean; // consumed = never becomes a world item
+	bounce: number; // 0..1 velocity kept after a non-embedded hit
+	rotationOffset: CFrame;
+	impact?: "firepool" | "stain";
+	animationsRight: ThrowAnims;
+	animationsLeft: ThrowAnims;
+}
+
+// PLACEHOLDERS: swap for the real animations once they are exported.
+// The throw animation should have a "release" marker. Lighting animations need "light" and "off" markers.
+const RIGHT: ThrowAnims = {
+	charge: assets["anims/character/item/throwable/default/right/charge.rbxm"],
+	hold: assets["anims/character/item/throwable/default/right/hold.rbxm"],
+	release: assets["anims/character/item/throwable/default/right/throw.rbxm"],
+	light: assets["anims/character/holdingItem.rbxm"],
+};
+const LEFT: ThrowAnims = {
+	charge: assets["anims/character/holdingItem_left.rbxm"],
+	hold: assets["anims/character/holdingItem_left.rbxm"],
+	release: assets["anims/character/holdingItem_left.rbxm"],
+	light: assets["anims/character/holdingItem_left.rbxm"],
+};
+
+const BASE: ThrowStats = {
+	chargeTime: 3,
+	minSpeed: 35,
+	maxSpeed: 90,
+	gravity: new Vector3(0, -35, 0),
+	damage: 0,
+	maxChargeMultiplier: 2,
+	headMultiplier: 1.25,
+	bleedChance: 0,
+	fractureChance: 0,
+	embed: false,
+	consumed: false,
+	bounce: 0.25,
+	rotationOffset: new CFrame(),
+	animationsRight: RIGHT,
+	animationsLeft: LEFT,
+};
+
+export const THROWABLE_STATS: Record<string, ThrowStats | undefined> = {
+	// 20 -> 40 full charge -> 50 full charge headshot
+	Knife: {
+		...BASE,
+		chargeTime: 2,
+		minSpeed: 50,
+		maxSpeed: 120,
+		gravity: new Vector3(0, -25, 0),
+		damage: 20,
+		bleedChance: 1,
+		embed: true,
+		rotationOffset: CFrame.Angles(0, math.rad(-90), 0),
+	},
+	Brick: { ...BASE, minSpeed: 25, maxSpeed: 65, damage: 15, fractureChance: 0.3 },
+	Rat: { ...BASE, maxSpeed: 80 },
+	Lighter: { ...BASE, chargeTime: 2 },
+	Walkman: { ...BASE, damage: 4 },
+	Molotov: { ...BASE, minSpeed: 30, maxSpeed: 80, consumed: true, impact: "firepool" },
+	Snowball: { ...BASE, chargeTime: 1.5, maxSpeed: 100, consumed: true, impact: "stain" },
+};
+
+export const isThrowable = (name: string) => THROWABLE_STATS[name] !== undefined;
+
+export const STAIN_CONFIG = {
+	size: new NumberRange(0.12, 0.35), // fraction of screen height
+	holdTime: new NumberRange(1, 3),
+	fadeTime: new NumberRange(1, 2),
+	count: new NumberRange(2, 5),
+};

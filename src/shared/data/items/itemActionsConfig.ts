@@ -26,24 +26,7 @@ export const MELEE_BASE_ACTIONS: ItemActionDefinition[] = [
 ];
 
 export const THROWABLE_BASE_ACTIONS: ItemActionDefinition[] = [
-	// If NOT holding the throw, show "Prepare Throw". If holding, show "Cancel Throw"
-	{
-		trigger: { type: "Action", action: Action.ThrowMode },
-		description: "Prepare Throw",
-		condition: (ctx) => !ctx.isThrowMode,
-	},
-	{
-		trigger: { type: "Action", action: Action.ThrowMode },
-		description: "Cancel Throw",
-		condition: (ctx) => ctx.isThrowMode,
-	},
-
-	// Only show the actual throw action when the player is readied up
-	{
-		trigger: { type: "Action", action: Action.ThrowItem },
-		description: "Throw",
-		condition: (ctx) => ctx.isThrowMode,
-	},
+	{ trigger: { type: "Raw", key: "LMB (hold)" }, description: "Throw" },
 ];
 
 // --- SPECIFIC OVERRIDES & ADDITIONS ---
@@ -101,11 +84,9 @@ export const SPECIFIC_ITEM_ACTIONS: Record<string, ItemActionDefinition[]> = {
 		{ trigger: { type: "Raw", key: "Scroll" }, description: "Adjust Pour/Tilt" },
 	],
 	Teeth: [{ trigger: { type: "Action", action: Action.Chainsaw }, description: "Rev / Stop Chainsaw" }],
-	Molotov: [
-		{ trigger: { type: "Action", action: Action.LightMolotov }, description: "Light Molotov" },
-		{ trigger: { type: "Action", action: Action.ThrowMolotov }, description: "Throw Molotov" },
-	],
-	Lighter: [{ trigger: { type: "Action", action: Action.LightLighter }, description: "Open" }],
+	Molotov: [{ trigger: { type: "Action", action: Action.ItemUse }, description: "Light (needs lighter)" }],
+	Lighter: [{ trigger: { type: "Action", action: Action.ItemUse }, description: "Open / Close" }],
+	Walkman: [{ trigger: { type: "Action", action: Action.ItemUse }, description: "Choose Track" }],
 };
 
 const A = (

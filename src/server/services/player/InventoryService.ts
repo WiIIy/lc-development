@@ -89,6 +89,7 @@ export class InventoryService implements OnStart {
 	private readonly pickupInterceptors: PickupInterceptor[] = [];
 	private readonly equippedSkills = new Map<Player, { character: Character; skills: Map<SkillClass, Skill> }>();
 	private readonly medicalHidden = new Set<Player>();
+	private readonly actionGuards: ((player: Player, slots: string[]) => boolean)[] = [];
 
 	public registerPickupInterceptor(fn: PickupInterceptor) {
 		this.pickupInterceptors.push(fn);
@@ -188,6 +189,8 @@ export class InventoryService implements OnStart {
 			const playerEntity = ref.find(player);
 			if (playerEntity === undefined) return;
 
+			if (!this.actionGuards.every((g) => g(player, []))) return;
+
 			// 1. props never reach the item logic below
 			if (PICKUPABLE_PROPS.includes(instance.Name)) {
 				for (const interceptor of this.pickupInterceptors) {
@@ -257,6 +260,10 @@ export class InventoryService implements OnStart {
 			if (!typeIs(ammoType, "string") || !typeIs(amount, "number") || amount !== amount) return;
 			this.dropAmmo(player, ammoType, amount);
 		});
+	}
+
+	public registerActionGuard(fn: (player: Player, slots: string[]) => boolean) {
+		this.actionGuards.push(fn);
 	}
 
 	/** Clones, welds and registers the held model. The ONLY place a held model is created. */
@@ -472,6 +479,7 @@ export class InventoryService implements OnStart {
 
 			if (existingStackIndex !== -1) {
 				// Ensure current amount exists, default to 1 if somehow missing on a non-empty item
+				if (existingEntity !== undefined) world.delete(existingEntity); // merged into the stack
 				const currentAmount = inventory[existingStackIndex].amount || 1;
 				inventory[existingStackIndex].amount = currentAmount + 1;
 
@@ -585,6 +593,18 @@ export class InventoryService implements OnStart {
 		if (!dragged || !target || dragged.name === EMPTY_ITEM_NAME) return false;
 		if (targetSlot === OFFHAND_SLOT && !canGoOffhand(dragged.name)) return false;
 		if (draggedSlot === OFFHAND_SLOT && target.name !== EMPTY_ITEM_NAME && !canGoOffhand(target.name)) return false;
+
+		if (!this.actionGuards.every((g) => g(player, [draggedSlot, targetSlot]))) return false;
+
+		// moving a stack to the offhand splits off ONE
+		if (targetSlot === OFFHAND_SLOT && target.name === EMPTY_ITEM_NAME && (dragged.amount ?? 1) > 1) {
+			dragged.amount = dragged.amount! - 1;
+			const single: ItemData = { ...dragged, slot: target.slot, slotType: target.slotType, amount: 1 };
+			items[items.indexOf(target)] = single;
+			this.makeItemToEntity(player, single, undefined);
+			this.syncClientInventory(player);
+			return true;
+		}
 
 		const inventoryComponent = world.get(playerEntity, Components.Inventory);
 
@@ -1016,4 +1036,40 @@ export class InventoryService implements OnStart {
 		crate.Parent = Workspace;
 		game.GetService("Debris").AddItem(crate, 300);
 	}
+
+	public takeOne(player: Player, slot: string, keep: boolean): Entity | undefined {
+		const profile = this.getProfile(player);
+		const playerEntity = ref.find(player);
+		if (!profile || playerEntity === undefined) return undefined;
+		const index = profile.Data.Items.findIndex((i) => i.slot === slot);
+		if (index === -1) return undefined;
+		const item = profile.Data.Items[index];
+		if (item.name === EMPTY_ITEM_NAME) return undefined;
+
+		let result: Entity | undefined;
+		if ((item.amount ?? 1) > 1) {
+			item.amount = item.amount! - 1;
+			if (keep) {
+				result = world.entity();
+				world.set(result, Name, item.name);
+			}
+		} else {
+			const inventory = world.get(playerEntity, Components.Inventory) ?? [];
+			const entity = inventory.find((e) => world.get(e, Components.InventoryItem)?.slot === slot);
+			if (entity !== undefined) {
+				world.set(playerEntity, Components.Inventory, inventory.filter((e) => e !== entity));
+				if (keep) {
+					world.remove(entity, Components.InventoryItem);
+					result = entity;
+				} else {
+					world.get(entity, Components.ItemModel)?.Destroy();
+					world.delete(entity);
+				}
+			}
+			profile.Data.Items[index] = createEmptyItem(item.slot, item.slotType);
+		}
+		this.syncClientInventory(player);
+		return result;
+	}
 }
+

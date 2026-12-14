@@ -1,0 +1,538 @@
+//src/server/services/combat/ThrowService.ts
+import { OnStart, Service } from "@flamework/core";
+import { CollectionService, Players, RunService, Workspace } from "@rbxts/services";
+import { Entity, Name } from "@rbxts/jecs";
+import { ref } from "@willy/jecs-utils";
+import { RemoteEvents } from "server/network";
+import world from "shared/world";
+import Components from "shared/components";
+import { ItemAssets } from "shared/data/items/modelassets";
+import { HELD_HAND_ATTRIBUTE, prepareItemModel, weldItemToHand } from "shared/data/items/weldItems";
+import { isThrowable, THROWABLE_STATS, ThrowStats } from "shared/data/items/playerStats/throwable";
+import { WALKMAN_TRACKS } from "shared/data/items/walkmanTracks";
+import { getProjectileFolder, setEffects, simulate, throwVelocity } from "shared/utils/throwable/projectile";
+import { canDamage } from "shared/data/settings/settingRules";
+import { damageNpc, rollStatusEffects, showDamageNumber } from "shared/utils/combat/damage";
+import { applyNpcDamage } from "shared/utils/npc/attack/damagePlayerTarget";
+import { InventoryService } from "../player/InventoryService";
+import { WorldItemService } from "../environment/WorldItemService";
+
+const LIGHT_IGNITE_AT = 0.6;
+const LIGHT_DURATION = 1.2;
+const FIRE_DURATION = 10;
+const FIRE_DPS = 10;
+const FIRE_TICK = 0.5;
+const BURN_LINGER = 3;
+
+type Held = { entity: Entity; name: string; slot: string; offhand: boolean };
+type Charge = { entity: Entity; started: number };
+
+function humanoidModelOf(inst: Instance): Model | undefined {
+	let cur: Instance | undefined = inst;
+	while (cur !== undefined) {
+		if (cur.IsA("Model") && cur.FindFirstChildOfClass("Humanoid") !== undefined) return cur;
+		cur = cur.Parent;
+	}
+	return undefined;
+}
+
+@Service({})
+export class ThrowService implements OnStart {
+	private readonly charges = new Map<Player, Charge>();
+	private readonly busy = new Set<Player>();
+	private readonly worldModels = new Map<Entity, Model>();
+	private readonly sounds = new Map<Entity, Sound>();
+	private readonly carriers = new Map<Entity, BasePart>();
+	private readonly litWorld = new Map<Entity, Entity>(); // lit item in the world -> who threw it
+	private readonly shownEffects = new Map<Model, boolean>();
+
+	constructor(private readonly inventory: InventoryService, private readonly worldItemService: WorldItemService,) {}
+
+	onStart() {
+		RemoteEvents.throwStart.connect((player) => this.startCharge(player));
+		RemoteEvents.throwCancel.connect((player) => this.charges.delete(player));
+		RemoteEvents.throwRelease.connect((player, direction, charge) => this.release(player, direction, charge));
+		RemoteEvents.itemUse.connect((player) => this.useItem(player));
+		RemoteEvents.walkmanControl.connect((player, action, track) => this.walkman(player, action, track));
+
+		// lit molotov / lighting animation: the item cannot be switched, moved or dropped
+		this.inventory.registerSlotSwitchGuard((player) => !this.busy.has(player) && this.litMolotov(player) === undefined);
+		this.inventory.registerActionGuard((player, slots) => {
+			if (this.busy.has(player)) return false;
+			const lit = this.litMolotov(player);
+			return lit === undefined || !slots.includes(lit.slot);
+		});
+		this.inventory.registerDropInterceptor(
+			(player, _entity, slot) => this.busy.has(player) || this.litMolotov(player)?.slot === slot,
+		);
+		this.inventory.registerSyncListener((player) => task.defer(() => this.publish(player)));
+
+		const watch = (player: Player) => {
+			player.CharacterAdded.Connect((character) => {
+				const humanoid = character.WaitForChild("Humanoid") as Humanoid;
+				humanoid.Died.Connect(() => this.onDied(player, character));
+			});
+		};
+		Players.PlayerAdded.Connect(watch);
+		Players.GetPlayers().forEach(watch);
+		Players.PlayerRemoving.Connect((player) => {
+			this.charges.delete(player);
+			this.busy.delete(player);
+		});
+
+		RunService.Heartbeat.Connect(() => this.update());
+	}
+
+	// ------------------------------- queries -------------------------------
+
+	private held(player: Player, offhand: boolean): Held | undefined {
+		const playerEntity = ref.find(player);
+		if (playerEntity === undefined) return;
+		const relation = offhand ? Components.OffhandEquipped : Components.CurrentlyEquipped;
+		const entity = world.target(playerEntity, relation);
+		if (entity === undefined) return;
+		const name = world.get(entity, Name);
+		const slot = world.get(entity, Components.InventoryItem)?.slot;
+		if (name === undefined || slot === undefined) return;
+		return { entity, name, slot, offhand };
+	}
+
+	private litMolotov(player: Player): Held | undefined {
+		for (const offhand of [false, true]) {
+			const item = this.held(player, offhand);
+			if (item?.name === "Molotov" && world.has(item.entity, Components.Lit)) return item;
+		}
+		return undefined;
+	}
+
+	/** lit molotov first (either hand), otherwise the main hand item. Unlit molotovs are never thrown. */
+	private throwTarget(player: Player): Held | undefined {
+		const lit = this.litMolotov(player);
+		if (lit !== undefined) return lit;
+		const main = this.held(player, false);
+		return main !== undefined && main.name !== "Molotov" && isThrowable(main.name) ? main : undefined;
+	}
+
+	private hasLighter(player: Player) {
+		return this.inventory.getProfile(player)?.Data.Items.some((i) => i.name === "Lighter") === true;
+	}
+
+	private publish(player: Player) {
+		const character = player.Character;
+		if (character === undefined) return;
+		for (const offhand of [false, true]) {
+			const item = this.held(player, offhand);
+			character.SetAttribute(offhand ? "LitOff" : "LitMain", item !== undefined && world.has(item.entity, Components.Lit));
+		}
+	}
+
+	// ------------------------------- throwing -------------------------------
+
+	private startCharge(player: Player) {
+		if (this.busy.has(player)) return;
+		const item = this.throwTarget(player);
+		if (item !== undefined) this.charges.set(player, { entity: item.entity, started: os.clock() });
+	}
+
+	private release(player: Player, direction: Vector3, clientCharge: number) {
+		const state = this.charges.get(player);
+		this.charges.delete(player);
+		if (state === undefined || this.busy.has(player)) return;
+		if (!typeIs(direction, "Vector3") || !typeIs(clientCharge, "number") || clientCharge !== clientCharge) return;
+		if (!(direction.Magnitude > 0.5 && direction.Magnitude < 1.5)) return;
+
+		const item = this.throwTarget(player);
+		const character = player.Character;
+		const head = character?.FindFirstChild("Head") as BasePart | undefined;
+		const attacker = ref.find(player);
+		if (item === undefined || item.entity !== state.entity) return;
+		if (character === undefined || head === undefined || attacker === undefined) return;
+
+		const stats = THROWABLE_STATS[item.name]!;
+		// never more than the server saw being held (+ a little latency slack)
+		const charge = math.clamp(math.min(clientCharge, (os.clock() - state.started + 0.2) / stats.chargeTime), 0, 1);
+		const lit = world.has(item.entity, Components.Lit);
+		world.remove(item.entity, Components.Lit);
+
+		const entity = this.inventory.takeOne(player, item.slot, !stats.consumed);
+		const origin = head.Position;
+		const velocity = throwVelocity(item.name, direction, charge);
+		RemoteEvents.throwVisual.except(player, player.UserId, item.name, origin, velocity, lit);
+		this.publish(player);
+
+		let carrier: BasePart | undefined;
+		if (entity !== undefined && this.sounds.has(entity)) carrier = this.carrierFor(entity, origin);
+
+		simulate({
+			origin,
+			velocity,
+			gravity: stats.gravity,
+			exclude: [character],
+			onStep: (position) => {
+				if (carrier !== undefined) carrier.Position = position;
+			},
+			onEnd: (hit, position, v) => {
+				if (hit !== undefined) this.impact(attacker, item.name, stats, charge, hit);
+				if (entity === undefined) return;
+				this.spawnWorldItem(entity, item.name, stats, hit, position, v);
+				if (lit) {
+					world.add(entity, Components.Lit);
+					this.litWorld.set(entity, attacker);
+				}
+			},
+		});
+	}
+
+	private impact(attacker: Entity, itemName: string, stats: ThrowStats, charge: number, hit: RaycastResult) {
+		if (stats.impact === "firepool") this.createFirePool(attacker, hit.Position, hit.Normal);
+
+		const model = humanoidModelOf(hit.Instance);
+		const humanoid = model?.FindFirstChildOfClass("Humanoid");
+		if (model === undefined || humanoid === undefined || humanoid.Health <= 0) return;
+
+		const victimPlayer = Players.GetPlayerFromCharacter(model);
+		if (stats.impact === "stain" && victimPlayer !== undefined) RemoteEvents.screenStain.fire(victimPlayer);
+
+		const victim = ref.find(victimPlayer ?? model);
+		if (stats.damage <= 0 || victim === undefined || !canDamage(attacker, victim)) return;
+
+		const headshot = hit.Instance.Name === "Head";
+		const multiplier = 1 + (stats.maxChargeMultiplier - 1) * charge;
+		const damage = math.floor(stats.damage * multiplier * (headshot ? stats.headMultiplier : 1) + 0.5);
+
+		if (victimPlayer !== undefined) {
+			applyNpcDamage(attacker, victim, humanoid, damage, "shot", itemName);
+			return;
+		}
+		const remaining = damageNpc(victim, model, damage, { attacker, item: itemName });
+		if (remaining === undefined) return;
+		showDamageNumber(model, `-${damage}  (${remaining})`);
+
+		const effects = {
+			bleedChance: stats.bleedChance * charge,
+			fractureChance: stats.fractureChance * charge,
+		} as Parameters<typeof rollStatusEffects>[1];
+		// full power headshot with a bleeding item = profuse bleeding (several wounds)
+		const rolls = headshot && charge >= 0.99 && stats.bleedChance > 0 ? 3 : 1;
+		for (let i = 0; i < rolls; i++) rollStatusEffects(victim, effects, hit.Instance.Name);
+	}
+
+	// ------------------------------- world items -------------------------------
+
+	private spawnWorldItem(
+		entity: Entity,
+		itemName: string,
+		stats: ThrowStats,
+		hit: RaycastResult | undefined,
+		position: Vector3,
+		velocity: Vector3,
+	) {
+		const template = ItemAssets[itemName];
+		if (template === undefined) return;
+		const model = template.Clone();
+		prepareItemModel(model);
+		setEffects(model, false);
+		const handle = model.FindFirstChild("handle") as BasePart;
+		model.PrimaryPart = handle;
+
+		const forward = velocity.Magnitude > 0.1 ? velocity.Unit : new Vector3(0, -1, 0);
+		const offset = stats.embed || hit === undefined ? new Vector3() : hit.Normal.mul(handle.Size.Magnitude / 2);
+		const at = position.add(offset);
+		model.PivotTo(CFrame.lookAt(at, at.add(forward)).mul(stats.rotationOffset));
+		model.Parent = Workspace;
+
+		if (stats.embed && hit !== undefined) {
+			if (humanoidModelOf(hit.Instance) !== undefined || !hit.Instance.Anchored) {
+				const weld = new Instance("WeldConstraint");
+				weld.Part0 = hit.Instance;
+				weld.Part1 = handle;
+				weld.Parent = handle;
+			} else {
+				handle.Anchored = true;
+			}
+		} else {
+			handle.CanCollide = true;
+			handle.Massless = false;
+			handle.AssemblyLinearVelocity =
+				hit !== undefined
+					? velocity.sub(hit.Normal.mul(2 * velocity.Dot(hit.Normal))).mul(stats.bounce)
+					: velocity;
+		}
+
+		ref.set(model, entity);
+		this.worldItemService.adopt(entity, model);
+		world.add(entity, Components.WorldItem);
+		world.set(entity, Components.Transform, model.GetPivot());
+		this.worldModels.set(entity, model);
+	}
+
+	// ------------------------------- lighter / molotov -------------------------------
+
+	private useItem(player: Player) {
+		if (this.busy.has(player)) return;
+		const main = this.held(player, false);
+
+		if (main?.name === "Lighter") {
+			if (world.has(main.entity, Components.Lit)) world.remove(main.entity, Components.Lit);
+			else world.add(main.entity, Components.Lit);
+			this.publish(player);
+			return;
+		}
+
+		if (!this.hasLighter(player)) return;
+		for (const item of [main, this.held(player, true)]) {
+			if (item?.name === "Molotov" && !world.has(item.entity, Components.Lit)) {
+				this.lightMolotov(player, item);
+				return;
+			}
+		}
+	}
+
+	/** the lighter takes over the other hand for the length of the animation */
+	private lightMolotov(player: Player, item: Held) {
+		const character = player.Character;
+		if (character === undefined) return;
+		this.busy.add(player);
+		this.charges.delete(player);
+
+		const mainHand = (character.GetAttribute(HELD_HAND_ATTRIBUTE) as Hand | undefined) ?? "Right";
+		const molotovHand: Hand = item.offhand ? (mainHand === "Right" ? "Left" : "Right") : mainHand;
+		const lighterHand: Hand = molotovHand === "Right" ? "Left" : "Right";
+
+		const other = this.held(player, !item.offhand);
+		const otherModel = other !== undefined ? world.get(other.entity, Components.ItemModel) : undefined;
+		const hidden = new Map<BasePart, number>();
+		for (const d of otherModel?.GetDescendants() ?? []) {
+			if (d.IsA("BasePart")) {
+				hidden.set(d, d.Transparency);
+				d.Transparency = 1;
+			}
+		}
+
+		const lighter = ItemAssets["Lighter"]?.Clone();
+		if (lighter !== undefined) {
+			prepareItemModel(lighter);
+			setEffects(lighter, false);
+			lighter.Parent = character;
+			weldItemToHand(lighter, character, lighterHand);
+		}
+
+		character.SetAttribute("LightingHand", lighterHand);
+
+		task.delay(LIGHT_IGNITE_AT, () => {
+			if (lighter !== undefined) setEffects(lighter, true);
+			if (!world.contains(item.entity) || player.Character !== character) return;
+			world.add(item.entity, Components.Lit);
+			this.publish(player);
+		});
+		task.delay(LIGHT_DURATION, () => {
+			lighter?.Destroy();
+			for (const [part, transparency] of hidden) part.Transparency = transparency;
+			character.SetAttribute("LightingHand", undefined);
+			this.busy.delete(player);
+		});
+	}
+
+	private onDied(player: Player, character: Model) {
+		this.charges.delete(player);
+		const lit = this.litMolotov(player);
+		const root = character.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
+		const attacker = ref.find(player);
+		if (lit === undefined || root === undefined || attacker === undefined) return;
+		world.remove(lit.entity, Components.Lit);
+		this.inventory.takeOne(player, lit.slot, false);
+		this.createFirePool(attacker, root.Position.sub(new Vector3(0, 3, 0)), new Vector3(0, 1, 0));
+	}
+
+	// ------------------------------- fire -------------------------------
+
+	private createFirePool(attacker: Entity, position: Vector3, normal: Vector3) {
+		const pool = new Instance("Part");
+		pool.Name = "FirePool";
+		pool.Size = new Vector3(10, 0.2, 10);
+		pool.Color = new Color3(1, 0.3, 0);
+		pool.Material = Enum.Material.Neon;
+		pool.Transparency = 0.4;
+		pool.Anchored = true;
+		pool.CanCollide = false;
+		pool.CanQuery = false;
+		pool.CFrame = CFrame.lookAt(position, position.add(normal)).mul(CFrame.Angles(math.rad(-90), 0, 0));
+		pool.Parent = getProjectileFolder();
+
+		const burning = new Map<Model, number>(); // model -> burn end time
+		task.spawn(() => {
+			const started = os.clock();
+			while (os.clock() - started < FIRE_DURATION + BURN_LINGER) {
+				const now = os.clock();
+				if (now - started < FIRE_DURATION) {
+					for (const part of Workspace.GetPartBoundsInBox(pool.CFrame, new Vector3(10, 6, 10))) {
+						const model = humanoidModelOf(part);
+						if (model !== undefined) burning.set(model, now + BURN_LINGER);
+					}
+					this.igniteOil(attacker, pool.Position);
+				} else if (pool.Parent !== undefined) {
+					pool.Destroy();
+				}
+				for (const [model, endsAt] of burning) {
+					if (now > endsAt) burning.delete(model);
+					else this.burn(attacker, model, FIRE_DPS * FIRE_TICK);
+				}
+				task.wait(FIRE_TICK);
+			}
+			pool.Destroy();
+		});
+	}
+
+	private burn(attacker: Entity, model: Model, damage: number) {
+		const humanoid = model.FindFirstChildOfClass("Humanoid");
+		if (humanoid === undefined || humanoid.Health <= 0) return;
+		const victimPlayer = Players.GetPlayerFromCharacter(model);
+		const victim = ref.find(victimPlayer ?? model);
+		if (victim === undefined || !canDamage(attacker, victim)) return;
+		if (victimPlayer !== undefined) applyNpcDamage(attacker, victim, humanoid, damage, "shot", "Molotov");
+		else damageNpc(victim, model, damage, { attacker, item: "Molotov" });
+	}
+
+	private igniteOil(attacker: Entity, position: Vector3) {
+		for (const part of CollectionService.GetTagged("OilPuddle")) {
+			if (!part.IsA("BasePart") || part.Position.sub(position).Magnitude > 10) continue;
+			CollectionService.RemoveTag(part, "OilPuddle");
+			const normal = (part.GetAttribute("SurfaceNormal") as Vector3 | undefined) ?? new Vector3(0, 1, 0);
+			const at = part.Position;
+			part.Destroy();
+			this.createFirePool(attacker, at, normal);
+		}
+	}
+
+	// ------------------------------- walkman -------------------------------
+
+	private walkman(player: Player, action: "select" | "toggle", track: number) {
+		if (this.busy.has(player)) return;
+		const main = this.held(player, false);
+		const offhand = this.held(player, true);
+		const item = main?.name === "Walkman" ? main : offhand?.name === "Walkman" ? offhand : undefined;
+		const root = player.Character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
+		if (item === undefined || root === undefined) return;
+
+		let sound = this.sounds.get(item.entity);
+		if (action === "toggle") {
+			if (sound === undefined) return;
+			if (sound.IsPlaying) sound.Pause();
+			else sound.Resume();
+			return;
+		}
+
+		const entry = WALKMAN_TRACKS[track];
+		if (entry === undefined) return;
+		sound?.Destroy();
+		sound = new Instance("Sound");
+		sound.Name = "WalkmanMusic";
+		sound.SoundId = entry.soundId;
+		sound.RollOffMaxDistance = 60;
+		sound.Parent = root;
+		const created = sound;
+		created.Ended.Connect(() => this.stopMusic(item.entity, created));
+		created.Play();
+		this.sounds.set(item.entity, created);
+	}
+
+	private stopMusic(entity: Entity, sound = this.sounds.get(entity)) {
+		sound?.Destroy();
+		if (this.sounds.get(entity) !== sound) return;
+		this.sounds.delete(entity);
+		this.carriers.get(entity)?.Destroy();
+		this.carriers.delete(entity);
+	}
+
+	/** invisible part that holds the music while the walkman is out in the world */
+	private carrierFor(entity: Entity, position: Vector3): BasePart {
+		let carrier = this.carriers.get(entity);
+		if (carrier === undefined || carrier.Parent === undefined) {
+			carrier = new Instance("Part");
+			carrier.Name = "SoundCarrier";
+			carrier.Size = new Vector3(0.2, 0.2, 0.2);
+			carrier.Transparency = 1;
+			carrier.Anchored = true;
+			carrier.CanCollide = false;
+			carrier.CanQuery = false;
+			carrier.Position = position;
+			carrier.Parent = getProjectileFolder();
+			this.carriers.set(entity, carrier);
+		}
+		this.moveSound(entity, carrier);
+		return carrier;
+	}
+
+	private moveSound(entity: Entity, parent: Instance) {
+		const sound = this.sounds.get(entity);
+		if (sound === undefined || sound.Parent === parent) return;
+		const time = sound.TimePosition;
+		sound.Parent = parent;
+		sound.TimePosition = time;
+	}
+
+	// ------------------------------- per frame -------------------------------
+
+	private update() {
+		const owners = new Map<Entity, { player: Player; slot: string }>();
+		const equipped = new Set<Entity>();
+		for (const player of Players.GetPlayers()) {
+			const playerEntity = ref.find(player);
+			if (playerEntity === undefined) continue;
+			for (const e of world.get(playerEntity, Components.Inventory) ?? []) {
+				owners.set(e, { player, slot: world.get(e, Components.InventoryItem)?.slot ?? "" });
+			}
+			for (const offhand of [false, true]) {
+				const item = this.held(player, offhand);
+				if (item === undefined) continue;
+				equipped.add(item.entity);
+				const model = world.get(item.entity, Components.ItemModel);
+				if (model === undefined) continue;
+				const lit = world.has(item.entity, Components.Lit);
+				if (this.shownEffects.get(model) !== lit) {
+					this.shownEffects.set(model, lit);
+					setEffects(model, lit);
+				}
+				if (lit && item.name === "Lighter") this.igniteOil(playerEntity, model.GetPivot().Position);
+			}
+		}
+		for (const [model] of this.shownEffects) if (model.Parent === undefined) this.shownEffects.delete(model);
+
+		// a lighter that is put away goes out
+		for (const [e] of owners) {
+			if (equipped.has(e) || !world.has(e, Components.Lit)) continue;
+			world.remove(e, Components.Lit);
+		}
+
+		for (const [e, attacker] of this.litWorld) {
+			const model = this.worldModels.get(e);
+			if (!world.contains(e) || owners.has(e) || model === undefined || model.Parent === undefined) {
+				this.litWorld.delete(e);
+				continue;
+			}
+			setEffects(model, true);
+			this.igniteOil(attacker, model.GetPivot().Position);
+		}
+
+		for (const [e] of this.sounds) {
+			if (!world.contains(e)) {
+				this.stopMusic(e);
+				continue;
+			}
+			const owner = owners.get(e);
+			if (owner !== undefined) {
+				if (owner.slot.sub(1, 1) === "B") {
+					this.stopMusic(e); // backpack = music stops
+					continue;
+				}
+				const root = owner.player.Character?.FindFirstChild("HumanoidRootPart");
+				if (root !== undefined) this.moveSound(e, root);
+				continue;
+			}
+			const model = this.worldModels.get(e);
+			if (model !== undefined && model.Parent !== undefined) this.carrierFor(e, model.GetPivot().Position).Position = model.GetPivot().Position;
+		}
+
+		for (const [e, model] of this.worldModels) if (model.Parent === undefined) this.worldModels.delete(e);
+	}
+}
