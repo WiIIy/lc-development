@@ -1,3 +1,4 @@
+//src/shared/data/items/playerStats/firearm/index.ts
 import assets from "shared/assets";
 import { VAG73_STATS } from "./vag73";
 

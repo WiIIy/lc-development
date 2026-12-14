@@ -1,7 +1,7 @@
 import { Players, RunService } from "@rbxts/services";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm";
-import { getHeldGuns } from "./heldItem";
+import { getHeldGuns } from "../heldItem";
 
 const NAMES = { Left: "magout_left", Right: "magout_right", Both: "magout_both" };
 const active = new Set<string>();

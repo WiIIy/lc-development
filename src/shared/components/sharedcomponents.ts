@@ -13,15 +13,22 @@ const shared_components = {
 
 	// animationqueue: Components.AnimationQueue,
 	player: Components.Player,
-	currentlyEquipped: Components.CurrentlyEquipped,
+	currentlyequipped: Components.CurrentlyEquipped,
 	blood: Components.Blood,
 	health: Components.Health,
 	stamina: Components.Stamina,
 	relation: Replecs.Relation,
 	activeStatusEffects: Components.ActiveStatusEffects,
 	ally: Components.Ally,
-	offhandEquipped: Components.OffhandEquipped,
-	userId: Components.UserId,
+	offhandequipped: Components.OffhandEquipped,
+	userid: Components.UserId,
+
+	finalstats: Components.FinalStats,
+	bloodvolume: Components.BloodVolume,
+	bloodpressure: Components.BloodPressure,
+	saturation: Components.Saturation,
+	healthregenrate: Components.HealthRegenRate,
+
 };
 
 // Mark each component as shared and set its name

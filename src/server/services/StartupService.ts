@@ -69,7 +69,11 @@ class StartUpService implements OnStart {
 			world.set(playerEntity, Components.Player, plr);
 			world.set(playerEntity, Components.UserId, plr.UserId);
 
-			print("[srv]", plr.Name, "uid:", world.get(playerEntity, Components.UserId), "ready:", server.is_player_ready(plr));
+			server.set_reliable(playerEntity, Components.FinalStats);
+			server.set_reliable(playerEntity, Components.BloodVolume);
+			server.set_reliable(playerEntity, Components.BloodPressure);
+			server.set_reliable(playerEntity, Components.Saturation);
+			server.set_reliable(playerEntity, Components.HealthRegenRate);
 
 			// server.set_reliable(playerEntity, Components.UserId);
 

@@ -6,11 +6,12 @@ import { getFireStats, getHandle } from "shared/utils/akimbo/akimboHands";
 import { PLAYER_FIREARM_COSMETICS } from "shared/data/items/stats/playerFirearmCosmetics";
 import { ejectCasing, findAnchor, installFirearmSounds, playFirearmSound, spawnMuzzleEffects } from "shared/utils/npc/attack/firearmEffects";
 import { launchVisualBullet } from "shared/utils/akimbo/shotFx";
-import { getHeldGuns } from "./heldItem";
+import { getHeldGuns } from "../heldItem";
 import { pulseStance } from "./aimState";
 import "./ownShotFilter";
 import { anyMagOut, isMagOut } from "./magOut";
 import { rackSlide } from "./gunSlide";
+import { addRecoil } from "./recoil";
 
 const lastFire: Record<Hand, number> = { Left: 0, Right: 0 };
 const held: Record<Hand, boolean> = { Left: false, Right: false };
@@ -61,7 +62,8 @@ function tryFire(wcs: Character, hand: Hand): Result {
 	if (handle !== undefined) playLocalFx(char, handle, gun.name, target, stats);
 	pulseStance(hand);
 	rackSlide(gun.model);
-	
+	addRecoil(gun.name, hand);
+
 	return "fired";
 }
 

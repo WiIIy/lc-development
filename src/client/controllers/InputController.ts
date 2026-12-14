@@ -34,9 +34,9 @@ import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { getLoadoutMode } from "shared/data/items/itemRegistry";
 import { getMode } from "client/clientutils/loadoutMode";
-import { clearAim, setAim } from "client/clientutils/aimState";
+import { clearAim, setAim } from "client/clientutils/guns/aimState";
 import { AkimboInteractionHandlers } from "client/inputhandlers/item/AkimboHandlers";
-import { anyMagOut } from "client/clientutils/magOut";
+import { anyMagOut } from "client/clientutils/guns/magOut";
 
 // Helper to handle Left/Right modifier key variants seamlessly
 function isModifierActive(keyCode: Enum.KeyCode): boolean {
@@ -173,16 +173,16 @@ const ActionHandlers = {
 		// }
 	},
 
-// 	[Action.Parry]: (char, input, active) => {
-// 	// if (getMode() === "GunMelee") {
-// 	// 	if (!active) { clearAim(); return; }
-// 	// 	for (const hand of gunHands("GunMelee")) setAim(hand, true, Action.Parry);
-// 	// 	return;
-// 	// }
-// 	// baseParry(char, input, active);
-// },
+	// 	[Action.Parry]: (char, input, active) => {
+	// 	// if (getMode() === "GunMelee") {
+	// 	// 	if (!active) { clearAim(); return; }
+	// 	// 	for (const hand of gunHands("GunMelee")) setAim(hand, true, Action.Parry);
+	// 	// 	return;
+	// 	// }
+	// 	// baseParry(char, input, active);
+	// },
 
-	
+
 } as Record<Action, (char: Character, input: InputObject, active: boolean) => void>;
 
 // ----------------- Input Listener -----------------
@@ -206,7 +206,7 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 	// print("no proc")
 
 	const character = getCurrentWCS_Character();
-	if (!character) { print("A2 no wcs character"); return; }    
+	if (!character) { print("A2 no wcs character"); return; }
 	if (!isInputBegan) { handleRelease(character, input); return; }
 
 	// 1. Gather all actions that match the current input state
@@ -238,7 +238,7 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 	// 3. Execute handlers for all matching actions that have defined logic
 	for (const action of matchedActions) {
 		// if (action === Action.LeftHandUse || action === Action.RightHandUse) {
-			// print("C", action, isActionAllowedInMode(action, mode), ActionHandlers[action] !== undefined); // <<< C
+		// print("C", action, isActionAllowedInMode(action, mode), ActionHandlers[action] !== undefined); // <<< C
 		// }z
 		if (medicalViewActive() && !MEDICAL_ALLOWED.has(action)) continue;
 		if (!isActionAllowedInMode(action, mode)) continue;

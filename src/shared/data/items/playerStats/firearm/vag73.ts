@@ -43,4 +43,13 @@ export const VAG73_STATS: PlayerGunWeapon = {
 		reload: assets["anims/character/item/guns/vag73/vag73_reload.rbxm"], // no left version, reuse
 		magOut: assets["anims/character/item/guns/vag73/left/vag73_magout_left.rbxm"], //added
 	},
+	recoil: {
+		climb: 2, // 1.4 degrees of pitch per shot
+		climbSpread: 0.8, // 0.4 random yaw, degrees
+		shake: 2, //0.6 default
+		armKick: 5,
+		aimMultiplier: 0.6,
+		recoverDelay: 0.15,
+		recoverRate: 5,
+	},
 };

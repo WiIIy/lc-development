@@ -7,6 +7,7 @@ import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories"
 import { RemoteEvents } from "client/network";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { ClientContext } from "shared/ClientContext";
+import { EMPTY_ITEM_NAME, OFFHAND_SLOT } from "shared/data/items/all";
 import { Action } from "shared/data/profile/defaultKeybinds";
 import { debugMenuDisplaying } from "shared/sharedAtoms";
 import { getCoverSpotsInRadius } from "shared/utils/npc/pathfinding/getCoverSpotInRadius";
@@ -26,9 +27,13 @@ export const UIHandlers: Partial<Record<Action, (char: Character, input: InputOb
 	[Action.OpenMenu]: (char, input, active) => {},
 	[Action.ContinueDialogue]: (char, input, active) => {},
 	[Action.DropItem]: (char, input, active) => {
-		RemoteEvents.requestDropItem("H" + InventoryStore.getCurrentSlot());
+		const mainSlot = "H" + InventoryStore.getCurrentSlot();
+		const mainEmpty = InventoryStore.getCurrentEquippedItem()?.name === EMPTY_ITEM_NAME; // adapt to whatever your store exposes
+		const offhandRole = char.Humanoid.Parent?.GetAttribute("OffhandRole");
+		const slot = mainEmpty && offhandRole !== undefined && offhandRole !== "None" ? OFFHAND_SLOT : mainSlot;
+
+		RemoteEvents.requestDropItem(slot);
 		predictEquip(undefined);
-		// updateHeldItem();
 	},
 	[Action.MedicalView]: (char, input, active) => {
 		if (!active) return; // toggle on press only

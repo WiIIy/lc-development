@@ -1,11 +1,13 @@
+//src/client/controllers/ViewmodelController.ts
 import { Controller, OnRender, OnStart } from "@flamework/core";
 import { Entity } from "@rbxts/jecs";
 import { promiseR6 } from "@rbxts/promise-character";
 import { Players, UserInputService, Workspace } from "@rbxts/services";
 import { isThirdPerson, medicalViewActive } from "client/clientAtoms";
-import { applyAim } from "client/clientutils/aimRig";
+import { applyAim } from "client/clientutils/guns/aimRig";
 import { hideUnhideAccessories, registerAccessory, watchCharacter } from "client/clientutils/hideUnhideAccessories";
 import { medicalCam } from "client/clientutils/medicalViewState";
+import { compensateRecoil, getArmKick, stepRecoil } from "client/clientutils/guns/recoil";
 
 export let localPlayerEntity: Entity | undefined;
 
@@ -20,6 +22,8 @@ export class ViewmodelController implements OnStart, OnRender {
 	private yaw = 0;
 	private pitch = 0;
 	private readonly fov = 90;
+
+	private armBase = new Map<Motor6D, CFrame>();
 
 	private cleanupWatch?: () => void;
 
@@ -41,6 +45,7 @@ export class ViewmodelController implements OnStart, OnRender {
 		this.character = undefined;
 		this.head = undefined;
 		this.torso = undefined;
+		this.armBase.clear();
 	}
 
 	private async bindCharacter(character: Model) {
@@ -113,8 +118,14 @@ export class ViewmodelController implements OnStart, OnRender {
 		this.yaw -= mouseDelta.X * 0.003;
 		this.pitch = math.clamp(this.pitch - mouseDelta.Y * 0.003, math.rad(-85), math.rad(85));
 
+		// recoil: pulling down against the climb pays off the debt
+		if (mouseDelta.Y > 0) compensateRecoil(mouseDelta.Y * 0.003);
+		const rec = stepRecoil(dt);
+		this.pitch = math.clamp(this.pitch + rec.pitch, math.rad(-85), math.rad(85));
+		this.yaw += rec.yaw;
+
 		const rotation = CFrame.Angles(0, this.yaw, 0).mul(CFrame.Angles(this.pitch, 0, 0));
-		this.cam.CFrame = new CFrame(head.Position).mul(rotation).mul(new CFrame(0, 0.1, 0));
+		this.cam.CFrame = new CFrame(head.Position).mul(rotation).mul(new CFrame(0, 0.1, 0)).mul(rec.shake);
 		const aimed = applyAim(this.cam.CFrame, this.character!, dt); // onRender gets dt from Flamework
 		this.cam.CFrame = aimed.cframe;
 		this.cam.FieldOfView = aimed.fov;
@@ -144,4 +155,15 @@ export class ViewmodelController implements OnStart, OnRender {
 			}
 		}
 	}
+
+	private applyArmKick(torso: BasePart) {
+		for (const hand of ["Left", "Right"] as Hand[]) {
+			const joint = torso.FindFirstChild(hand === "Right" ? "Right Shoulder" : "Left Shoulder") as Motor6D | undefined;
+			if (joint === undefined) continue;
+			let base = this.armBase.get(joint);
+			if (base === undefined) { base = joint.C0; this.armBase.set(joint, base); } // after applyArmOffset
+			joint.C0 = base.mul(CFrame.Angles(0, 0, math.rad(getArmKick(hand))));
+		}
+	}
+
 }

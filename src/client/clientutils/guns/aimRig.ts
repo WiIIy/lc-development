@@ -1,10 +1,10 @@
 //src/client/clientUtils/aimRig.ts
 import { Players } from "@rbxts/services";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
-import { getHeldGuns } from "./heldItem";
+import { getHeldGuns } from "../heldItem";
 import { isHandAiming, stepBlend, anyAiming, isMiddleAim, isHandStance } from "./aimState";
 import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm";
-import { getMode } from "./loadoutMode";
+import { getMode } from "../loadoutMode";
 
 const CONVERGE = 100; // studs. both guns point at this spot on the crosshair ray
 const EYE_RELIEF = 1.4; // camera sits this far behind the aimpart

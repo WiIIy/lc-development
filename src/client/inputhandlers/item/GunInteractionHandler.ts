@@ -1,10 +1,10 @@
 //src/client/inputhandlers/item/GunInteractionHandler.ts
 import { Character } from "@rbxts/wcs";
-import { clearAim, setAim, setMiddleAim } from "client/clientutils/aimState";
-import { akimboUse } from "client/clientutils/akimboFire";
+import { clearAim, setAim, setMiddleAim } from "client/clientutils/guns/aimState";
+import { akimboUse } from "client/clientutils/guns/akimboFire";
 import { getHeldGuns } from "client/clientutils/heldItem";
 import { getMode } from "client/clientutils/loadoutMode";
-import { anyMagOut, isMagOut, predictMag } from "client/clientutils/magOut";
+import { anyMagOut, isMagOut, predictMag } from "client/clientutils/guns/magOut";
 import { Action } from "shared/data/profile/defaultKeybinds";
 import { Akimbo } from "shared/skills/gun/akimbo";
 

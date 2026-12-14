@@ -5,7 +5,7 @@ import { useInventoryItems } from "../hooks/useInventoryItems";
 import { InventoryStore } from "../stores/InventoryStore";
 import { OFFHAND_SLOT } from "shared/data/items/all";
 import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
-import { isMagOut } from "client/clientutils/magOut";
+import { isMagOut } from "client/clientutils/guns/magOut";
 
 interface StatRow { label: string; text: string; fraction: number; color: Color3 }
 

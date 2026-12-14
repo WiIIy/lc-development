@@ -4,6 +4,7 @@
 export const DEFAULT_MAX_HEALTH = 100;
 export const DEFAULT_BLOOD_PRESSURE: BloodPressureData = { systolic: 120, diastolic: 80 };
 export const DEFAULT_SATURATION = 0.5;
+export const MAX_REGEN_RATE = 5; // HP/s, hard ceiling no matter what modifiers stack
 
 export const BLOOD_VOLUME_MIN = 2.5; // liters. At or below this, vascular health is 0 and regen stops
 export const BLOOD_VOLUME_MAX = 5.0;

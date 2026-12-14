@@ -9,6 +9,7 @@ import {
 	DEFAULT_BLOOD_PRESSURE,
 	DEFAULT_MAX_HEALTH,
 	DEFAULT_SATURATION,
+	MAX_REGEN_RATE,
 	REGEN_BLOCKING_DEBUFFS,
 	SATURATION_REGEN_MAX,
 	SATURATION_REGEN_MIN,
@@ -77,7 +78,7 @@ export function computeRegenRate(
 	const vascular = math.clamp((blood.current - BLOOD_VOLUME_MIN) / (BLOOD_VOLUME_MAX - BLOOD_VOLUME_MIN), 0, 1);
 	const nourishment =
 		SATURATION_REGEN_MIN + (SATURATION_REGEN_MAX - SATURATION_REGEN_MIN) * math.clamp(saturation, 0, 1);
-	return math.max(0, stats.baseHealthRegen * (1 + stats.healthRegenMultiplier) * nourishment * vascular);
+	return math.clamp(stats.baseHealthRegen * (1 + stats.healthRegenMultiplier) * nourishment * vascular,0,MAX_REGEN_RATE,);
 }
 
 /** Gives any entity (player or npc) the full medical set. Defaults come from medicalDefaults.ts */

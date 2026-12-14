@@ -18,7 +18,7 @@ import { getMode } from "client/clientutils/loadoutMode";
 import { AKIMBO_ACTIONS, MAG_OUT_ACTIONS } from "shared/data/items/itemActionsConfig";
 import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
 import { FIREARM_SETTINGS } from "shared/data/items/stats/gunStats";
-import { isMagOut } from "client/clientutils/magOut";
+import { isMagOut } from "client/clientutils/guns/magOut";
 import { getMagConfig } from "shared/data/items/stats/magConfig";
 
 interface ActionDisplayData {

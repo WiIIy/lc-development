@@ -84,4 +84,5 @@ type PlayerGunWeapon = PlayerWeaponBase & {
 	defaultArms: Record<PlayerGunMove, Hand>;
 	animationsRight: GunHandAnims;
 	animationsLeft: GunHandAnims;
+	recoil?: Partial<import("shared/data/items/stats/recoilConfig").RecoilConfig>;
 };

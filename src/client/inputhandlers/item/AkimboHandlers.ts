@@ -1,13 +1,13 @@
 import { Character } from "@rbxts/wcs";
-import { clearAim, setMiddleAim, setAim } from "client/clientutils/aimState";
-import { akimboUse } from "client/clientutils/akimboFire";
+import { clearAim, setMiddleAim, setAim } from "client/clientutils/guns/aimState";
+import { akimboUse } from "client/clientutils/guns/akimboFire";
 import { getMode } from "client/clientutils/loadoutMode";
 import { Action } from "shared/data/profile/defaultKeybinds";
 import { Akimbo } from "shared/skills/gun/akimbo";
 import { gunHands } from "./GunInteractionHandler";
 import { Players } from "@rbxts/services";
 import { getHeldGuns } from "client/clientutils/heldItem";
-import { anyMagOut, isMagOut, predictMag } from "client/clientutils/magOut";
+import { anyMagOut, isMagOut, predictMag } from "client/clientutils/guns/magOut";
 
 function eject(c: Character, both: boolean) {
 	const guns = getHeldGuns().filter((g) => !isMagOut(g.hand)); // only guns whose mag is still in

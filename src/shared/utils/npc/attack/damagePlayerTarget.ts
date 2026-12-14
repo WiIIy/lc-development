@@ -1,3 +1,4 @@
+//src/shared/utils/npc/attack/damagePlayerTarget.ts
 import { Entity } from "@rbxts/jecs";
 import world from "shared/world";
 import { Components } from "shared/components";
