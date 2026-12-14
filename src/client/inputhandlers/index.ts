@@ -1,3 +1,4 @@
+//src/client/inputhandlers/index.ts
 export * from "./BaseInteractionHandler";
 export * from "./EnvironmentInteractionHandler";
 

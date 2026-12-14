@@ -1,4 +1,5 @@
 /* eslint-disable roblox-ts/lua-truthiness */
+//src/shared/utils/visual/animationUtil.ts
 import Make from "@rbxts/make";
 import { ContentProvider, Debris } from "@rbxts/services";
 import { ASSET_ID_PREFIX } from "shared/data/paths";

@@ -1,3 +1,4 @@
+//src/shared/definitions/combat/playerCombat.d.ts
 // Global types for player melee and stun. No imports, no exports.
 type PlayerAttackName = "light" | "heavy" | "shove";
 

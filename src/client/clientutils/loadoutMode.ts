@@ -1,3 +1,4 @@
+//src/client/clientutils/loadoutMode.ts
 import { Players } from "@rbxts/services";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { getLoadoutMode } from "shared/data/items/itemRegistry";

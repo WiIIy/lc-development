@@ -1,3 +1,4 @@
+//src/shared/data/items/moddelassets.ts
 import { ReplicatedStorage } from "@rbxts/services";
 
 export type ItemModel = Model & { handle: BasePart }; // swap for your BaseItemModel if you prefer

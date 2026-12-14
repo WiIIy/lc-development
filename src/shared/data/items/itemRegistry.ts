@@ -1,8 +1,8 @@
+//src/shared/data/items/itemRegistry.ts
 import { Akimbo } from "shared/skills/gun/akimbo";
 import { ALL_FIREARMS, ALL_MELEE_WEAPONS } from "./all";
 import { SkillClass } from "./SkillRegistry";
 
-//src/shared/data/items/itemRegistry.ts
 export type HandRequirement =
 	| "OneHanded" // Default: works normally in 1 arm
 	| "OneHandedPenalty" // Works in 1 arm with heavy recoil/swing penalty

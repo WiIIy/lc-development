@@ -1,3 +1,4 @@
+//src/shared/data/items/SkillRegistry.ts
 import { Character, Skill } from "@rbxts/wcs";
 import { ALL_FIREARMS, ALL_MELEE_WEAPONS, ALL_THROWABLES } from "shared/data/items/all";
 import { MeleeBlock, MeleeHeavy, MeleeLight, MeleeShove } from "shared/skills";
