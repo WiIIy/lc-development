@@ -26,6 +26,8 @@ type ActionStateContext = {
 	magManual?: boolean;
 	leftItem?: string;
 	rightItem?: string;
+	isMagOut?: boolean; // anyMagOut()
+	// magManual?: boolean;
 };
 
 type ItemActionDefinition = {

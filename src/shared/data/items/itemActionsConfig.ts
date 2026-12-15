@@ -4,11 +4,21 @@ import { ALL_FIREARMS, ALL_MELEE_WEAPONS, ALL_THROWABLES } from "./all";
 
 // --- BASE ACTIONS ---
 
+const magIn = (ctx: ActionStateContext) => !ctx.isMagOut;
+const magOut = (ctx: ActionStateContext) => ctx.isMagOut === true;
+
 export const FIREARM_BASE_ACTIONS: ItemActionDefinition[] = [
-	{ trigger: { type: "Action", action: Action.FireGun }, description: "Shoot" },
+	{ trigger: { type: "Action", action: Action.FireGun }, description: "Shoot", condition: magIn },
 	{ trigger: { type: "Action", action: Action.AimGun }, description: "Aim" },
-	{ trigger: { type: "Action", action: Action.Parry }, description: "Parry" },
-	{ trigger: { type: "Action", action: Action.TakeoutMagezine }, description: "Mag Out" },
+	{ trigger: { type: "Action", action: Action.Parry }, description: "Parry", condition: magIn },
+	{ trigger: { type: "Action", action: Action.TakeoutMagezine }, description: "Mag Out", condition: magIn },
+
+	{ trigger: { type: "Action", action: Action.CockGun }, description: "Mag in", condition: magOut },
+	{
+		trigger: { type: "Action", action: Action.QuickReload },
+		description: "Insert bullet",
+		condition: (ctx) => ctx.isMagOut === true && ctx.magManual === true,
+	},
 ];
 
 export const MELEE_BASE_ACTIONS: ItemActionDefinition[] = [
@@ -143,7 +153,7 @@ export const AKIMBO_ACTIONS: Partial<Record<LoadoutMode, ItemActionDefinition[]>
 	GunGun: [
 		A(Action.LeftHandUse, "Fire left gun"),
 		A(Action.RightHandUse, "Fire right gun"),
-		A(Action.Parry, "Block / insert bullet"),
+		A(Action.Parry, "Block", magIn),
 		A(Action.Shove, "Shove"),
 		A(Action.AimMiddle, "Aim"),
 		A(Action.DualEjectEmptiest, "Eject emptiest"),
@@ -180,9 +190,10 @@ export const AKIMBO_ACTIONS: Partial<Record<LoadoutMode, ItemActionDefinition[]>
 		...weaponHand("Left", isGunItem, "Fire"),
 		...weaponHand("Right", isGunItem, "Fire"),
 		A(Action.AimMiddle, "Aim"),
-		A(Action.TakeoutMagezine, "Mag out"),
-		A(Action.CockGun, "Mag in"),
-		A(Action.Parry, "Insert bullet"),
+		A(Action.TakeoutMagezine, "Mag out", magIn),
+		A(Action.CockGun, "Mag in", magOut),
+		A(Action.Parry, "Parry", magIn),
+		A(Action.QuickReload, "Insert bullet", (ctx) => ctx.isMagOut === true && ctx.magManual === true),
 	],
 	UtilMelee: [
 		...utilHand("Left"),

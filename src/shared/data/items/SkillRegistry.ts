@@ -11,7 +11,7 @@ export type SkillClass = new (character: Character) => Skill;
 export const FISTS_ID = "fists"; // must match the key in PlayerMeleeWeaponStats
 
 export const BASE_MELEE_SKILLS: SkillClass[] = [MeleeLight, MeleeHeavy, MeleeBlock, MeleeShove];
-export const BASE_FIREARM_SKILLS: SkillClass[] = []; // unimplemented
+export const BASE_FIREARM_SKILLS: SkillClass[] = [MeleeBlock]; // unimplemented
 export const BASE_THROW_SKILLS: SkillClass[] = []; // [Throw]
 
 /** Skills ADDED on top of the category base. Most items never need an entry here. */

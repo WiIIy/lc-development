@@ -33,12 +33,15 @@ import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter
 import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { getLoadoutMode } from "shared/data/items/itemRegistry";
-import { getMode } from "client/clientutils/loadoutMode";
+import { getHandItems, getMode } from "client/clientutils/loadoutMode";
 import { clearAim, setAim } from "client/clientutils/guns/aimState";
 import { AkimboInteractionHandlers } from "client/inputhandlers/item/AkimboHandlers";
 import { anyMagOut } from "client/clientutils/guns/magOut";
 import { cancelThrow, getThrowTarget, hasLitMolotov, isLighting, releaseThrow } from "client/clientutils/items/throwController";
 import { action } from "@rbxts/jabby/out/vide";
+import { getGunStats } from "shared/data/items/playerStats/firearm";
+import { setBlockOverride, PLAYER_WEAPON_ATTRIBUTE } from "shared/utils/combat/playerAnimations";
+import { getMeleeStats } from "shared/data/items/playerStats/melee";
 
 // Helper to handle Left/Right modifier key variants seamlessly
 function isModifierActive(keyCode: Enum.KeyCode): boolean {
@@ -140,8 +143,25 @@ export function isActionBound(action: Action, input: InputObject): boolean {
 	return true;
 }
 
-const baseParry = BaseInteractionHandlers[Action.Parry]!;
+//prioritizes item blocking anims compared to fists
+setBlockOverride((character) => {
+	// only override fists; a real melee weapon in the main hand keeps its own block
+	if (character.GetAttribute(PLAYER_WEAPON_ATTRIBUTE) !== "fists") return undefined;
 
+	const items = getHandItems();
+	for (const hand of ["Right", "Left"] as Hand[]) {
+		const name = hand === "Left" ? items.left : items.right;
+		if (name === undefined || name === "fists") continue;
+
+		const gun = getGunStats(name);
+		if (gun !== undefined) return { weapon: gun, hand };
+
+		const melee = getMeleeStats(name);
+		// util items and carry-only items (DEFAULT_ITEM) have no parry anim, so skip them
+		if (melee.canAttack !== false) return { weapon: melee, hand };
+	}
+	return undefined;
+});
 // ----------------- Logic Handlers -----------------
 const ActionHandlers = {
 	...BaseInteractionHandlers,
@@ -262,6 +282,7 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 			getThrowTarget() !== undefined
 		) continue;
 		if (action === Action.DropItem && hasLitMolotov()) continue;
+		if (action === Action.QuickReload && !anyMagOut()) continue; // R only loads a round while the mag is out
 
 
 		if (medicalViewActive() && !MEDICAL_ALLOWED.has(action)) continue;

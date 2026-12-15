@@ -237,11 +237,11 @@ export const MODE_SUPPRESSED: Partial<Record<LoadoutMode, Action[]>> = {
 		Action.HeavyAttack,
 		Action.FireGun,
 		Action.AimGun,
-		Action.Parry,
+		// Action.Parry,
 		Action.TakeoutMagezine,
 	],
 	MeleeMelee: [Action.LightAttack, Action.HeavyAttack], // tba
-	FistsGun: [Action.LightAttack, Action.HeavyAttack, Action.Parry],
+	FistsGun: [Action.LightAttack, Action.HeavyAttack],
 
 	UtilFists: UTIL_SUPPRESSED,
 	UtilMelee: UTIL_SUPPRESSED,
@@ -249,7 +249,7 @@ export const MODE_SUPPRESSED: Partial<Record<LoadoutMode, Action[]>> = {
 	UtilUtil: UTIL_SUPPRESSED,
 };
 
-const FISTS_GUN_BLOCKED = new Set<Action>([Action.LightAttack, Action.HeavyAttack, Action.Parry]);
+const FISTS_GUN_BLOCKED = new Set<Action>([Action.LightAttack, Action.HeavyAttack]);
 
 export function isActionAllowedInMode(a: Action, mode: LoadoutMode) {
 	const only = MODE_ONLY[a];

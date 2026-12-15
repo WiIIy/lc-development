@@ -43,7 +43,9 @@ export const BaseInteractionHandlers: Partial<
 		}
 	},
 	[Action.Parry]: (char, input, active) => {
+		// print("P?");
 		const blockSkill = char.GetSkillFromConstructor(MeleeBlock);
+		// print(blockSkill)
 		if (!blockSkill) return;
 		if (active) {
 			blockSkill!.meleeBlockStart();

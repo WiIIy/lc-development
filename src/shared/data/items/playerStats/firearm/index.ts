@@ -10,7 +10,7 @@ export const AKIMBO_ANIMS = {
 	magOut: assets["anims/character/item/guns/akimbo/magout_akimbo.rbxm"], //to change
 };
 
-export function getPlayerGunStats(id: string): PlayerGunWeapon | undefined {
+export function getGunStats(id: string): PlayerGunWeapon | undefined {
 	return GUN_STATS[id];
 }
 

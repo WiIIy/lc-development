@@ -12,12 +12,21 @@ import {
 // import { allAnimationIds, resolveAnimationId } from "shared/data/items/placeholderAnimations";
 import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
 import { getLocalPlayerEntity } from "./sharedGetLocalPlayerEntity";
+import { getGunStats } from "shared/data/items/playerStats/firearm";
 
 export const PLAYER_WEAPON_ATTRIBUTE = "MeleeWeapon"; // written by PlayerCombatSystem
 export const PARRY_DISABLED_ATTRIBUTE = "ParryDisabled";
 
 const BLOCK_FADE = 0.15;
 const MAX_SWING_SECONDS = 2;
+
+type BlockPick = { weapon: PlayerMeleeWeapon | PlayerGunWeapon; hand: Hand };
+let blockOverride: ((character: Model) => BlockPick | undefined) | undefined;
+
+/** client sets this so a held gun can win over the equipped item (fists) */
+export function setBlockOverride(fn: (character: Model) => BlockPick | undefined) {
+	blockOverride = fn;
+}
 
 type State = {
 	character: Model;
@@ -71,6 +80,15 @@ export function preloadWeapon(character: Model) {
 	if (weapon === undefined) return;
 	const current = getState(character);
 	for (const id of getAllAnimationIds(weapon)) getTrack(current, id);
+}
+
+export function getClientBlockWeapon(character: Model): PlayerMeleeWeapon | PlayerGunWeapon | undefined {
+	const id = character.GetAttribute(PLAYER_WEAPON_ATTRIBUTE);
+	if (!typeIs(id, "string")) {
+		warn(`[playerAnimations] no "${PLAYER_WEAPON_ATTRIBUTE}" attribute. Is a weapon equipped on the server?`);
+		return undefined;
+	}
+	return getGunStats(id) ?? getMeleeStats(id);
 }
 
 /** `onStart` tells the server first, so the swing exists there before the hit can arrive */
@@ -134,13 +152,16 @@ export function playSwing(
 }
 
 export function playBlock(character: Model, onStart: () => void) {
-	const weapon = getClientWeapon(character);
+	const picked = blockOverride?.(character);
+	const weapon = picked?.weapon ?? getClientBlockWeapon(character);
 	if (weapon === undefined) return;
+	const hand = picked?.hand ?? currentHand(character);
 	const current = getState(character);
 	if (current.swinging !== 0 || current.blockTrack !== undefined) return;
 	if (character.GetAttribute(PARRY_DISABLED_ATTRIBUTE) === true) return;
-	const animationId = resolveBlockAnimation(weapon);
-	if (animationId === undefined) return; // carry-only item: nothing to parry with
+	const heldHand = weapon.id === "fists" ? undefined : hand;
+	const animationId = resolveBlockAnimation(weapon, hand, getLocalPlayerEntity(), heldHand);
+	if (animationId === undefined) return; // carry-only item or gun without parry anim
 	const track = getTrack(current, animationId);
 	if (track === undefined) return;
 
@@ -150,6 +171,7 @@ export function playBlock(character: Model, onStart: () => void) {
 	track.Looped = true;
 	track.Play(BLOCK_FADE);
 }
+
 export function stopBlock(character: Model): boolean {
 	const current = getState(character);
 	if (current.blockTrack === undefined) return false;

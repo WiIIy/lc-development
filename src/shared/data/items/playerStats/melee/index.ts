@@ -5,6 +5,7 @@ import { isArmDisabled } from "shared/utils/medical/armState";
 import { FISTS_STATS } from "./fists";
 import { HAMMER_STATS } from "./hammer";
 import { ALL_MELEE_WEAPONS } from "../../all";
+import { KNIFE_STATS } from "./knife";
 
 export const DEFAULT_PARRY_STUN = 1.5;
 export const DEFAULT_SHOVE_STUN = 1.5;
@@ -65,6 +66,7 @@ const DEFAULT_MELEE = (id: string): PlayerMeleeWeapon => ({
 export const PlayerMeleeWeaponStats: { [id: string]: PlayerMeleeWeapon } = {
 	[FISTS_STATS.id]: FISTS_STATS,
 	[HAMMER_STATS.id]: HAMMER_STATS,
+	[KNIFE_STATS.id]: KNIFE_STATS,
 };
 
 export function getMeleeStats(id: string): PlayerMeleeWeapon {
@@ -80,8 +82,20 @@ function getFallbackAnimations(stats: PlayerMeleeWeapon, arm: Hand): MoveAnimSet
 	return stats.canAttack === false ? undefined : PLACEHOLDER_ANIMATIONS[arm];
 }
 
-export function resolveBlockAnimation(stats: PlayerMeleeWeapon): string | undefined {
-	return stats.animations?.block ?? getFallbackAnimations(stats, "Right")?.block;
+//melee and gun can parry
+export function resolveBlockAnimation(
+	stats: PlayerMeleeWeapon | PlayerGunWeapon,
+	hand: Hand = "Right",
+	playerEntity?: Entity,
+	heldHand?: Hand,
+): string | undefined {
+	if (!playerEntity) return;
+	if ("firearm" in stats) {
+		const set = hand === "Left" ? stats.animationsLeft : stats.animationsRight;
+		return set.parry ?? stats.animationsRight.parry;
+	}
+	// same arm/set logic as the other moves
+	return resolveMoveAnimation(stats, "block" as MoveName, playerEntity, heldHand).animation;
 }
 
 export function getAllAnimationIds(stats: PlayerMeleeWeapon): string[] {
@@ -114,7 +128,12 @@ export function resolveMoveAnimation(
 	const otherArm: Hand = leadArm === "Right" ? "Left" : "Right";
 
 	let arm = leadArm;
-	if (heldHand === undefined && isArmDisabled(playerEntity, leadArm) && !isArmDisabled(playerEntity, otherArm)) {
+	if (
+		playerEntity !== undefined &&
+		heldHand === undefined &&
+		isArmDisabled(playerEntity, leadArm) &&
+		!isArmDisabled(playerEntity, otherArm)
+	) {
 		arm = otherArm;
 	}
 
