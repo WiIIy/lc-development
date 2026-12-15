@@ -26,6 +26,7 @@ const meleeStrike: MoveCallback = {
 			return;
 		}
 		// print(`[${moveName}] ${registerMeleeHit(entity, moveName, move, weapon.id)}`);
+		registerMeleeHit(entity, moveName, move, weapon.id);
 	},
 };
 
