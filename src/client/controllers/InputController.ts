@@ -200,7 +200,7 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 			if (KEYBINDS[Action.ToggleSprint]?.some((key) => inputIsKey(input, key))) {
 				BaseInteractionHandlers[Action.ToggleSprint]!(held, input, false);
 			}
-			if (KEYBINDS[Action.ThrowItem].some((key) => inputIsKey(input, key))) releaseThrow();
+			if (KEYBINDS[Action.ThrowItem].some((key) => inputIsKey(input, key))) releaseThrow("single");
 		}
 		return;
 	}
@@ -247,9 +247,17 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 
 		// no actions while the lighting animation plays
 		if (isLighting() && action !== Action.DebugMenu && action !== Action.DebugMenuAlt) continue;
+		
 		// LMB belongs to the throw when something is throwable (knife tap = light attack, handled there)
+		// if (
+		// 	(action === Action.LightAttack || action === Action.FireGun) &&
+		// 	isActionAllowedInMode(Action.ThrowItem, mode) &&
+		// 	getThrowTarget() !== undefined
+		// ) continue; //lmb suppression block but i switched throwitem to rmb
+
+		// RMB belongs to the throw when the held item is throwable (knife tap = heavy attack, handled there)
 		if (
-			(action === Action.LightAttack || action === Action.FireGun) &&
+			action === Action.HeavyAttack &&
 			isActionAllowedInMode(Action.ThrowItem, mode) &&
 			getThrowTarget() !== undefined
 		) continue;

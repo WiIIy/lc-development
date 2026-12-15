@@ -1,6 +1,16 @@
 type Action = ValueOf<typeof import("../../data/profile/defaultKeybinds").Action>;
 
-type LoadoutMode = "Single" | "Crutch" | "FistsGun" | "GunMelee" | "MeleeMelee" | "GunGun";
+type LoadoutMode =
+	| "Single"
+	| "Crutch"
+	| "FistsGun"
+	| "GunMelee"
+	| "MeleeMelee"
+	| "GunGun"
+	| "UtilFists"
+	| "UtilMelee"
+	| "UtilGun"
+	| "UtilUtil";
 
 type OffhandRole = "None" | "Crutch" | "Akimbo";
 
@@ -14,6 +24,8 @@ type ActionStateContext = {
 	loadoutMode: LoadoutMode;
 	gunHand?: Hand;
 	magManual?: boolean;
+	leftItem?: string;
+	rightItem?: string;
 };
 
 type ItemActionDefinition = {

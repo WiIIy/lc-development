@@ -12,6 +12,7 @@ import "./ownShotFilter";
 import { anyMagOut, isMagOut } from "./magOut";
 import { rackSlide } from "./gunSlide";
 import { addRecoil } from "./recoil";
+import { pressHandUse, releaseThrow } from "../items/throwController";
 
 const lastFire: Record<Hand, number> = { Left: 0, Right: 0 };
 const held: Record<Hand, boolean> = { Left: false, Right: false };
@@ -69,6 +70,12 @@ function tryFire(wcs: Character, hand: Hand): Result {
 
 // akimboUse is unchanged from last time
 export function akimboUse(wcs: Character, hand: Hand, active: boolean) {
+	if (!getHeldGuns().some((g) => g.hand === hand)) {
+		// not a gun: util item, melee or fists
+		if (active) pressHandUse(wcs, hand);
+		else releaseThrow(hand);
+		return;
+	}
 	// print("use")
 	held[hand] = active;
 	if (!active) return;

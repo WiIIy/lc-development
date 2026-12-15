@@ -92,12 +92,16 @@ interface ClientToServerEvents {
 	requestKillLogHistory: () => void;
 	setMedicalView: (active: boolean, sitting: boolean) => void;
 
-	throwStart(): void;
+	// throwStart(): void;
 	throwCancel(): void;
 	throwRelease(direction: Vector3, charge: number): void;
 	itemUse(): void;
 	walkmanControl(action: "select" | "toggle", track: number): void;
 	lightMarker(event: string): void;
+
+	itemUse(offhand: boolean): void;
+	throwStart(offhand: boolean): void;
+	walkmanControl(action: "select" | "toggle" | "seek" | "repeat", value: number, offhand: boolean): void;
 }
 
 interface ServerToClientEvents {

@@ -24,6 +24,19 @@ const RIG_HIDDEN_NAMES = new Set<string>([
 	"creature",
 ]);
 
+type ToggleEffect = ParticleEmitter | Fire | Smoke | Sparkles | Trail | Light;
+
+function isToggleEffect(i: Instance): i is ToggleEffect {
+	return (
+		i.IsA("ParticleEmitter") ||
+		i.IsA("Fire") ||
+		i.IsA("Smoke") ||
+		i.IsA("Sparkles") ||
+		i.IsA("Trail") ||
+		i.IsA("Light") // PointLight / SpotLight / SurfaceLight
+	);
+}
+
 // Items whose reflection is facing the wrong way. Matches the item's Tool/Model/Accessory name
 // (or any ancestor's name up to the character), so every part inside gets flipped.
 const MIRROR_FIX_ITEMS = new Set<string>(["ComicallyHugeKnife", "Knife", "Hammer"]);
@@ -57,6 +70,7 @@ export class MirrorController implements OnStart {
 	}
 
 	private destroyMirrorConnection: (() => void) | undefined;
+	private effectLinks = new Map<ToggleEffect, ToggleEffect>(); // original effect -> clone effect
 
 	onStart() {
 		//the mirror is optional: if the map doesn't have one, quietly do nothing.
@@ -222,6 +236,17 @@ export class MirrorController implements OnStart {
 					clone = part.Clone();
 					if (!clone) continue;
 
+					// link effects original -> clone (must be before the child BaseParts are destroyed)
+					const origDesc = part.GetDescendants();
+					const cloneDesc = clone.GetDescendants();
+					for (let i = 0; i < origDesc.size(); i++) {
+						const o = origDesc[i];
+						const c = cloneDesc[i];
+						if (isToggleEffect(o) && c !== undefined && isToggleEffect(c)) {
+							this.effectLinks.set(o, c);
+						}
+					}
+
 					// Remove child BaseParts from the clone so sub-assemblies don't duplicate
 					for (const child of clone.GetChildren()) {
 						if (child.IsA("BasePart")) child.Destroy();
@@ -304,6 +329,14 @@ export class MirrorController implements OnStart {
 					clone.Parent = mirrorModel;
 					clonedAccessories.set(accessory, clone);
 				}
+			}
+
+			for (const [orig, copy] of this.effectLinks) {
+				if (copy.Parent === undefined || !orig.IsDescendantOf(Workspace)) {
+					this.effectLinks.delete(orig);
+					continue;
+				}
+				if (copy.Enabled !== orig.Enabled) copy.Enabled = orig.Enabled;
 			}
 
 			// Cleanup parts and characters that left the area
@@ -408,6 +441,7 @@ export class MirrorController implements OnStart {
 		clonesMap.clear();
 		mirrorModels.clear();
 		clonedAccessories.clear();
+		this.effectLinks.clear();
 	}
 
 	private stripPhysics(clone: Instance) {

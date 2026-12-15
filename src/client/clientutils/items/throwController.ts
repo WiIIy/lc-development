@@ -15,17 +15,46 @@ import { isThrowable, LIGHTER_ANIMS, STAIN_CONFIG, THROWABLE_STATS, ThrowAnims }
 import { MeleeLight } from "shared/skills/base/light";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { launchVisual, setEffects, throwVelocity } from "shared/utils/throwable/projectile";
-import { closeWalkmanMenu, setChargeBar } from "./throwUi";
+import { closeWalkmanMenu, setChargeBar, toggleWalkmanMenu, walkmanMenuHand } from "./throwUi";
+import { MeleeHeavy } from "shared/skills";
 
 const TAP_WINDOW = 0.25; // melee throwables: shorter than this is a light attack
 const RELEASE_FALLBACK = 0.2; // used until the release animation has its "release" marker
 const player = Players.LocalPlayer;
 const LIGHTER_SLOT = "lighterIdle";
-
 type Target = { name: string; offhand: boolean };
-let pending: { wcs: Character; target: Target; thread?: thread } | undefined;
-let charging: { target: Target; started: number; track?: AnimationTrack; holding?: boolean } | undefined;
+type Pending = { tap: () => void; source: string; thread?: thread };
+let pending: Pending | undefined;
+let charging: { target: Target; source: string; started: number; track?: AnimationTrack; holding?: boolean } | undefined;
 let releasing = false;
+
+const isMelee = (n: string) => (ALL_MELEE_WEAPONS as readonly string[]).includes(n);
+const idle = () => charging === undefined && pending === undefined && !releasing && !isLighting();
+
+function itemIn(offhand: boolean): string | undefined {
+	if (!offhand) return InventoryStore.getHotbarItemName();
+	const item = attribute("OffhandItem");
+	return attribute("OffhandRole") === "Akimbo" && typeIs(item, "string") && item !== "" ? item : undefined;
+}
+
+function targetFor(offhand: boolean): Target | undefined {
+	const name = itemIn(offhand);
+	if (name === undefined || !isThrowable(name)) return undefined;
+	if (name === "Molotov" && attribute(offhand ? "LitOff" : "LitMain") !== true) return undefined; // unlit = not throwable
+	return { name, offhand };
+}
+
+export const getThrowTarget = () => targetFor(false) ?? targetFor(true);
+
+function startPending(source: string, tap: () => void, hold: () => void) {
+	const p: Pending = { tap, source };
+	pending = p;
+	p.thread = task.delay(TAP_WINDOW, () => {
+		if (pending !== p) return;
+		pending = undefined;
+		hold();
+	});
+}
 
 function playLighterIdle(id: string) {
 	const character = player.Character;
@@ -49,13 +78,13 @@ export const hasLitMolotov = () =>
 	(attribute("LitMain") === true && InventoryStore.getHotbarItemName() === "Molotov") ||
 	(attribute("LitOff") === true && attribute("OffhandItem") === "Molotov");
 
-export function getThrowTarget(): Target | undefined {
-	const main = InventoryStore.getHotbarItemName();
-	if (main === "Molotov" && attribute("LitMain") === true) return { name: main, offhand: false };
-	if (attribute("OffhandItem") === "Molotov" && attribute("LitOff") === true) return { name: "Molotov", offhand: true };
-	if (main !== undefined && main !== "Molotov" && isThrowable(main)) return { name: main, offhand: false };
-	return undefined;
-}
+// export function getThrowTarget(): Target | undefined {
+// 	const main = InventoryStore.getHotbarItemName();
+// 	if (main === "Molotov" && attribute("LitMain") === true) return { name: main, offhand: false };
+// 	if (attribute("OffhandItem") === "Molotov" && attribute("LitOff") === true) return { name: "Molotov", offhand: true };
+// 	if (main !== undefined && main !== "Molotov" && isThrowable(main)) return { name: main, offhand: false };
+// 	return undefined;
+// }
 
 function handOf(offhand: boolean): Hand {
 	const main = (attribute(HELD_HAND_ATTRIBUTE) as Hand | undefined) ?? "Right";
@@ -79,46 +108,65 @@ const stopAnims = () => {
 	if (player.Character !== undefined) AnimationUtils.stopAnim(player.Character, "throw", undefined, 0.1);
 };
 
+/** single mode, RMB */
 export function pressThrow(wcs: Character) {
-	if (charging !== undefined || pending !== undefined || releasing || isLighting()) return;
-	const target = getThrowTarget();
+	if (!idle()) return;
+	const target = targetFor(false);
 	if (target === undefined) return;
-	pending = { wcs, target };
-	if ((ALL_MELEE_WEAPONS as readonly string[]).includes(target.name)) {
-		pending.thread = task.delay(TAP_WINDOW, () => beginCharge(TAP_WINDOW));
-	} else {
-		beginCharge(0);
-	}
+	if (isMelee(target.name)) {
+		startPending("single", () => wcs.GetSkillFromConstructor(MeleeHeavy)?.meleeHeavy(), () => beginCharge(target, "single"));
+	} else beginCharge(target, "single");
 }
 
-function beginCharge(alreadyHeld: number) {
-	if (pending === undefined) return;
-	const target = pending.target;
-	pending = undefined;
-	// the server starts its clock now, so the tap window is not part of the charge
-	charging = { target, started: os.clock() };
-	isHoldingThrow(true);
-	RemoteEvents.throwStart.fire();
+/** akimbo / util modes: tap and hold of the button for that physical hand */
+export function pressHandUse(wcs: Character, hand: Hand) {
+	if (!idle()) return;
+	const offhand = hand !== handOf(false);
+	const name = itemIn(offhand);
 
-	const anims = animsFor(target);
-	const track = play(anims.charge, false);
-	charging.track = track;
-	const current = charging;
-	const chargeTime = THROWABLE_STATS[target.name]!.chargeTime;
-	// stretch the charge animation so the arm is up exactly at full power
-	if (track !== undefined && track.Length > 0) track.AdjustSpeed(track.Length / chargeTime);
-	charging.holding = false;
-}
-
-export function releaseThrow() {
-	if (pending !== undefined) {
-		// let go inside the tap window: light attack
-		if (pending.thread !== undefined) task.cancel(pending.thread);
-		pending.wcs.GetSkillFromConstructor(MeleeLight)?.meleeLight();
-		pending = undefined;
+	if (name !== undefined && isThrowable(name) && !isMelee(name)) {
+		const tap = () => {
+			if (name === "Walkman") toggleWalkmanMenu(offhand);
+			else if (name === "Lighter" || name === "Molotov") RemoteEvents.itemUse.fire(offhand);
+		};
+		startPending(hand, tap, () => {
+			const t = targetFor(offhand);
+			if (t !== undefined) beginCharge(t, hand);
+		});
 		return;
 	}
-	if (charging === undefined) return;
+	// fists or melee: tap = light, hold = heavy
+	startPending(
+		hand,
+		() => wcs.GetSkillFromConstructor(MeleeLight)?.meleeLight(),
+		() => wcs.GetSkillFromConstructor(MeleeHeavy)?.meleeHeavy(),
+	);
+}
+
+
+function beginCharge(target: Target, source: string) {
+	charging = { target, source, started: os.clock() };
+	isHoldingThrow(true);
+	RemoteEvents.throwStart.fire(target.offhand);
+
+	const track = play(animsFor(target).charge, false);
+	charging.track = track;
+	charging.holding = false;
+	const chargeTime = THROWABLE_STATS[target.name]!.chargeTime;
+	if (track !== undefined && track.Length > 0) track.AdjustSpeed(track.Length / chargeTime);
+}
+
+export function releaseThrow(source: string) {
+	if (pending !== undefined) {
+		if (pending.source !== source) return;
+		const p = pending;
+		pending = undefined;
+		if (p.thread !== undefined) task.cancel(p.thread);
+		p.tap();
+		return;
+	}
+	if (charging === undefined || charging.source !== source) return;
+
 	const { target, started } = charging;
 	const charge = math.clamp((os.clock() - started) / THROWABLE_STATS[target.name]!.chargeTime, 0, 1);
 	charging = undefined;
@@ -335,7 +383,8 @@ RunService.Heartbeat.Connect(() => {
 		}
 	}
 
-	if (InventoryStore.getHotbarItemName() !== "Walkman") closeWalkmanMenu();
+	const wh = walkmanMenuHand();
+	if (wh !== undefined && itemIn(wh) !== "Walkman") closeWalkmanMenu();
 
 	if (lighterIdlePlaying()) {
 		const holdingLit =

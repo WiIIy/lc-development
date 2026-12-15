@@ -42,7 +42,7 @@ export const AkimboInteractionHandlers: Partial<
 		if (anyMagOut()) return;
 		const m = getMode();
 		if (m === "GunGun") setMiddleAim(true);
-		else if (m === "GunMelee") for (const hand of gunHands("GunMelee")) setAim(hand, true, Action.AimMiddle);
+		else if (m === "GunMelee" || m === "UtilGun") for (const hand of gunHands(m)) setAim(hand, true, Action.AimMiddle);
 	},
 	[Action.DualEjectEmptiest]: (c, _, a) => a && eject(c, false),
 	[Action.DualEjectBoth]: (c, _, a) => a && eject(c, true),

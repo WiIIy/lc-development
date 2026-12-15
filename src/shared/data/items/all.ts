@@ -5,7 +5,7 @@ export const HIGHLIGHT_ONLY_PROPS = ["Door", "DoorTemplate", "Vent", "VentOpenin
 
 export const ALL_PROPS = [...PICKUPABLE_PROPS, ...HIGHLIGHT_ONLY_PROPS];
 
-export const ALL_STACKABLE_ITEMS = ["Knife", "Molotov", "Detonator"];
+export const ALL_STACKABLE_ITEMS = ["Detonator"]; //knife isnt stackable, but throwing knives are, molotovs arent stackable
 
 export const ALL_SCRAPS = ["Duct Tape"];
 

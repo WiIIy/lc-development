@@ -14,7 +14,7 @@ export const ThrowableHandlers: Partial<
 
 	[Action.ItemUse]: (_char, _input, active) => {
 		if (!active) return;
-		if (InventoryStore.getHotbarItemName() === "Walkman") toggleWalkmanMenu();
-		else RemoteEvents.itemUse.fire(); // lighter on/off, or light a molotov
+		if (InventoryStore.getHotbarItemName() === "Walkman") toggleWalkmanMenu(false);
+		else RemoteEvents.itemUse.fire(false);
 	},
 };

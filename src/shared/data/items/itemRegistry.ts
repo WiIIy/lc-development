@@ -39,6 +39,8 @@ const RAW_ITEMS: Record<string, RawItemConfig> = {
 	ArmImplant: { displayName: "Prosthetic Arm", handRequirement: "NoHandsAllowed" },
 
 	Molotov: { canBeDualWielded: true },
+	Lighter: { canBeDualWielded: true },
+	Walkman: { canBeDualWielded: true },
 };
 
 // Resolved registry with guaranteed defaults
@@ -92,11 +94,12 @@ export function getLoadoutMode(main: string | undefined, off: string | undefined
 	if (role === "Crutch") return "Crutch";
 	if (role !== "Akimbo") return "Single";
 	const a = kindOf(main ?? ""), b = kindOf(off ?? "");
-	if (isBare(main)) return b === "Gun" ? "FistsGun" : "Single"; // bare hands never count as a second weapon
+	if (isBare(main)) return b === "Gun" ? "FistsGun" : b === "Other" ? "UtilFists" : "Single";
 	if (a === "Gun" && b === "Gun") return "GunGun";
 	if (a === "Melee" && b === "Melee") return "MeleeMelee";
-	if (a === "Other" || b === "Other") return "Single";
-	return "GunMelee"; // knife/hammer etc. + gun: the melee keeps its own binds
+	if (a === "Other" && b === "Other") return "UtilUtil";
+	if (a === "Other" || b === "Other") return (a === "Other" ? b : a) === "Gun" ? "UtilGun" : "UtilMelee";
+	return "GunMelee";
 }
 
 export type OffhandRoleName = "None" | "Crutch" | "Akimbo";

@@ -16,6 +16,9 @@ import { damageNpc, rollStatusEffects, showDamageNumber } from "shared/utils/com
 import { applyNpcDamage } from "shared/utils/npc/attack/damagePlayerTarget";
 import { InventoryService } from "../player/InventoryService";
 import { WorldItemService } from "../environment/WorldItemService";
+import { OFFHAND_SLOT } from "shared/data/items/all";
+
+type Charge = { entity: Entity; started: number; offhand: boolean };
 
 const LIGHT_IGNITE_AT = 0.6;
 const LIGHT_FALLBACK = 2; // must be after the "light" marker
@@ -26,7 +29,9 @@ const FIRE_TICK = 0.5;
 const BURN_LINGER = 3;
 
 type Held = { entity: Entity; name: string; slot: string; offhand: boolean };
-type Charge = { entity: Entity; started: number };
+// type Charge = { entity: Entity; started: number };
+
+const soundName = (e: Entity) => `WalkmanMusic_${e}`;
 
 function humanoidModelOf(inst: Instance): Model | undefined {
 	let cur: Instance | undefined = inst;
@@ -47,30 +52,50 @@ export class ThrowService implements OnStart {
 	private readonly litWorld = new Map<Entity, Entity>(); // lit item in the world -> who threw it
 	private readonly shownEffects = new Map<Model, boolean>();
 	private readonly lighting = new Map<Player, { click: () => void; light: () => void }>();
+	private readonly repeat = new Set<Entity>();
 
 	constructor(private readonly inventory: InventoryService, private readonly worldItemService: WorldItemService,) {}
 
 	onStart() {
-		RemoteEvents.throwStart.connect((player) => this.startCharge(player));
+		// RemoteEvents.throwStart.connect((player) => this.startCharge(player));
 		RemoteEvents.throwCancel.connect((player) => this.charges.delete(player));
 		RemoteEvents.throwRelease.connect((player, direction, charge) => this.release(player, direction, charge));
-		RemoteEvents.itemUse.connect((player) => this.useItem(player));
-		RemoteEvents.walkmanControl.connect((player, action, track) => this.walkman(player, action, track));
+		// RemoteEvents.itemUse.connect((player) => this.useItem(player));
+		// RemoteEvents.walkmanControl.connect((player, action, track) => this.walkman(player, action, track));
 		RemoteEvents.lightMarker.connect((player, marker) => {
 			const l = this.lighting.get(player);
 			if (marker === "click") l?.click();
 			else if (marker === "light") l?.light();
 		});
 
+		RemoteEvents.throwStart.connect((player, offhand) => this.startCharge(player, offhand === true));
+		RemoteEvents.itemUse.connect((player, offhand) => this.useItem(player, offhand === true));
+		RemoteEvents.walkmanControl.connect((player, action, value, offhand) => this.walkman(player, action, value, offhand === true));
+
+
 		// lit molotov / lighting animation: the item cannot be switched, moved or dropped
-		this.inventory.registerSlotSwitchGuard((player) => !this.busy.has(player) && this.litMolotov(player) === undefined);
+		this.inventory.registerSlotSwitchGuard(
+			(player) =>
+				!this.busy.has(player) &&
+				this.litMolotov(player) === undefined &&
+				!this.litLighters(player).some((i) => !i.offhand), // a lit offhand lighter may stay
+		);
 		this.inventory.registerActionGuard((player, slots) => {
 			if (this.busy.has(player)) return false;
 			const lit = this.litMolotov(player);
-			return lit === undefined || !slots.includes(lit.slot);
+			if (lit !== undefined && slots.includes(lit.slot)) return false;
+			for (const l of this.litLighters(player)) {
+				if (!slots.includes(l.slot)) continue;
+				const toOffhand = !l.offhand && slots.includes(OFFHAND_SLOT); // main -> offhand keeps it lit
+				if (!toOffhand) return false;
+			}
+			return true;
 		});
 		this.inventory.registerDropInterceptor(
-			(player, _entity, slot) => this.busy.has(player) || this.litMolotov(player)?.slot === slot,
+			(player, _e, slot) =>
+				this.busy.has(player) ||
+				this.litMolotov(player)?.slot === slot ||
+				this.litLighters(player).some((i) => i.slot === slot),
 		);
 		this.inventory.registerSyncListener((player) => task.defer(() => this.publish(player)));
 
@@ -105,6 +130,15 @@ export class ThrowService implements OnStart {
 		return { entity, name, slot, offhand };
 	}
 
+	private litLighters(player: Player): Held[] {
+		const out: Held[] = [];
+		for (const offhand of [false, true]) {
+			const i = this.held(player, offhand);
+			if (i?.name === "Lighter" && world.has(i.entity, Components.Lit)) out.push(i);
+		}
+		return out;
+	}
+
 	private litMolotov(player: Player): Held | undefined {
 		for (const offhand of [false, true]) {
 			const item = this.held(player, offhand);
@@ -114,11 +148,12 @@ export class ThrowService implements OnStart {
 	}
 
 	/** lit molotov first (either hand), otherwise the main hand item. Unlit molotovs are never thrown. */
-	private throwTarget(player: Player): Held | undefined {
-		const lit = this.litMolotov(player);
-		if (lit !== undefined) return lit;
-		const main = this.held(player, false);
-		return main !== undefined && main.name !== "Molotov" && isThrowable(main.name) ? main : undefined;
+	private throwTarget(player: Player, offhand: boolean): Held | undefined {
+		if (offhand && player.Character?.GetAttribute("OffhandRole") !== "Akimbo") return undefined;
+		const item = this.held(player, offhand);
+		if (item === undefined || !isThrowable(item.name)) return undefined;
+		if (item.name === "Molotov" && !world.has(item.entity, Components.Lit)) return undefined;
+		return item;
 	}
 
 	private hasLighter(player: Player) {
@@ -131,15 +166,19 @@ export class ThrowService implements OnStart {
 		for (const offhand of [false, true]) {
 			const item = this.held(player, offhand);
 			character.SetAttribute(offhand ? "LitOff" : "LitMain", item !== undefined && world.has(item.entity, Components.Lit));
+			character.SetAttribute(
+				offhand ? "WalkmanOff" : "WalkmanMain",
+				item !== undefined && item.name === "Walkman" && this.sounds.has(item.entity) ? soundName(item.entity) : undefined,
+			);
 		}
 	}
 
 	// ------------------------------- throwing -------------------------------
 
-	private startCharge(player: Player) {
+	private startCharge(player: Player, offhand: boolean) {
 		if (this.busy.has(player)) return;
-		const item = this.throwTarget(player);
-		if (item !== undefined) this.charges.set(player, { entity: item.entity, started: os.clock() });
+		const item = this.throwTarget(player, offhand);
+		if (item !== undefined) this.charges.set(player, { entity: item.entity, started: os.clock(), offhand });
 	}
 
 	private release(player: Player, direction: Vector3, clientCharge: number) {
@@ -149,7 +188,7 @@ export class ThrowService implements OnStart {
 		if (!typeIs(direction, "Vector3") || !typeIs(clientCharge, "number") || clientCharge !== clientCharge) return;
 		if (!(direction.Magnitude > 0.5 && direction.Magnitude < 1.5)) return;
 
-		const item = this.throwTarget(player);
+		const item = this.throwTarget(player, state.offhand);
 		const character = player.Character;
 		const head = character?.FindFirstChild("Head") as BasePart | undefined;
 		const attacker = ref.find(player);
@@ -276,23 +315,16 @@ export class ThrowService implements OnStart {
 
 	// ------------------------------- lighter / molotov -------------------------------
 
-	private useItem(player: Player) {
+	private useItem(player: Player, offhand: boolean) {
 		if (this.busy.has(player)) return;
-		const main = this.held(player, false);
-
-		if (main?.name === "Lighter") {
-			if (world.has(main.entity, Components.Lit)) world.remove(main.entity, Components.Lit);
-			else world.add(main.entity, Components.Lit);
+		if (offhand && player.Character?.GetAttribute("OffhandRole") !== "Akimbo") return;
+		const item = this.held(player, offhand);
+		if (item?.name === "Lighter") {
+			if (world.has(item.entity, Components.Lit)) world.remove(item.entity, Components.Lit);
+			else world.add(item.entity, Components.Lit);
 			this.publish(player);
-			return;
-		}
-
-		if (!this.hasLighter(player)) return;
-		for (const item of [main, this.held(player, true)]) {
-			if (item?.name === "Molotov" && !world.has(item.entity, Components.Lit)) {
-				this.lightMolotov(player, item);
-				return;
-			}
+		} else if (item?.name === "Molotov" && !world.has(item.entity, Components.Lit) && this.hasLighter(player)) {
+			this.lightMolotov(player, item);
 		}
 	}
 
@@ -429,36 +461,83 @@ export class ThrowService implements OnStart {
 
 	// ------------------------------- walkman -------------------------------
 
-	private walkman(player: Player, action: "select" | "toggle", track: number) {
+	private walkman(player: Player, action: "select" | "toggle" | "seek" | "repeat", value: number, offhand: boolean) {
 		if (this.busy.has(player)) return;
-		const main = this.held(player, false);
-		const offhand = this.held(player, true);
-		const item = main?.name === "Walkman" ? main : offhand?.name === "Walkman" ? offhand : undefined;
+		if (!typeIs(value, "number") || value !== value) return;
+		if (offhand && player.Character?.GetAttribute("OffhandRole") !== "Akimbo") return;
+		const item = this.held(player, offhand);
 		const root = player.Character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
-		if (item === undefined || root === undefined) return;
+		if (item === undefined || item.name !== "Walkman" || root === undefined) return;
 
 		let sound = this.sounds.get(item.entity);
 		if (action === "toggle") {
 			if (sound === undefined) return;
 			if (sound.IsPlaying) sound.Pause();
-			else sound.Resume();
+			else {
+				this.silenceOthers(player, item.entity);
+				sound.Resume();
+			}
+			return;
+		}
+		if (action === "seek") {
+			if (sound !== undefined) sound.TimePosition = math.clamp(value, 0, sound.TimeLength);
+			return;
+		}
+		if (action === "repeat") {
+			if (this.repeat.has(item.entity)) this.repeat.delete(item.entity);
+			else this.repeat.add(item.entity);
+			if (sound !== undefined) sound.Looped = this.repeat.has(item.entity);
 			return;
 		}
 
-		const entry = WALKMAN_TRACKS[track];
+		const entry = WALKMAN_TRACKS[value];
 		if (entry === undefined) return;
+		this.silenceOthers(player, item.entity); // one track per player
 		sound?.Destroy();
 		sound = new Instance("Sound");
-		sound.Name = "WalkmanMusic";
+		sound.Name = soundName(item.entity);
 		sound.SoundId = entry.soundId;
 		sound.PlaybackSpeed = entry.playbackSpeed ?? 1;
 		sound.Volume = entry.volume ?? 0.5;
+		sound.SetAttribute("BaseVolume", sound.Volume);
+		sound.Looped = this.repeat.has(item.entity);
 		sound.RollOffMaxDistance = 60;
 		sound.Parent = root;
 		const created = sound;
 		created.Ended.Connect(() => this.stopMusic(item.entity, created));
 		created.Play();
 		this.sounds.set(item.entity, created);
+		this.publish(player);
+	}
+
+	/** hotbar walkmans of this player pause, backpack ones are stopped */
+	private silenceOthers(player: Player, except: Entity) {
+		const playerEntity = ref.find(player);
+		if (playerEntity === undefined) return;
+		for (const e of world.get(playerEntity, Components.Inventory) ?? []) {
+			if (e === except) continue;
+			const sound = this.sounds.get(e);
+			if (sound === undefined) continue;
+			if ((world.get(e, Components.InventoryItem)?.slot ?? "").sub(1, 1) === "B") this.stopMusic(e);
+			else sound.Pause();
+		}
+	}
+
+	private setMuffled(sound: Sound, on: boolean) {
+		if ((sound.GetAttribute("Muffled") === true) === on) return;
+		sound.SetAttribute("Muffled", on);
+		let fx = sound.FindFirstChild("Muffle") as EqualizerSoundEffect | undefined;
+		if (fx === undefined) {
+			fx = new Instance("EqualizerSoundEffect");
+			fx.Name = "Muffle";
+			fx.LowGain = 0;
+			fx.MidGain = -25;
+			fx.HighGain = -80;
+			fx.Parent = sound;
+		}
+		fx.Enabled = on;
+		sound.Volume = ((sound.GetAttribute("BaseVolume") as number | undefined) ?? 0.5) * (on ? 0.3 : 1);
+		sound.RollOffMaxDistance = on ? 20 : 60;
 	}
 
 	private stopMusic(entity: Entity, sound = this.sounds.get(entity)) {
@@ -546,14 +625,20 @@ export class ThrowService implements OnStart {
 			}
 			const owner = owners.get(e);
 			if (owner !== undefined) {
+				const sound = this.sounds.get(e)!;
 				if (owner.slot.sub(1, 1) === "B") {
-					this.stopMusic(e); // backpack = music stops
-					continue;
+					this.setMuffled(sound, true); // keeps playing, quiet
+				} else {
+					// pulled back out of the backpack while playing: it takes over from any other hotbar walkman
+					if (sound.GetAttribute("Muffled") === true && sound.IsPlaying) this.silenceOthers(owner.player, e);
+					this.setMuffled(sound, false);
 				}
 				const root = owner.player.Character?.FindFirstChild("HumanoidRootPart");
 				if (root !== undefined) this.moveSound(e, root);
 				continue;
 			}
+			const sound = this.sounds.get(e);
+			if (sound !== undefined) this.setMuffled(sound, false);
 			const model = this.worldModels.get(e);
 			if (model !== undefined && model.Parent !== undefined) this.carrierFor(e, model.GetPivot().Position).Position = model.GetPivot().Position;
 		}

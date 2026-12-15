@@ -121,7 +121,7 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	//items
 	[Action.Grenade]: [Enum.KeyCode.G],
 	[Action.ThrowMode]: [Enum.KeyCode.F],
-	[Action.ThrowItem]: [Enum.UserInputType.MouseButton1], //this model tolerates binds which are the exact same
+	[Action.ThrowItem]: [Enum.UserInputType.MouseButton2], //this model tolerates binds which are the exact same
 	[Action.GrapplingHook]: [Enum.KeyCode.G],
 	[Action.Chainsaw]: [Enum.KeyCode.F],
 	[Action.LightMolotov]: [Enum.KeyCode.F],
@@ -193,7 +193,7 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.DualEjectEmptiest]: [Enum.KeyCode.X],
 	[Action.DualEjectBoth]: [Enum.KeyCode.X],
 
-	[Action.ItemUse]: [Enum.UserInputType.MouseButton2],
+	[Action.ItemUse]: [Enum.UserInputType.MouseButton1],
 };
 
 export interface BindOptions {
@@ -210,14 +210,26 @@ export const BIND_OPTIONS: Partial<Record<Action, BindOptions>> = {
 	[Action.FireGun]: { held: true, holdTime: 0 },
 };
 
+const UTIL_MODES: LoadoutMode[] = ["UtilFists", "UtilMelee", "UtilGun", "UtilUtil"];
+
 export const MODE_ONLY: Partial<Record<Action, LoadoutMode[]>> = {
 	[Action.DualAimMiddle]: ["GunGun"],
 	[Action.DualEjectEmptiest]: ["GunGun"],
 	[Action.DualEjectBoth]: ["GunGun"],
-	[Action.LeftHandUse]: ["GunMelee", "GunGun", "MeleeMelee"],
-	[Action.RightHandUse]: ["GunMelee", "GunGun", "MeleeMelee"],
-	[Action.AimMiddle]: ["GunGun", "GunMelee"],
+	[Action.LeftHandUse]: ["GunMelee", "GunGun", "MeleeMelee", ...UTIL_MODES],
+	[Action.RightHandUse]: ["GunMelee", "GunGun", "MeleeMelee", ...UTIL_MODES],
+	[Action.AimMiddle]: ["GunGun", "GunMelee", "UtilGun"],
 };
+
+const UTIL_SUPPRESSED = [
+	Action.LightAttack,
+	Action.HeavyAttack,
+	Action.FireGun,
+	Action.AimGun,
+	Action.ItemUse,
+	Action.ThrowItem,
+];
+
 export const MODE_SUPPRESSED: Partial<Record<LoadoutMode, Action[]>> = {
 	GunMelee: [Action.LightAttack, Action.HeavyAttack, Action.FireGun, Action.AimGun], // no focus aim
 	GunGun: [
@@ -230,6 +242,11 @@ export const MODE_SUPPRESSED: Partial<Record<LoadoutMode, Action[]>> = {
 	],
 	MeleeMelee: [Action.LightAttack, Action.HeavyAttack], // tba
 	FistsGun: [Action.LightAttack, Action.HeavyAttack, Action.Parry],
+
+	UtilFists: UTIL_SUPPRESSED,
+	UtilMelee: UTIL_SUPPRESSED,
+	UtilGun: UTIL_SUPPRESSED,
+	UtilUtil: UTIL_SUPPRESSED,
 };
 
 const FISTS_GUN_BLOCKED = new Set<Action>([Action.LightAttack, Action.HeavyAttack, Action.Parry]);

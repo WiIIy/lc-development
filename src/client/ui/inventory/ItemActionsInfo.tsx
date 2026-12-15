@@ -14,7 +14,7 @@ import { getItemActions } from "shared/utils/input/getItemActions";
 import { ref } from "@willy/jecs-utils";
 import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
 import { getHeldGuns } from "client/clientutils/heldItem";
-import { getMode } from "client/clientutils/loadoutMode";
+import { getHandItems, getMode } from "client/clientutils/loadoutMode";
 import { AKIMBO_ACTIONS, MAG_OUT_ACTIONS } from "shared/data/items/itemActionsConfig";
 import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
 import { FIREARM_SETTINGS } from "shared/data/items/stats/gunStats";
@@ -125,6 +125,7 @@ export function ItemActionsInfo(): Element {
 			}
 
 			if (anyOut || akimbo !== undefined || heldItem !== undefined) {
+				const hands = getHandItems();
 				const context: ActionStateContext = {
 					isAiming: aimingState,
 					isDroneFocused: droneFocusState,
@@ -133,6 +134,8 @@ export function ItemActionsInfo(): Element {
 					loadoutMode: mode,
 					gunHand: heldGuns[0]?.hand,
 					magManual,
+					leftItem: hands.left,
+					rightItem: hands.right,
 				};
 
 				let activeItemActions: ItemActionDefinition[];

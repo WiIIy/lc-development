@@ -26,7 +26,7 @@ export const MELEE_BASE_ACTIONS: ItemActionDefinition[] = [
 ];
 
 export const THROWABLE_BASE_ACTIONS: ItemActionDefinition[] = [
-	{ trigger: { type: "Raw", key: "LMB (hold)" }, description: "Throw" },
+	{ trigger: { type: "Raw", key: "RMB (hold)" }, description: "Throw" },
 ];
 
 // --- SPECIFIC OVERRIDES & ADDITIONS ---
@@ -102,6 +102,43 @@ const K = (key: string, description: string, condition?: ItemActionDefinition["c
 const gunLeft = (ctx: ActionStateContext) => ctx.gunHand === "Left";
 const gunRight = (ctx: ActionStateContext) => ctx.gunHand === "Right";
 
+const UTIL_TAP: Record<string, string> = {
+	Lighter: "Toggle lighter",
+	Molotov: "Light molotov",
+	Walkman: "Choose song",
+};
+const isUtil = (n: string | undefined) => n !== undefined && UTIL_TAP[n] !== undefined;
+
+/** tap/hold lines for a util item sitting in that physical hand */
+function utilHand(side: "Left" | "Right"): ItemActionDefinition[] {
+	const out: ItemActionDefinition[] = [];
+	const action = side === "Left" ? Action.LeftHandUse : Action.RightHandUse;
+	const key = side === "Left" ? "LMB (hold)" : "RMB (hold)";
+	for (const [name, tap] of pairs(UTIL_TAP)) {
+		const cond = (ctx: ActionStateContext) => (side === "Left" ? ctx.leftItem : ctx.rightItem) === name;
+		out.push(A(action, tap, cond));
+		out.push(K(key, `Throw ${name.lower()}`, cond));
+	}
+	return out;
+}
+
+/** the non-util hand: gun fire or melee, depending on the mode */
+function weaponHand(
+	side: "Left" | "Right",
+	isWeapon: (n: string | undefined) => boolean,
+	label: string,
+	holdLabel?: string,
+): ItemActionDefinition[] {
+	const cond = (ctx: ActionStateContext) => isWeapon(side === "Left" ? ctx.leftItem : ctx.rightItem);
+	const out = [A(side === "Left" ? Action.LeftHandUse : Action.RightHandUse, label, cond)];
+	if (holdLabel !== undefined) out.push(K(side === "Left" ? "LMB (hold)" : "RMB (hold)", holdLabel, cond));
+	return out;
+}
+
+const isGunItem = (n: string | undefined) => n !== undefined && ALL_FIREARMS.includes(n);
+const isMeleeItem = (n: string | undefined) => n !== undefined && (ALL_MELEE_WEAPONS as readonly string[]).includes(n);
+const isFistsOrMelee = (n: string | undefined) => !isUtil(n); // empty hand = fists
+
 export const AKIMBO_ACTIONS: Partial<Record<LoadoutMode, ItemActionDefinition[]>> = {
 	GunGun: [
 		A(Action.LeftHandUse, "Fire left gun"),
@@ -137,6 +174,33 @@ export const AKIMBO_ACTIONS: Partial<Record<LoadoutMode, ItemActionDefinition[]>
 		A(Action.Shove, "Shove"),
 		A(Action.TakeoutMagezine, "Mag Out"),
 	],
+	UtilGun: [
+		...utilHand("Left"),
+		...utilHand("Right"),
+		...weaponHand("Left", isGunItem, "Fire"),
+		...weaponHand("Right", isGunItem, "Fire"),
+		A(Action.AimMiddle, "Aim"),
+		A(Action.TakeoutMagezine, "Mag out"),
+		A(Action.CockGun, "Mag in"),
+		A(Action.Parry, "Insert bullet"),
+	],
+	UtilMelee: [
+		...utilHand("Left"),
+		...utilHand("Right"),
+		...weaponHand("Left", isMeleeItem, "Light attack", "Heavy attack"),
+		...weaponHand("Right", isMeleeItem, "Light attack", "Heavy attack"),
+		A(Action.Parry, "Block"),
+		A(Action.Shove, "Shove"),
+	],
+	UtilFists: [
+		...utilHand("Left"),
+		...utilHand("Right"),
+		...weaponHand("Left", isFistsOrMelee, "Light attack", "Heavy attack"),
+		...weaponHand("Right", isFistsOrMelee, "Light attack", "Heavy attack"),
+		A(Action.Parry, "Block"),
+		A(Action.Shove, "Shove"),
+	],
+	UtilUtil: [...utilHand("Left"), ...utilHand("Right")],
 };
 
 export const MAG_OUT_ACTIONS: ItemActionDefinition[] = [

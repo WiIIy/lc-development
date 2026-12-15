@@ -1,3 +1,4 @@
+//src/shared/data/items/playerStats/throwable/index.ts
 import assets from "shared/assets";
 
 export type ThrowAnims = { charge: string; hold: string; release: string; light?: string };
@@ -85,8 +86,8 @@ export const THROWABLE_STATS: Record<string, ThrowStats | undefined> = {
 		gravity: new Vector3(0, -25, 0),
 		damage: 20,
 		bleedChance: 1,
-		embed: true,
-		rotationOffset: CFrame.Angles(0, math.rad(-90), 0),
+		embed: true, //y 230
+		rotationOffset: CFrame.Angles(math.rad(-30), math.rad(-180), math.rad(-90)),
 	},
 	Brick: { ...BASE, minSpeed: 25, maxSpeed: 65, damage: 15, fractureChance: 0.3 },
 	Rat: { ...BASE, maxSpeed: 80 },

@@ -11,11 +11,13 @@ declare const assets: {
 	"anims/character/item/guns/vag73/left/vag73_focus_left.rbxm": string
 	"anims/character/item/guns/vag73/left/vag73_idle_left.rbxm": string
 	"anims/character/item/guns/vag73/left/vag73_magout_left.rbxm": string
+	"anims/character/item/guns/vag73/left/vag73_parry_left.rbxm": string
 	"anims/character/item/guns/vag73/left/vag73_shoot_left.rbxm": string
 	"anims/character/item/guns/vag73/right/vag73_aim.rbxm": string
 	"anims/character/item/guns/vag73/right/vag73_focus.rbxm": string
 	"anims/character/item/guns/vag73/right/vag73_idle.rbxm": string
 	"anims/character/item/guns/vag73/right/vag73_magout.rbxm": string
+	"anims/character/item/guns/vag73/right/vag73_parry.rbxm": string
 	"anims/character/item/guns/vag73/right/vag73_shoot.rbxm": string
 	"anims/character/item/guns/vag73/vag73_reload.rbxm": string
 	"anims/character/item/melee/fists/fistsblock.rbxm": string
