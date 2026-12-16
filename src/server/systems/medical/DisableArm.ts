@@ -5,76 +5,132 @@ import { observer, ref } from "@willy/jecs-utils";
 import world from "shared/world";
 import Components from "shared/components";
 import assets from "shared/assets";
-import { isArmDisabled } from "shared/utils/medical/armState";
+import { AnimationUtils } from "shared/utils/visual/animationUtil";
+import { crutchHandOf, getBrokenLegSide, isArmDisabled } from "shared/utils/medical/armState";
 
-const ARM_DISABLING = new Set<string>(["Fracture", "ProfuseBleeding", "Unsalvageable"]);
 const ARMS = ["Left Arm", "Right Arm"] as const;
+const LEGS = ["Left Leg", "Right Leg"] as const;
 type Arm = (typeof ARMS)[number];
+type Leg = (typeof LEGS)[number];
 
-// one looped pose per arm, keying ONLY that arm's joint so the other arm still animates.
-// Export both from Studio, sync with Asphalt, and fix the paths to match your files.
 const STIFF_ANIMATION: Record<Arm, string> = {
 	"Left Arm": assets["anims/character/medical/stiff_left.rbxm"],
 	"Right Arm": assets["anims/character/medical/stiff_right.rbxm"],
 };
+const HURT_IDLE: Record<Arm, string> = {
+	"Left Arm": assets["anims/character/medical/idle_painLarm.rbxm"],
+	"Right Arm": assets["anims/character/medical/idle_painRarm.rbxm"],
+};
+const CRUTCH_IDLE: Record<Leg, string> = {
+	"Left Leg": assets["anims/character/medical/crutchL_idle.rbxm"],
+	"Right Leg": assets["anims/character/medical/crutchR_idle.rbxm"],
+};
+const CRUTCH_WALK: Record<Leg, string> = {
+	"Left Leg": assets["anims/character/medical/crutchL_walk.rbxm"],
+	"Right Leg": assets["anims/character/medical/crutchR_walk.rbxm"],
+};
+const LIMP_WALK = assets["anims/character/holdingItem.rbxm"]; // TODO placeholder
 
-const tracks = new Map<Model, Map<Arm, AnimationTrack>>();
+const P = Enum.AnimationPriority;
+const FADE = 0.15;
 
-function stopTrack(character: Model, arm: Arm) {
-	const armTracks = tracks.get(character);
-	const track = armTracks?.get(arm);
-	if (track === undefined) return;
-	track.Stop(0.15);
-	track.Destroy();
-	armTracks!.delete(arm);
-	if (armTracks!.size() === 0) tracks.delete(character);
-}
-
-function playTrack(character: Model, arm: Arm) {
-	if (tracks.get(character)?.has(arm) === true) return;
-	const animator = character.FindFirstChildOfClass("Humanoid")?.FindFirstChildOfClass("Animator");
-	if (animator === undefined) return;
-
-	const animation = new Instance("Animation");
-	animation.AnimationId = STIFF_ANIMATION[arm];
-	const track = animator.LoadAnimation(animation);
-	track.Priority = Enum.AnimationPriority.Action3; // beats swings/blocks (Action) and idles on that arm
-	track.Looped = true;
-	track.Play(0.15);
-
-	let armTracks = tracks.get(character);
-	if (armTracks === undefined) {
-		armTracks = new Map<Arm, AnimationTrack>();
-		tracks.set(character, armTracks);
-		character.Destroying.Once(() => tracks.delete(character));
+/** makes the playing anims of `type` exactly match `wanted` (id -> priority) */
+function setAnims(character: Model, animType: string, wanted: Map<string, Enum.AnimationPriority>) {
+	const playing = AnimationUtils.getAnims(character, animType);
+	if (playing !== undefined) {
+		const ids: string[] = [];
+		for (const [id] of playing) ids.push(id);
+		for (const id of ids) if (!wanted.has(id)) AnimationUtils.stopAnim(character, animType, id, FADE);
 	}
-	armTracks.set(arm, track);
+	for (const [id, priority] of wanted) {
+		if (AnimationUtils.isAnim(character, animType, id)) continue;
+		const track = AnimationUtils.loadAnim(character, animType, id, FADE, true);
+		if (track !== undefined) track.Priority = priority;
+	}
 }
 
-/** Idempotent: derives both arms' state from ActiveStatusEffects. Safe to call from anywhere. */
+// ---- legs: idle while still, walk while moving ----
+interface LegPlan {
+	idle?: string;
+	walk?: string;
+	moving: boolean;
+}
+const legPlans = new Map<Model, LegPlan>();
+const runWatchers = new Map<Model, RBXScriptConnection>();
+
+function applyLegAnims(character: Model) {
+	const plan = legPlans.get(character);
+	const wanted = new Map<string, Enum.AnimationPriority>();
+	if (plan !== undefined) {
+		if (!plan.moving && plan.idle !== undefined) wanted.set(plan.idle, P.Action2);
+		if (plan.moving && plan.walk !== undefined) wanted.set(plan.walk, P.Action2);
+	}
+	setAnims(character, "limbLeg", wanted);
+}
+
+function watchMovement(character: Model, humanoid: Humanoid) {
+	if (runWatchers.has(character)) return;
+	runWatchers.set(
+		character,
+		humanoid.Running.Connect((speed) => {
+			const plan = legPlans.get(character);
+			const moving = speed > 0.5;
+			if (plan === undefined || plan.moving === moving) return;
+			plan.moving = moving;
+			applyLegAnims(character);
+		}),
+	);
+	character.Destroying.Once(() => {
+		runWatchers.get(character)?.Disconnect();
+		runWatchers.delete(character);
+		legPlans.delete(character);
+	});
+}
+
+/** Idempotent: derives arm + leg animation from ActiveStatusEffects and the CrutchHand attribute. */
 export function reconcileArms(playerEntity: Entity, characterOverride?: Model) {
 	const character = characterOverride ?? world.get(playerEntity, Components.Player)?.Character;
 	if (character === undefined) return;
-
 	const humanoid = character.FindFirstChildOfClass("Humanoid");
 	if (humanoid === undefined) return;
+
 	if (humanoid.Health <= 0) {
 		// dead: let the ragdoll move freely
-		for (const arm of ARMS) stopTrack(character, arm);
+		for (const t of ["limbStiff", "limbHurt", "limbLeg"]) AnimationUtils.stopAnim(character, t, undefined, 0);
+		legPlans.delete(character);
 		return;
 	}
 
+	const effects = world.get(playerEntity, Components.ActiveStatusEffects) ?? [];
+	const stiff = new Map<string, Enum.AnimationPriority>();
+	const hurt = new Map<string, Enum.AnimationPriority>();
 	for (const arm of ARMS) {
 		const disabled = isArmDisabled(playerEntity, arm === "Right Arm" ? "Right" : "Left");
-		if (disabled) playTrack(character, arm);
-		else stopTrack(character, arm);
+		if (disabled) stiff.set(STIFF_ANIMATION[arm], P.Action3);
+		else if (effects.some((s) => (s.bodyPart as string) === arm)) hurt.set(HURT_IDLE[arm], P.Movement);
 	}
+	setAnims(character, "limbStiff", stiff);
+	setAnims(character, "limbHurt", hurt);
+
+	const side = getBrokenLegSide(playerEntity);
+	if (side === undefined) {
+		legPlans.delete(character);
+	} else {
+		const leg: Leg = side === "Right" ? "Right Leg" : "Left Leg";
+		const crutched = crutchHandOf(character) !== undefined;
+		const old = legPlans.get(character);
+		legPlans.set(character, {
+			idle: crutched ? CRUTCH_IDLE[leg] : undefined,
+			walk: crutched ? CRUTCH_WALK[leg] : LIMP_WALK,
+			moving: old?.moving ?? false,
+		});
+		watchMovement(character, humanoid);
+	}
+	applyLegAnims(character);
 }
 
 export function setupArmDisable() {
 	observer(world.query(Components.Player, Components.ActiveStatusEffects), (e) => reconcileArms(e));
-
-	// respawn: new character, new animator
 	const watch = (plr: Player) =>
 		plr.CharacterAdded.Connect((character) => {
 			task.defer(() => {

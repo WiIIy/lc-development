@@ -9,6 +9,10 @@ import world from "shared/world";
 import { DEBUFF_DURATION, DEBUFF_IDS, DEBUFF_RULES, canAffect } from "shared/data/medical/debuffRules";
 import { reconcileArms } from "server/systems/medical/DisableArm";
 import { BLOOD_VOLUME_MAX } from "shared/data/medical/medicalDefaults";
+import { ServerContext } from "shared/ServerContext";
+import { OFFHAND_SLOT, EMPTY_ITEM_NAME } from "shared/data/items/all";
+import { canBeCrutch } from "shared/data/items/itemRegistry";
+import { getBrokenLegSide, isArmDisabled } from "shared/utils/medical/armState";
 
 const LOG_MAX = 50;
 const POLL = 0.25;
@@ -47,6 +51,7 @@ export class MedicalService implements OnStart {
 	private snapshots = new Map<Entity, StatusEffect[]>();
 
 	private buttonSelections = new Map<BasePart, ButtonSelection>();
+	private armStates = new Map<Entity, { Right: boolean; Left: boolean }>();
 
 	onStart(): void {
 		RemoteEvents.requestMedicalAction.connect((player, action) => this.handle(player, action));
@@ -61,6 +66,10 @@ export class MedicalService implements OnStart {
 			this.buttonSelections.set(button, { effect, bodyPart, target, player });
 			this.refreshButtons();
 		});
+
+		
+		RemoteEvents.requestToggleCrutch.connect((player, slot) => this.toggleCrutch(player, slot));
+
 
 		task.spawn(() => {
 			// eslint-disable-Next-line no-constant-condition
@@ -140,6 +149,8 @@ export class MedicalService implements OnStart {
 		if (!this.snapshots.has(e)) this.snapshots.set(e, world.get(e, Components.ActiveStatusEffects) ?? []);
 		world.set(e, Components.ActiveStatusEffects, list);
 		reconcileArms(e);
+		const plr = world.get(e, Components.Player);
+		if (plr !== undefined) ServerContext.InventoryService?.syncClientInventory(plr);
 		this.diffAndLog(e, list, reason, actor);
 	}
 
@@ -343,5 +354,35 @@ export class MedicalService implements OnStart {
 				world.set(e, Components.Saturation, math.clamp(input.value, 0, 1));
 				break;
 		}
+	}
+
+	public toggleCrutch(player: Player, slot: string) {
+		if (!typeIs(slot, "string")) return;
+		const profile = ServerContext.InventoryService?.getProfile(player);
+		const pe = ref.find(player);
+		if (!profile || pe === undefined) return;
+
+		if (slot === OFFHAND_SLOT) { // unequip -> first free hotbar/backpack slot
+			const free = profile.Data.Items.find((i) => i.name === EMPTY_ITEM_NAME && i.slot !== OFFHAND_SLOT);
+			if (free) ServerContext.InventoryService?.moveOrSwapItemInProfile(player, OFFHAND_SLOT, free.slot);
+			return;
+		}
+		const item = profile.Data.Items.find((i) => i.slot === slot);
+		if (!item || item.name === EMPTY_ITEM_NAME || !canBeCrutch(item.name)) return;
+		if (getBrokenLegSide(pe) === undefined) return; // nothing to support
+		ServerContext.InventoryService?.moveOrSwapItemInProfile(player, slot, OFFHAND_SLOT);
+	}
+
+	private afterEffectsChanged(e: Entity) {
+		const plr = world.get(e, Components.Player);
+		const inv = ServerContext.InventoryService;
+		if (plr === undefined || inv === undefined) return;
+		const prev = this.armStates.get(e) ?? { Right: false, Left: false };
+		const now = { Right: isArmDisabled(e, "Right"), Left: isArmDisabled(e, "Left") };
+		this.armStates.set(e, now);
+		for (const hand of ["Right", "Left"] as Hand[]) {
+			if (!prev[hand] && now[hand]) inv.dropHeldOnArmBreak(plr, hand);
+		}
+		inv.syncClientInventory(plr);
 	}
 }

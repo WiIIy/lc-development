@@ -2,6 +2,8 @@ import { Players, RunService } from "@rbxts/services";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm";
 import { getHeldGuns } from "../heldItem";
+import { watchLoadout } from "../watchLoadout";
+import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
 
 const NAMES = { Left: "magout_left", Right: "magout_right", Both: "magout_both" };
 const active = new Set<string>();
@@ -13,9 +15,7 @@ export function isMagOut(hand: Hand): boolean {
 	if (p !== undefined && os.clock() < p.expires) return p.out;
 	return Players.LocalPlayer.Character?.GetAttribute(`MagOut${hand}`) === true;
 }
-export function predictMag(hand: Hand, out: boolean) {
-	predicted[hand] = { out, expires: os.clock() + 0.4 };
-}
+
 export const anyMagOut = () => isMagOut("Left") || isMagOut("Right");
 
 function sync() {
@@ -49,4 +49,10 @@ function sync() {
 }
 
 Players.LocalPlayer.CharacterAdded.Connect(() => active.clear());
-RunService.Heartbeat.Connect(sync); // cheap: attribute reads and set lookups
+export function predictMag(hand: Hand, out: boolean) {
+	predicted[hand] = { out, expires: os.clock() + 0.4 };
+	sync(); // pose starts instantly
+	task.delay(0.45, sync); // prediction expired, fall back to the server attribute
+}
+// delete: RunService.Heartbeat.Connect(sync)
+watchLoadout(["MagOutLeft", "MagOutRight", "OffhandItem", "OffhandRole", HELD_HAND_ATTRIBUTE], sync);

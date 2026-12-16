@@ -35,6 +35,7 @@ const RAW_ITEMS: Record<string, RawItemConfig> = {
 	M10: { displayName: "HAL M10", handRequirement: "OneHandedPenalty", canBeDualWielded: true },
 	Fireaxe: { handRequirement: "OneHandedPenalty", canBeCrutch: true },
 	R50: { displayName: "H&J R50", handRequirement: "TwoHandedRequired", canBeCrutch: true },
+	Sledgehammer: { canBeCrutch: true },
 	Teeth: { handRequirement: "TwoHandedRequired" },
 	ArmImplant: { displayName: "Prosthetic Arm", handRequirement: "NoHandsAllowed" },
 

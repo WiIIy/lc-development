@@ -32,6 +32,7 @@ type Held = { entity: Entity; name: string; slot: string; offhand: boolean };
 // type Charge = { entity: Entity; started: number };
 
 const soundName = (e: Entity) => `WalkmanMusic_${e}`;
+const LIGHTER_COOLDOWN = 1.3;
 
 function humanoidModelOf(inst: Instance): Model | undefined {
 	let cur: Instance | undefined = inst;
@@ -53,6 +54,7 @@ export class ThrowService implements OnStart {
 	private readonly shownEffects = new Map<Model, boolean>();
 	private readonly lighting = new Map<Player, { click: () => void; light: () => void }>();
 	private readonly repeat = new Set<Entity>();
+	private readonly lighterReadyAt = new Map<Entity, number>();
 
 	constructor(private readonly inventory: InventoryService, private readonly worldItemService: WorldItemService,) {}
 
@@ -320,6 +322,12 @@ export class ThrowService implements OnStart {
 		if (offhand && player.Character?.GetAttribute("OffhandRole") !== "Akimbo") return;
 		const item = this.held(player, offhand);
 		if (item?.name === "Lighter") {
+			const now = os.clock();
+
+			//stop spamming
+			if (now < (this.lighterReadyAt.get(item.entity) ?? 0) - 0.1) return; // 0.1 = latency slack
+			this.lighterReadyAt.set(item.entity, now + LIGHTER_COOLDOWN);
+
 			if (world.has(item.entity, Components.Lit)) world.remove(item.entity, Components.Lit);
 			else world.add(item.entity, Components.Lit);
 			this.publish(player);

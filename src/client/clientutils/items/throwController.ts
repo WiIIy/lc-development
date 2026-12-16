@@ -17,11 +17,15 @@ import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { launchVisual, setEffects, throwVelocity } from "shared/utils/throwable/projectile";
 import { closeWalkmanMenu, setChargeBar, toggleWalkmanMenu, walkmanMenuHand } from "./throwUi";
 import { MeleeHeavy } from "shared/skills";
+import { watchLoadout } from "../watchLoadout";
 
 const TAP_WINDOW = 0.25; // melee throwables: shorter than this is a light attack
 const RELEASE_FALLBACK = 0.2; // used until the release animation has its "release" marker
 const player = Players.LocalPlayer;
 const LIGHTER_SLOT = "lighterIdle";
+const LIGHTER_COOLDOWN = 1.3;
+const lighterReadyAt = { main: 0, off: 0 };
+
 type Target = { name: string; offhand: boolean };
 type Pending = { tap: () => void; source: string; thread?: thread };
 let pending: Pending | undefined;
@@ -86,6 +90,30 @@ export const hasLitMolotov = () =>
 // 	return undefined;
 // }
 
+let chargeConn: RBXScriptConnection | undefined;
+function startChargeLoop() {
+	chargeConn?.Disconnect();
+	chargeConn = RunService.Heartbeat.Connect(() => {
+		if (charging === undefined) {
+			chargeConn?.Disconnect();
+			chargeConn = undefined;
+			return;
+		}
+		const stats = THROWABLE_STATS[charging.target.name]!;
+		const t = math.clamp((os.clock() - charging.started) / stats.chargeTime, 0, 1);
+		setChargeBar(t);
+		const track = charging.track;
+		if (track !== undefined && !charging.holding) {
+			if (track.Length > 0 && track.Speed === 1) track.AdjustSpeed(track.Length / stats.chargeTime);
+			if (t < 1 && track.Length > 0 && track.TimePosition >= track.Length - 0.03) track.AdjustSpeed(0);
+			if (t >= 1) {
+				charging.holding = true;
+				play(animsFor(charging.target).hold, true);
+			}
+		}
+	});
+}
+
 function handOf(offhand: boolean): Hand {
 	const main = (attribute(HELD_HAND_ATTRIBUTE) as Hand | undefined) ?? "Right";
 	return offhand ? (main === "Right" ? "Left" : "Right") : main;
@@ -114,7 +142,11 @@ export function pressThrow(wcs: Character) {
 	const target = targetFor(false);
 	if (target === undefined) return;
 	if (isMelee(target.name)) {
-		startPending("single", () => wcs.GetSkillFromConstructor(MeleeHeavy)?.meleeHeavy(), () => beginCharge(target, "single"));
+		startPending(
+			"single",
+			() => wcs.GetSkillFromConstructor(MeleeHeavy)?.meleeHeavy(),
+			() => beginCharge(target, "single"),
+		);
 	} else beginCharge(target, "single");
 }
 
@@ -127,7 +159,12 @@ export function pressHandUse(wcs: Character, hand: Hand) {
 	if (name !== undefined && isThrowable(name) && !isMelee(name)) {
 		const tap = () => {
 			if (name === "Walkman") toggleWalkmanMenu(offhand);
-			else if (name === "Lighter" || name === "Molotov") RemoteEvents.itemUse.fire(offhand);
+			else if (name === "Lighter") {
+				const key = offhand ? "off" : "main";
+				if (os.clock() < lighterReadyAt[key]) return;
+				lighterReadyAt[key] = os.clock() + LIGHTER_COOLDOWN;
+				RemoteEvents.itemUse.fire(offhand);
+			} else if (name === "Molotov") RemoteEvents.itemUse.fire(offhand);
 		};
 		startPending(hand, tap, () => {
 			const t = targetFor(offhand);
@@ -154,6 +191,7 @@ function beginCharge(target: Target, source: string) {
 	charging.holding = false;
 	const chargeTime = THROWABLE_STATS[target.name]!.chargeTime;
 	if (track !== undefined && track.Length > 0) track.AdjustSpeed(track.Length / chargeTime);
+	startChargeLoop();
 }
 
 export function releaseThrow(source: string) {
@@ -311,7 +349,10 @@ function playLighterToggle(hand: Hand, on: boolean) {
 		lighterToggling = false;
 		stopLighterIdle();
 		play(set.close, false);
-		if (model !== undefined) setEffects(model, false);
+		if (model !== undefined) {
+			setEffects(model, false);
+			(model.FindFirstChild("handle")?.FindFirstChild("zippo_close") as Sound | undefined)?.Play();
+		}
 		return;
 	}
 
@@ -327,12 +368,14 @@ function playLighterToggle(hand: Hand, on: boolean) {
 	open.GetMarkerReachedSignal("light").Connect(() => {
 		if (gen !== lighterGen) return;
 		if (model !== undefined) setEffects(model, true);
+		(model?.FindFirstChild("handle")?.FindFirstChild("light") as Sound | undefined)?.Play();
 		lighterToggling = false;
 	});
 	open.Stopped.Connect(() => {
 		if (gen !== lighterGen) return;
 		lighterToggling = false;
-		playLighterIdle(set.idle); // replaces the old stopLighterIdle() + play(set.idle, true)
+		checkLoadout(); // flame follows the attribute even if the "light" marker was missing
+		playLighterIdle(set.idle);
 	});
 }
 
@@ -373,9 +416,8 @@ player.CharacterAdded.Connect((character) => {
 	watch(character);
 });
 
-RunService.Heartbeat.Connect(() => {
-	// flames on my own held copies follow the server's state
-	for (const model of clones()) {
+export function checkLoadout() {
+	for (const model of clones()) { // flames follow the server's state
 		if (lighterToggling && model.Name === "Lighter") continue;
 		if (model.Name === "Lighter" || model.Name === "Molotov") {
 			const offhand = model === cloneInHand(handOf(true));
@@ -398,28 +440,17 @@ RunService.Heartbeat.Connect(() => {
 		}
 	}
 
-	if (charging === undefined) return;
-	if (getThrowTarget()?.name !== charging.target.name) {
-		cancelThrow();
-		return;
-	}
-	const stats = THROWABLE_STATS[charging.target.name]!;
-	setChargeBar(math.clamp((os.clock() - charging.started) / stats.chargeTime, 0, 1));
-	
-	const t = math.clamp((os.clock() - charging.started) / stats.chargeTime, 0, 1);
-	setChargeBar(t);
+	if (charging !== undefined && getThrowTarget()?.name !== charging.target.name) cancelThrow();
+}
 
-	const track = charging.track;
-	if (track !== undefined && !charging.holding) {
-		if (track.Length > 0 && track.Speed === 1) track.AdjustSpeed(track.Length / stats.chargeTime);
-		// freeze on the last frame until the bar is full
-		if (t < 1 && track.Length > 0 && track.TimePosition >= track.Length - 0.03) track.AdjustSpeed(0);
-		if (t >= 1) {
-			charging.holding = true;
-			play(animsFor(charging.target).hold, true);
-		}
-	}
-});
+watchLoadout(["LitMain", "LitOff", "OffhandItem", "OffhandRole", "OffhandSide", HELD_HAND_ATTRIBUTE], checkLoadout);
+
+let checkQueued = false;
+export function queueCheckLoadout() {
+	if (checkQueued) return;
+	checkQueued = true;
+	task.defer(() => { checkQueued = false; checkLoadout(); });
+}
 
 // ------------------------------- remotes -------------------------------
 

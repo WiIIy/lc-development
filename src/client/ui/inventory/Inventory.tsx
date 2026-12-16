@@ -25,6 +25,7 @@ import { useAmmoReserves } from "../hooks/useAmmoReserves";
 import { HeldItemStats } from "./HeldItemStats";
 import { inventoryOpenAtom } from "client/clientAtoms";
 import { useAtom } from "@rbxts/react-charm";
+import { useOffhandState } from "../hooks/useOffhandState";
 
 //Notes
 //add shift clicking
@@ -60,7 +61,11 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 	const actualStore = useInventoryItems() ?? [];
 
 	const offhandHolderRef = useRef<Frame>();
-	const offhandSlotLayouts = useSlotLayouts(offhandHolderRef, inventoryRef, OFFHAND_SLOT_NUMBERS);
+
+	//left/right
+	const { side: offhandSide, locked: offhandLocked } = useOffhandState();
+	const offhandSlotLayouts = useSlotLayouts(offhandHolderRef, inventoryRef, OFFHAND_SLOT_NUMBERS, [offhandSide]);
+	// const offhandSlotLayouts = useSlotLayouts(offhandHolderRef, inventoryRef, OFFHAND_SLOT_NUMBERS);
 	// print("inve -", actualStore, backPackVisible, inventoryRef, hotbarSlotsRef);
 
 	const savedItems = [
@@ -342,6 +347,7 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 						onDropGround={handleDropGround}
 						initialSize={size}
 						initialPos={centeredPosition}
+						onContext={(item) => RemoteEvents.requestToggleCrutch.fire(item.slot)}
 					/>
 				);
 			})}
@@ -384,22 +390,22 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 					key="OffhandHolder"
 					ref={offhandHolderRef}
 					Size={UDim2.fromScale(1 / (HOTBAR_SLOT_NUMBERS.size() + 0.4), 1)}
-					AnchorPoint={new Vector2(1, 0.5)}
-					Position={new UDim2(0, -6, 0.5, 0)}
-					BackgroundColor3={new Color3(0.1, 0.1, 0.1)}
+					AnchorPoint={new Vector2(offhandSide === "Left" ? 1 : 0, 0.5)}
+					Position={offhandSide === "Left" ? new UDim2(0, -6, 0.5, 0) : new UDim2(1, 6, 0.5, 0)}
+					BackgroundColor3={offhandLocked ? new Color3(0.3, 0.08, 0.08) : new Color3(0.1, 0.1, 0.1)}
 					BorderSizePixel={1}
 					BorderColor3={new Color3(0.3, 0.3, 0.3)}
 					ZIndex={-1}
 				>
 					{/* <uipadding PaddingLeft={new UDim(0, 7)} PaddingRight={new UDim(0, 7)} /> */}
-					<OffhandSlot />
+					<OffhandSlot locked={offhandLocked} />
 				</frame>
 			</frame>
 		</frame>
 	);
 }
 
-export function OffhandSlot(): Element {
+export function OffhandSlot(props: { locked: boolean }): Element {
 	return (
 		<frame
 			key="OffhandSlot_O1"
@@ -412,6 +418,15 @@ export function OffhandSlot(): Element {
 			BorderSizePixel={0}
 			// BorderColor3={new Color3(1, 1, 1)} /* + HotbarSlot's exact props */
 		>
+			{props.locked && (
+				<textlabel
+					Size={UDim2.fromScale(1, 1)}
+					BackgroundTransparency={1}
+					Text="X"
+					TextScaled
+					TextColor3={new Color3(0.8, 0.2, 0.2)}
+				/>
+			)}
 			<uiaspectratioconstraint AspectRatio={1} />
 		</frame>
 	);

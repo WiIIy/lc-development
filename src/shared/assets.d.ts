@@ -46,6 +46,8 @@ declare const assets: {
 	"anims/character/medical/crutchL_walk.rbxm": string
 	"anims/character/medical/crutchR_idle.rbxm": string
 	"anims/character/medical/crutchR_walk.rbxm": string
+	"anims/character/medical/idle_painLarm.rbxm": string
+	"anims/character/medical/idle_painRarm.rbxm": string
 	"anims/character/medical/stiff_left.rbxm": string
 	"anims/character/medical/stiff_right.rbxm": string
 	"anims/character/npc/movement/crosssarmidle.rbxm": string
@@ -62,6 +64,12 @@ declare const assets: {
 	"effects/firearms/casings/45.rbxm": string
 	"effects/firearms/casings/762.rbxm": string
 	"effects/firearms/flashes/flash1.rbxm": string
+	"img/assistants/COLL/break.png": string
+	"img/assistants/CURE/paige.png": string
+	"img/assistants/EN/hyde.png": string
+	"img/assistants/IGW/will.png": string
+	"img/assistants/PAV/carliss.png": string
+	"img/assistants/STAG/venison.png": string
 	"img/dog.png": string
 	"img/hikari.png": string
 	"sounds/items/firearms/vag73/fire.rbxm": string

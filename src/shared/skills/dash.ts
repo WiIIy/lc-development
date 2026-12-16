@@ -8,6 +8,7 @@ import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { DASH_STAMINA_COST, canAct, trySpendStamina } from "shared/utils/combat/stamina";
 import { applyStun } from "shared/utils/combat/stun";
 import { getNpcWeapon } from "shared/utils/npc/attack/getNpcWeapon";
+import { getBrokenLegCount } from "shared/utils/medical/armState";
 
 const NETWORK_TOLERANCE = 0.15;
 
@@ -37,6 +38,7 @@ export class Dash extends Skill {
 
 		// prediction only: the server decides. Stops most refused dashes before they start
 		const playerEntity = ref.find(Players.LocalPlayer);
+		if (playerEntity !== undefined && getBrokenLegCount(playerEntity) > 0) return;
 		const stamina = playerEntity !== undefined ? world.get(playerEntity, Components.Stamina) : undefined;
 		if (stamina !== undefined && stamina.current < DASH_STAMINA_COST) return;
 
@@ -100,6 +102,7 @@ export class Dash extends Skill {
 		if (
 			playerEntity === undefined ||
 			now < this.serverReadyAt - NETWORK_TOLERANCE ||
+			getBrokenLegCount(playerEntity) > 0 ||
 			!canAct(playerEntity) ||
 			!trySpendStamina(playerEntity, DASH_STAMINA_COST, now)
 		) {

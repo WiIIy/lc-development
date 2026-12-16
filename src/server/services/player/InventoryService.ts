@@ -30,7 +30,7 @@ import { createEmptyItem } from "shared/utils/profile/createEmptyItem";
 import { AccessoryService } from "./AccessoryService";
 import { HELD_HAND_ATTRIBUTE, prepareItemModel, weldItemToHand } from "shared/data/items/weldItems";
 import { PICKUPABLE_PROPS } from "shared/data/items/all";
-import { CRUTCH_HAND_ATTRIBUTE, crutchHandOf, getBrokenLegSide, isArmDisabled, resolveHeldHand } from "shared/utils/medical/armState";
+import { applyLimbMovement, CRUTCH_HAND_ATTRIBUTE, crutchHandOf, getBrokenLegCount, getBrokenLegSide, isArmDisabled, resolveHeldHand } from "shared/utils/medical/armState";
 import { getSkillsForItem, SkillClass } from "shared/data/items/SkillRegistry";
 import { canPickUpItem, clearDeathDrop } from "shared/utils/world/dropOwnership";
 import { EQUIPPED_CLONE_ATTRIBUTE } from "shared/utils/npc/attack/npcHeldWeapon";
@@ -39,6 +39,7 @@ import { publishHandAmmo } from "shared/utils/akimbo/akimboHands";
 import { Akimbo } from "shared/skills/gun/akimbo";
 import { AMMO_LABEL, AMMO_TYPES, ammoAttribute, INFINITE_AMMO_ATTRIBUTE, INFINITE_AMMO_COUNT } from "shared/data/items/stats/ammoTypes";
 import { isInfiniteSource } from "shared/data/items/infinite";
+import { reconcileArms } from "server/systems/medical/DisableArm";
 
 /** Return true if handled. Used by PropService so InventoryService never imports it. */
 export type PickupInterceptor = (player: Player, playerEntity: Entity, instance: Instance) => boolean;
@@ -260,6 +261,12 @@ export class InventoryService implements OnStart {
 			if (!typeIs(ammoType, "string") || !typeIs(amount, "number") || amount !== amount) return;
 			this.dropAmmo(player, ammoType, amount);
 		});
+
+		this.registerSlotSwitchGuard((player, pe) => {
+		if (getBrokenLegCount(pe) < 2) return true;
+			const root = player.Character?.PrimaryPart;
+			return root === undefined || new Vector3(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude < 0.5;
+		});
 	}
 
 	public registerActionGuard(fn: (player: Player, slots: string[]) => boolean) {
@@ -399,9 +406,24 @@ export class InventoryService implements OnStart {
 		let role: OffhandRole = this.medicalHidden.has(player) ? "None" : getOffhandRole(heldName, offName, crutchHand);
 		if (role === "Akimbo" && (isArmDisabled(playerEntity, "Right") || isArmDisabled(playerEntity, "Left"))) role = "None";
 
+		const activeCrutch = role === "Crutch" ? crutchHand : undefined;
+		const mainHandNow = resolveHeldHand(playerEntity, this.heldHands.get(player) ?? "Right", crutchHand);
+		const offSide: Hand = mainHandNow === "Right" ? "Left" : "Right";
+		character?.SetAttribute("OffhandSide", offSide);
+		character?.SetAttribute("OffhandLocked", isArmDisabled(playerEntity, offSide));
+
+		// crutch count: the offhand crutch, plus a crutch-capable main-hand item when both legs are broken
+		let crutches = role === "Crutch" ? 1 : 0;
+		if (role === "Crutch" && getBrokenLegCount(playerEntity) === 2 && canBeCrutch(heldName)) crutches = 2;
+		if (character !== undefined) applyLimbMovement(playerEntity, character, crutches);
+
+		// const activeCrutch = role === "Crutch" ? crutchHand : undefined;
+
 		character?.SetAttribute("OffhandRole", role);
 		character?.SetAttribute("OffhandItem", role === "None" ? "" : offName);
 		character?.SetAttribute(CRUTCH_HAND_ATTRIBUTE, role === "Crutch" ? crutchHand : undefined);
+
+		reconcileArms(playerEntity);
 
 		// print("offhand", heldName, offName, role);
 
@@ -432,7 +454,7 @@ export class InventoryService implements OnStart {
 
 		const itemEntity = inventory.find((e) => world.get(e, Components.InventoryItem)?.slot === "H" + profile.Data.currentSlot);
 		if (itemEntity === undefined || character === undefined) return;
-		this.equipModel(player, playerEntity, itemEntity, heldName);
+		this.equipModel(player, playerEntity, itemEntity, heldName, crutches === 2 ? { role: "Crutch" } : undefined);
 	}
 
 	/**this function only sends the inventorySync remote, updates just data, not repacking the whole item entity (for ammo displays)*/
@@ -593,6 +615,7 @@ export class InventoryService implements OnStart {
 		if (!dragged || !target || dragged.name === EMPTY_ITEM_NAME) return false;
 		if (targetSlot === OFFHAND_SLOT && !canGoOffhand(dragged.name)) return false;
 		if (draggedSlot === OFFHAND_SLOT && target.name !== EMPTY_ITEM_NAME && !canGoOffhand(target.name)) return false;
+		if ((targetSlot === OFFHAND_SLOT || draggedSlot === OFFHAND_SLOT) && player.Character?.GetAttribute("OffhandLocked") === true) return false;
 
 		if (!this.actionGuards.every((g) => g(player, [draggedSlot, targetSlot]))) return false;
 
@@ -1070,6 +1093,36 @@ export class InventoryService implements OnStart {
 		}
 		this.syncClientInventory(player);
 		return result;
+	}
+
+	public dropSlot(player: Player, slot: string) {
+		const playerEntity = ref.find(player);
+		if (playerEntity === undefined || !this.getProfile(player)) return;
+		const inventory = world.get(playerEntity, Components.Inventory);
+		const itemEntity = inventory?.find((e) => world.get(e, Components.InventoryItem)?.slot === slot);
+		if (itemEntity !== undefined) {
+			world.set(playerEntity, Components.Inventory, inventory!.filter((e) => e !== itemEntity));
+			world.remove(itemEntity, Components.InventoryItem);
+			world.add(itemEntity, Components.WorldItem);
+			const root = player.Character?.PrimaryPart;
+			world.set(itemEntity, Components.Transform, root !== undefined ? root.CFrame.mul(new CFrame(0, 0.5, -4)) : new CFrame());
+		}
+		this.removeItemFromProfile(player, slot);
+	}
+
+	public dropHeldOnArmBreak(player: Player, hand: Hand) {
+		const ch = player.Character;
+		const profile = this.getProfile(player);
+		if (ch === undefined || profile === undefined || this.medicalHidden.has(player)) return;
+
+		const role = ch.GetAttribute("OffhandRole");
+		if (role !== undefined && role !== "None" && ch.GetAttribute("OffhandSide") === hand) {
+			this.dropSlot(player, OFFHAND_SLOT); // akimbo item or crutch on that arm
+		}
+		if (ch.GetAttribute(HELD_HAND_ATTRIBUTE) === hand) {
+			const held = findItemBySlot(profile.Data.Items, "H" + profile.Data.currentSlot) as ItemData | undefined;
+			if (held !== undefined && held.name !== EMPTY_ITEM_NAME) this.dropSlot(player, "H" + profile.Data.currentSlot);
+		}
 	}
 }
 

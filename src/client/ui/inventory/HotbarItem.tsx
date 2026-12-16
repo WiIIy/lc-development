@@ -12,6 +12,7 @@ interface HotbarItemProps extends ItemData {
 	initialPos: UDim2;
 	initialSize: UDim2;
 	onQuickMove: (item: ItemData) => void;
+	onContext?: (item: ItemData) => void;
 }
 
 const isShiftHeld = () =>
@@ -121,6 +122,10 @@ export function HotbarItem(props: HotbarItemProps): Element {
 	const isEmpty = props.name === "";
 
 	function onInputBegan(rbx: Frame, input: InputObject) {
+		if (input.UserInputType === Enum.UserInputType.MouseButton2) {
+			if (!isEmpty) props.onContext?.(props);
+			return;
+		}
 		if (input.UserInputType !== Enum.UserInputType.MouseButton1) return;
 		if (!isShiftHeld() || isEmpty) return;
 		props.onQuickMove(props);

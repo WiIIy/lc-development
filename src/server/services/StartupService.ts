@@ -192,12 +192,12 @@ class StartUpService implements OnStart {
 					// 	bodyPart: "Left Eye", //commented for being annoying
 					// 	startTime: os.time(),
 					// },
-					{
-						id: "Shrapnel",
-						bodyPart: "Right Arm",
-						startTime: os.time(),
-						type: "debuff",
-					},
+					// {
+					// 	id: "Shrapnel",
+					// 	bodyPart: "Right Arm",
+					// 	startTime: os.time(),
+					// 	type: "debuff",
+					// },
 				];
 
 				// print(world.get(playerEntity, Components.Blood));

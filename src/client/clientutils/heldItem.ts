@@ -22,6 +22,7 @@ import { updateCrutchAnim } from "shared/utils/medical/crutchState";
 import { ALL_FIREARMS } from "shared/data/items/all";
 import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm";
 import { getLocalPlayerEntity } from "./getLocalPlayerEntity";
+import { checkLoadout } from "./items/throwController";
 
 const PREDICTION_TIMEOUT = 1;
 const HIDDEN_ATTRIBUTE = "LocallyHidden";
@@ -41,6 +42,11 @@ let heldOff: { character: Model; name: string; hand: Hand; model: Model } | unde
 
 const IDLE_AKIMBO = "idle_akimbo";
 const isGun = (n: string | undefined) => n !== undefined && ALL_FIREARMS.includes(n);
+
+const heldListeners: (() => void)[] = [];
+export const onHeldChanged = (fn: () => void) => {
+	heldListeners.push(fn);
+};
 
 /** only names that have a model count; "fists" / "" = nothing in hand */
 function normalize(name: string | undefined): string | undefined {
@@ -94,7 +100,9 @@ function hideServerCopy(model: Model) {
 
 export function watchCharacter(character: Model) {
 	const handle = (child: Instance) => {
-		if (child.IsA("Model")) hideServerCopy(child);
+		if (!child.IsA("Model")) return;
+		hideServerCopy(child);
+		task.defer(checkLoadout);
 	};
 	character.GetChildren().forEach(handle);
 	character.ChildAdded.Connect(handle);
@@ -143,6 +151,7 @@ export function updateHeldItem() {
 			stopIdleTrack(character, IDLE_OFF);
 		}
 	}
+	for (const fn of heldListeners) fn();
 }
 
 function getIdleId(itemName: string, handSide: Hand): string {

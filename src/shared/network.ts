@@ -102,6 +102,8 @@ interface ClientToServerEvents {
 	itemUse(offhand: boolean): void;
 	throwStart(offhand: boolean): void;
 	walkmanControl(action: "select" | "toggle" | "seek" | "repeat", value: number, offhand: boolean): void;
+
+	requestToggleCrutch(slot: string): void;
 }
 
 interface ServerToClientEvents {

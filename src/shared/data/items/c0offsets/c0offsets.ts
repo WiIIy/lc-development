@@ -22,8 +22,33 @@ const RIGHT_HAND_OFFSETS: Record<string, C0Offset> = {
 
 const CRUTCH_OFFSETS: Record<string, C0Offset> = {
 	R50: {
-		position: new Vector3(/* tuck under arm */),
-		orientation: new Vector3(/* upright */),
+		position: new Vector3(-0.237, -1.05, 1.111),
+		orientation: new Vector3(0, 180, 0),
+		leftSpin: new Vector3(),
+	},
+	Baseballbat: {
+		position: new Vector3(-0.2, -0.736, 1.217),
+		orientation: new Vector3(0, 90, -0),
+		leftSpin: new Vector3(),
+	},
+	Sledgehammer: {
+		position: new Vector3(-0.105, -0.723, 1.222),
+		orientation: new Vector3(90, -0, 0),
+		leftSpin: new Vector3(),
+	},
+	Fireaxe: {
+		position: new Vector3(-0.243, -0.94, 1.936),
+		orientation: new Vector3(-1, 0, 0),
+		leftSpin: new Vector3(),
+	},
+	Serpent: {
+		position: new Vector3(-0.2, -1.085, 1.567),
+		orientation: new Vector3(-0, 0, 0),
+		leftSpin: new Vector3(),
+	},
+	A300: {
+		position: new Vector3(-0.224, -0.757, 0.967),
+		orientation: new Vector3(-90, -180, 0),
 		leftSpin: new Vector3(),
 	},
 };

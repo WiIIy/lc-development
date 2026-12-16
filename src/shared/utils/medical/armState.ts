@@ -2,8 +2,14 @@
 import { Entity } from "@rbxts/jecs";
 import world from "shared/world";
 import Components from "shared/components";
+import { BASE_STATS } from "shared/data/medical/medicalDefaults";
+import { getLimbMovement } from "./limbMovement";
+import { applyModifiers } from "./medicalStats";
 
 export const ARM_DISABLING = new Set<string>(["Fracture", "ProfuseBleeding", "Unsalvageable"]);
+
+const ARMS = ["Left Arm", "Right Arm"] as const;
+const LEGS = ["Left Leg", "Right Leg"] as const;
 
 export function isArmDisabled(playerEntity: Entity, hand: Hand): boolean {
 	const armName = hand === "Right" ? "Right Arm" : "Left Arm";
@@ -20,6 +26,21 @@ export function getBrokenLegSide(playerEntity: Entity): Hand | undefined {
 	if (has("Right Leg")) return "Right";
 	if (has("Left Leg")) return "Left";
 	return undefined;
+}
+
+export function getBrokenLegCount(playerEntity: Entity): number {
+	const effects = world.get(playerEntity, Components.ActiveStatusEffects) ?? [];
+	let n = 0;
+	for (const part of LEGS) {
+		if (effects.some((s) => LEG_DISABLING.has(s.id as string) && (s.bodyPart as string) === part)) n++;
+	}
+	return n;
+}
+
+export function applyLimbMovement(e: Entity, character: Model, crutches: number) {
+	const m = getLimbMovement(getBrokenLegCount(e), crutches);
+	applyModifiers(e, "limb", [{ stat: "speed", add: m.walk - BASE_STATS.speed }]);
+	character.SetAttribute("CanRun", m.run !== undefined);
 }
 
 export const CRUTCH_HAND_ATTRIBUTE = "CrutchHand";

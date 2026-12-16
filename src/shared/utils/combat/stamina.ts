@@ -1,6 +1,7 @@
 import { Entity } from "@rbxts/jecs";
 import world from "shared/world";
 import { Components } from "shared/components";
+import { getBrokenLegCount } from "../medical/armState";
 
 // ---- tuning (stamina max is 100) ----
 export const DASH_STAMINA_COST = 20;
@@ -38,6 +39,7 @@ export function trySpendStamina(e: Entity, amount: number, now: number): boolean
 
 export function beginSprint(e: Entity): boolean {
 	if (sprinting.has(e) || !canAct(e)) return false;
+	if (getBrokenLegCount(e) > 0) return false;
 	const humanoid = world.get(e, Components.Humanoid);
 	const s = world.get(e, Components.Stamina);
 	if (humanoid === undefined || s === undefined || humanoid.Health <= 0) return false;

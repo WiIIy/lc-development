@@ -13,6 +13,8 @@ export interface IInventoryService {
 	getCurrentHotbarSlot(player: Player): string | undefined;
 	getProfile(player: Player): Profile<ProfileData> | undefined;
 	takeReserve(player: Player, type: AmmoType, wanted: number): number;
+	getProfile(player: Player): Profile<ProfileData> | undefined;
+	dropHeldOnArmBreak(player: Player, hand: Hand): void;
 }
 
 export interface IDamageService {

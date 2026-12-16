@@ -23,7 +23,11 @@ export function weldItemToHand(item: Model, character: Model, hand: Hand, role?:
 	const arm = character.FindFirstChild(hand === "Right" ? "Right Arm" : "Left Arm");
 	if (handle === undefined || !handle.IsA("BasePart") || arm === undefined || !arm.IsA("BasePart")) return false;
 
-	const c0 = getItemC0(item.Name, hand, role === "Crutch" ? "crutch" : undefined) ?? new CFrame();
+	const c0 = getItemC0(item.Name, hand, role === "Crutch" ? "crutch" : undefined);
+	if (c0 === undefined) {
+		print("weirdness in weleditemtohand");
+		return false;
+	}
 
 	// re-welding (hand switch): drop this item's old grip
 	handle.FindFirstChild(GRIP_NAME)?.Destroy();
