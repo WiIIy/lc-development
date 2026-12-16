@@ -1,5 +1,15 @@
 import { InstanceProps } from "@rbxts/react";
 
+// shared or Uistyle
+export const CHIP_COLORS: Record<string, Color3> = {
+	igw: Color3.fromRGB(90, 120, 200),
+	stag: Color3.fromRGB(210, 110, 50),
+	cure: Color3.fromRGB(60, 170, 90),
+	en: Color3.fromRGB(130, 130, 130),
+	coll: Color3.fromRGB(20, 20, 20),
+	pav: Color3.fromRGB(220, 200, 70),
+};
+
 export const UICONSTS = {
 	fontSize: {
 		small: Enum.FontSize.Size12,

@@ -29,4 +29,5 @@ export const defaultProfileData: ProfileData = {
 
 	Ammo: { "45": 30, "7.62": 30 },
 	Deaths: { total: 0, keybind: 0, causes: {} },
+	Chips: {}
 };

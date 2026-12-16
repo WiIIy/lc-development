@@ -1,6 +1,8 @@
 import React, { Element, useRef, useState, useEffect } from "@rbxts/react";
 import { UICONSTS } from "../Uistyle";
 import { UserInputService } from "@rbxts/services";
+import { RemoteEvents } from "client/network";
+import { slotAtMouse } from "./dropTarget";
 
 export type SpareItem = {
 	category: string;
@@ -9,6 +11,7 @@ export type SpareItem = {
 	owned: number;
 	selectedDropAmount: number;
 	ammoType?: AmmoType;
+	itemName: string;
 };
 
 export function SpareItems(props: {
@@ -29,8 +32,15 @@ export function SpareItems(props: {
 		</frame>
 	);
 
+	const chipItems = props.spareItems.filter((i) => i.category === "Chips");
+
 	return (
-		<frame Size={UDim2.fromScale(1, 0.55)} AnchorPoint={new Vector2(0.5, 1)} Position={UDim2.fromScale(0.5, 0.98)}>
+		<frame
+			key="SpareItemsPanel"
+			Size={UDim2.fromScale(1, 0.55)}
+			AnchorPoint={new Vector2(0.5, 1)}
+			Position={UDim2.fromScale(0.5, 0.98)}
+		>
 			<scrollingframe
 				Size={UDim2.fromScale(0.98, 0.98)}
 				AnchorPoint={new Vector2(0.5, 0.5)}
@@ -46,6 +56,7 @@ export function SpareItems(props: {
 				<uilistlayout FillDirection={"Vertical"} SortOrder={"LayoutOrder"} HorizontalAlignment={"Center"} />
 				{ammoItems.size() > 0 && section("Ammo", ammoItems)}
 				{materialItems.size() > 0 && section("Material", materialItems)}
+				{chipItems.size() > 0 && section("Chips", chipItems)}
 			</scrollingframe>
 		</frame>
 	);
@@ -67,6 +78,7 @@ function SpareItemRow(props: SpareItem & { onDrop?: (t: AmmoType, amount: number
 	const barRef = useRef<TextButton>();
 	const [selected, setSelected] = useState(props.selectedDropAmount);
 	const [dragging, setDragging] = useState(false);
+	const [iconDrag, setIconDrag] = useState(false);
 
 	const amount = math.min(selected, props.owned); // owned shrinks after a drop
 	const scaleX = props.owned > 0 ? amount / props.owned : 0;
@@ -92,6 +104,19 @@ function SpareItemRow(props: SpareItem & { onDrop?: (t: AmmoType, amount: number
 		};
 	}, [dragging, props.owned]);
 
+	useEffect(() => {
+		if (!iconDrag) return;
+		const up = UserInputService.InputEnded.Connect((i) => {
+			if (i.UserInputType !== Enum.UserInputType.MouseButton1) return;
+			setIconDrag(false);
+			const slot = slotAtMouse();
+			const isChip = props.category === "Chips";
+			const amt = isChip ? 1 : amount;
+			if (slot !== undefined && amt >= 1) RemoteEvents.requestSpareToSlot.fire(props.itemName, amt, slot);
+		});
+		return () => up.Disconnect();
+	}, [iconDrag, amount]);
+
 	return (
 		<frame Size={new UDim2(1, 0, 0, 40)} BackgroundTransparency={1}>
 			<imagelabel
@@ -100,6 +125,11 @@ function SpareItemRow(props: SpareItem & { onDrop?: (t: AmmoType, amount: number
 				Position={UDim2.fromScale(0.05, 0.5)}
 				AnchorPoint={new Vector2(0, 0.5)}
 				ZIndex={2}
+				Event={{
+					InputBegan: (_, i) => {
+						if (i.UserInputType === Enum.UserInputType.MouseButton1) setIconDrag(true);
+					},
+				}}
 			>
 				<uiaspectratioconstraint AspectRatio={1} />
 			</imagelabel>

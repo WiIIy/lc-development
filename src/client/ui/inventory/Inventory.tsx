@@ -16,6 +16,9 @@ import {
 	BACKPACK_SLOT_NUMBERS,
 	VALID_HOTBAR_SLOTS,
 	OFFHAND_SLOT_NUMBERS,
+	AMMO_BY_ITEM,
+	CHIP_SLOT_NUMBERS,
+	ALL_CHIPS,
 } from "shared/data/items/all";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { SpareItemCategories } from "shared/data/items/stats/ammoStats";
@@ -26,6 +29,7 @@ import { HeldItemStats } from "./HeldItemStats";
 import { inventoryOpenAtom } from "client/clientAtoms";
 import { useAtom } from "@rbxts/react-charm";
 import { useOffhandState } from "../hooks/useOffhandState";
+import { useChipSpares } from "../hooks/useChipSpares";
 
 //Notes
 //add shift clicking
@@ -51,12 +55,26 @@ interface InventoryProps {
 	previewMode?: boolean;
 }
 
+export function useSpare(name: string): number {
+	const [n, setN] = useState((Players.LocalPlayer.GetAttribute(`Spare_${name}`) as number | undefined) ?? 0);
+	useEffect(() => {
+		const c = Players.LocalPlayer.GetAttributeChangedSignal(`Spare_${name}`).Connect(() =>
+			setN((Players.LocalPlayer.GetAttribute(`Spare_${name}`) as number | undefined) ?? 0),
+		);
+		return () => c.Disconnect();
+	}, [name]);
+	return n;
+}
+
 export function Inventory({ previewMode = false }: InventoryProps): Element {
 	const backPackVisible = useAtom(inventoryOpenAtom);
 	const inventoryRef = useRef<Frame>();
 	const hotbarSlotsRef = useRef<Frame>();
 	const backpackSlotsRef = useRef<Frame>();
 	const [modalTrue, setModalTrue] = useState(false);
+
+	const chipHolderRef = useRef<Frame>();
+	const chipSlotLayouts = useSlotLayouts(chipHolderRef, inventoryRef, CHIP_SLOT_NUMBERS, [backPackVisible]);
 
 	const actualStore = useInventoryItems() ?? [];
 
@@ -80,60 +98,41 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 		// Preview items
 	];
 
-	// const spareItems: SpareItem[] = [
-	// 	{
-	// 		category: "Ammo",
-	// 		name: ".45 ACP",
-	// 		icon: "",
-	// 		owned: 45,
-	// 		selectedDropAmount: 38,
-	// 	},
-	// 	{
-	// 		category: "Ammo",
-	// 		name: "7.62 NATO",
-	// 		icon: "",
-	// 		owned: 10,
-	// 		selectedDropAmount: 0,
-	// 	},
-	// 	{
-	// 		category: "Ammo",
-	// 		name: "BB Pellet",
-	// 		icon: "",
-	// 		owned: 10,
-	// 		selectedDropAmount: 0,
-	// 	},
-	// 	{
-	// 		category: "Material",
-	// 		name: "Rusted Nail",
-	// 		icon: "",
-	// 		owned: 10,
-	// 		selectedDropAmount: 7,
-	// 	},
-	// 	{
-	// 		category: "Material",
-	// 		name: "String",
-	// 		icon: "",
-	// 		owned: 30,
-	// 		selectedDropAmount: 1,
-	// 	},
-	// 	{
-	// 		category: "Material",
-	// 		name: "Black Powder",
-	// 		icon: "",
-	// 		owned: 32,
-	// 		selectedDropAmount: 32,
-	// 	},
-	// ];
+	const ITEM_BY_AMMO: Record<string, string> = {};
+	for (const [item, t] of pairs(AMMO_BY_ITEM)) ITEM_BY_AMMO[t] = item;
 
 	const reserves = useAmmoReserves();
-	const spareItems: SpareItem[] = AMMO_TYPES.map((t) => ({
+	const chipSpares = useChipSpares();
+
+	// const spareItems: SpareItem[] = AMMO_TYPES.map((t) => ({
+	// 	category: "Ammo",
+	// 	ammoType: t,
+	// 	name: AMMO_LABEL[t],
+	// 	icon: "",
+	// 	owned: reserves[t],
+	// 	selectedDropAmount: 0,
+	// 	itemName: ITEM_BY_AMMO[t],
+	// }));
+
+	const ammoEntries: SpareItem[] = AMMO_TYPES.map((t) => ({
 		category: "Ammo",
 		ammoType: t,
+		itemName: ITEM_BY_AMMO[t],
 		name: AMMO_LABEL[t],
 		icon: "",
 		owned: reserves[t],
 		selectedDropAmount: 0,
 	}));
+	const chipEntries: SpareItem[] = ALL_CHIPS.map((c) => ({
+		category: "Chips",
+		itemName: c,
+		name: c.upper(),
+		icon: ITEM_ICON_MAP[c] ?? "",
+		owned: chipSpares[c],
+		selectedDropAmount: 1,
+	}));
+	const spareItems = [...ammoEntries, ...chipEntries];
+
 	const handleDropAmmo = (t: AmmoType, amount: number) => RemoteEvents.requestDropAmmo.fire(t, amount);
 
 	let inventoryStore: ItemData[] = [];
@@ -247,7 +246,7 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 		<frame key={"Inventory"} ref={inventoryRef} Size={UDim2.fromScale(1, 1)} BackgroundTransparency={1}>
 			<ItemActionsInfo />
 			<HeldItemStats />
-			<BodyStats visible={backPackVisible || previewMode} />
+			<BodyStats visible={backPackVisible || previewMode} chipRef={chipHolderRef} />
 			<PlayerList previewMode={previewMode} />
 
 			{/*backpack contents background*/}
@@ -313,10 +312,13 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 				const isHotbar = item.slotType === "Hotbar";
 				const isOffhand = item.slotType === "Offhand";
 
+				const isChip = item.slotType === "Chip";
 				let layout = isHotbar
 					? hotbarSlotLayouts[item.slot]
 					: isOffhand
 					? offhandSlotLayouts[item.slot]
+					: isChip
+					? chipSlotLayouts[item.slot]
 					: backpackSlotLayouts[item.slot];
 				if (previewMode && !layout) {
 					layout = {
@@ -329,7 +331,8 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 				const { position, size } = layout;
 				const centerOffset = UDim2.fromOffset(size.X.Offset / 2, size.Y.Offset / 2);
 				const centeredPosition = position.add(centerOffset);
-				const isVisible = isHotbar || isOffhand || (item.slotType === "Backpack" && backPackVisible);
+				const isVisible =
+					isHotbar || isOffhand || ((item.slotType === "Backpack" || isChip) && backPackVisible);
 				// eslint-disable-next-line roblox-ts/lua-truthiness
 				const iconId = ITEM_ICON_MAP[item.name] || "";
 
@@ -348,6 +351,7 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 						initialSize={size}
 						initialPos={centeredPosition}
 						onContext={(item) => RemoteEvents.requestToggleCrutch.fire(item.slot)}
+						onDropSpare={(it) => RemoteEvents.requestSlotToSpare.fire(it.slot)}
 					/>
 				);
 			})}
@@ -431,3 +435,48 @@ export function OffhandSlot(props: { locked: boolean }): Element {
 		</frame>
 	);
 }
+
+// const spareItems: SpareItem[] = [
+// 	{
+// 		category: "Ammo",
+// 		name: ".45 ACP",
+// 		icon: "",
+// 		owned: 45,
+// 		selectedDropAmount: 38,
+// 	},
+// 	{
+// 		category: "Ammo",
+// 		name: "7.62 NATO",
+// 		icon: "",
+// 		owned: 10,
+// 		selectedDropAmount: 0,
+// 	},
+// 	{
+// 		category: "Ammo",
+// 		name: "BB Pellet",
+// 		icon: "",
+// 		owned: 10,
+// 		selectedDropAmount: 0,
+// 	},
+// 	{
+// 		category: "Material",
+// 		name: "Rusted Nail",
+// 		icon: "",
+// 		owned: 10,
+// 		selectedDropAmount: 7,
+// 	},
+// 	{
+// 		category: "Material",
+// 		name: "String",
+// 		icon: "",
+// 		owned: 30,
+// 		selectedDropAmount: 1,
+// 	},
+// 	{
+// 		category: "Material",
+// 		name: "Black Powder",
+// 		icon: "",
+// 		owned: 32,
+// 		selectedDropAmount: 32,
+// 	},
+// ];

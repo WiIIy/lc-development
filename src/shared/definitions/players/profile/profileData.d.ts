@@ -13,6 +13,7 @@ type ProfileData = {
 	TotalPlaytime: number; // seconds
 
 	Deaths: DeathStats;
+	Chips: Record<string, number>;
 };
 
 type DeathStats = { total: number; keybind: number; causes: Record<string, number> };

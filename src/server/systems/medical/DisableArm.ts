@@ -29,7 +29,10 @@ const CRUTCH_WALK: Record<Leg, string> = {
 	"Left Leg": assets["anims/character/medical/crutchL_walk.rbxm"],
 	"Right Leg": assets["anims/character/medical/crutchR_walk.rbxm"],
 };
-const LIMP_WALK = assets["anims/character/holdingItem.rbxm"]; // TODO placeholder
+const CRUTCHLESS_WALK: Record<Leg, string> = {
+	"Left Leg": assets["anims/character/medical/crutchlessL_walk.rbxm"],
+	"Right Leg": assets["anims/character/medical/crutchlessR_walk.rbxm"],
+}; // TODO placeholder
 
 const P = Enum.AnimationPriority;
 const FADE = 0.15;
@@ -121,7 +124,7 @@ export function reconcileArms(playerEntity: Entity, characterOverride?: Model) {
 		const old = legPlans.get(character);
 		legPlans.set(character, {
 			idle: crutched ? CRUTCH_IDLE[leg] : undefined,
-			walk: crutched ? CRUTCH_WALK[leg] : LIMP_WALK,
+			walk: crutched ? CRUTCH_WALK[leg] : CRUTCHLESS_WALK[leg],
 			moving: old?.moving ?? false,
 		});
 		watchMovement(character, humanoid);

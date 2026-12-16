@@ -5,7 +5,7 @@ import { FIREARM_OFFSETS } from "./firearm";
 import { JUNK_OFFSETS } from "./junk";
 import { MEDICAL_OFFSETS } from "./medical";
 import { MELEE_OFFSETS } from "./melee";
-import { THROWABLE_OFFSETS } from "./throwable";
+import { CHIP_OFFSETS, THROWABLE_OFFSETS } from "./throwable";
 
 /** Every offset is authored for the RIGHT arm. Left is derived by mirroring. */
 // src/shared/data/items/c0offsets.ts
@@ -17,6 +17,7 @@ const RIGHT_HAND_OFFSETS: Record<string, C0Offset> = {
 	...FIREARM_OFFSETS,
 	...MEDICAL_OFFSETS,
 	...FIRE_OFFSETS,
+	...CHIP_OFFSETS,
 	...JUNK_OFFSETS,
 };
 

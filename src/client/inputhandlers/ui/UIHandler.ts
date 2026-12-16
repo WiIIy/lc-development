@@ -41,28 +41,28 @@ export const UIHandlers: Partial<Record<Action, (char: Character, input: InputOb
 		medicalViewActive(!medicalViewActive());
 	},
 
-	[Action.DebugTracks]: (char, input, active) => {
-		if (!active) return;
-		const animator = AnimationUtils.getAnimator(Players.LocalPlayer.Character!);
-		const vm = Workspace.CurrentCamera!.FindFirstChild("BaseViewmodel") as Model;
-		const animator2 = AnimationUtils.getAnimator(vm);
-		const tracks = animator?.GetPlayingAnimationTracks();
-		const vmtracks = animator2?.GetPlayingAnimationTracks();
-		print("===Character===");
-		tracks?.forEach((track) => {
-			const animId = track.Animation?.AnimationId;
-			const id = animId?.split("=")[1];
+	// [Action.DebugTracks]: (char, input, active) => {
+	// 	if (!active) return;
+	// 	const animator = AnimationUtils.getAnimator(Players.LocalPlayer.Character!);
+	// 	const vm = Workspace.CurrentCamera!.FindFirstChild("BaseViewmodel") as Model;
+	// 	const animator2 = AnimationUtils.getAnimator(vm);
+	// 	const tracks = animator?.GetPlayingAnimationTracks();
+	// 	const vmtracks = animator2?.GetPlayingAnimationTracks();
+	// 	print("===Character===");
+	// 	tracks?.forEach((track) => {
+	// 		const animId = track.Animation?.AnimationId;
+	// 		const id = animId?.split("=")[1];
 
-			print(id, track.Animation?.Name, track.Priority);
-		});
-		print("===Viewmodel===");
-		vmtracks?.forEach((track) => {
-			const animId = track.Animation?.AnimationId;
-			const id = animId?.split("=")[1];
+	// 		print(id, track.Animation?.Name, track.Priority);
+	// 	});
+	// 	print("===Viewmodel===");
+	// 	vmtracks?.forEach((track) => {
+	// 		const animId = track.Animation?.AnimationId;
+	// 		const id = animId?.split("=")[1];
 
-			print(id, track.Animation?.Name, track.Priority);
-		});
-	},
+	// 		print(id, track.Animation?.Name, track.Priority);
+	// 	});
+	// },
 	[Action.DebugMenu]: (char, input, active) => {
 		if (active) {
 			debugMenuDisplaying(!debugMenuDisplaying);

@@ -335,6 +335,13 @@ export class MedicalViewController implements OnStart, OnRender {
 			this.sinceSent = 0;
 			RemoteEvents.neckMovement.fire(j.neck.C0, j.right.C0, j.left.C0);
 		}
+
+		const [, bodyYaw] = j.torso.CFrame.ToOrientation();
+		const bodyRot = CFrame.Angles(0, bodyYaw, 0);
+		const origin = j.torso.Position.add(new Vector3(0, 1.5, 0)).add(bodyRot.VectorToWorldSpace(medicalCam.offset));
+		cam.CameraType = Enum.CameraType.Scriptable;
+		cam.CFrame = new CFrame(origin).mul(CFrame.Angles(0, bodyYaw + medicalCam.yaw, 0)).mul(CFrame.Angles(medicalCam.pitch, 0, 0));
+		cam.FieldOfView = medicalCam.fov;
 	}
 
 	/** One-bone IK. Returns the C0 that makes the arm's hand tip point at the cursor. */

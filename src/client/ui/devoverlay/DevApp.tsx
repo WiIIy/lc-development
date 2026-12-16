@@ -8,7 +8,7 @@ import { DebugUI } from "../debug/DebugUI";
 export function DevApp(): Element {
 	return (
 		<frame key="DevRoot" Size={UDim2.fromScale(1, 1)} BackgroundTransparency={1}>
-			<BindsList />
+			{/* <BindsList /> */}
 			<DevOverlay />
 			<CmdList />
 			<DebugUI />

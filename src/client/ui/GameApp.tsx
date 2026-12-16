@@ -11,6 +11,7 @@ import { useMedicalView } from "./hooks/useMedicalView";
 import { medicalViewActive } from "client/clientAtoms";
 import { useAtomValue } from "./hooks/useAtomValue";
 import { MedicalMenu } from "./medical/MedicalMenu";
+import { RightColumn } from "./rightcolumn/RightColumn";
 
 interface GameAppProps {
 	previewMode?: boolean;
@@ -30,6 +31,7 @@ export function GameApp({ previewMode = false }: GameAppProps): Element {
 			{!medical && <Inventory previewMode={previewMode} />}
 			{!medical && <PlayerStats previewMode={previewMode} />}
 			<Monologue />
+			<RightColumn />
 			{!medical && <Crosshair />}
 			{medical && <MedicalMenu />}
 			{/* <ItemStatDisplay /> */}

@@ -14,6 +14,7 @@ export interface RawItemConfig {
 	handRequirement?: HandRequirement; // Defaults to "OneHanded"
 	canBeDualWielded?: boolean; // Defaults to false
 	canBeCrutch?: boolean; // Defaults to false
+	isChip?: boolean; // Defaults to false
 }
 
 export interface ItemMetadata {
@@ -22,6 +23,7 @@ export interface ItemMetadata {
 	handRequirement: HandRequirement;
 	canBeDualWielded: boolean;
 	canBeCrutch: boolean;
+	isChip: boolean;
 }
 
 const RAW_ITEMS: Record<string, RawItemConfig> = {
@@ -42,6 +44,13 @@ const RAW_ITEMS: Record<string, RawItemConfig> = {
 	Molotov: { canBeDualWielded: true },
 	Lighter: { canBeDualWielded: true },
 	Walkman: { canBeDualWielded: true },
+
+	igw: { isChip: true },
+	stag: { isChip: true },
+	cure: { isChip: true },
+	en: { isChip: true },
+	coll: { isChip: true },
+	pav: { isChip: true },
 };
 
 // Resolved registry with guaranteed defaults
@@ -54,6 +63,7 @@ for (const [id, raw] of pairs(RAW_ITEMS)) {
 		handRequirement: raw.handRequirement ?? "OneHanded",
 		canBeDualWielded: raw.canBeDualWielded ?? false,
 		canBeCrutch: raw.canBeCrutch ?? false,
+		isChip: raw.isChip ?? false,
 	};
 }
 
@@ -94,7 +104,8 @@ const isBare = (n: string | undefined) => n === undefined || n === "" || n === "
 export function getLoadoutMode(main: string | undefined, off: string | undefined, role: OffhandRole): LoadoutMode {
 	if (role === "Crutch") return "Crutch";
 	if (role !== "Akimbo") return "Single";
-	const a = kindOf(main ?? ""), b = kindOf(off ?? "");
+	const a = kindOf(main ?? ""),
+		b = kindOf(off ?? "");
 	if (isBare(main)) return b === "Gun" ? "FistsGun" : b === "Other" ? "UtilFists" : "Single";
 	if (a === "Gun" && b === "Gun") return "GunGun";
 	if (a === "Melee" && b === "Melee") return "MeleeMelee";
@@ -120,3 +131,5 @@ export function getOffhandSkills(role: OffhandRoleName): SkillClass[] {
 export function canBeCrutch(name: string): boolean {
 	return ITEM_METADATA[name]?.canBeCrutch === true;
 }
+
+export const isChip = (n: string) => ITEM_METADATA[n]?.isChip === true;

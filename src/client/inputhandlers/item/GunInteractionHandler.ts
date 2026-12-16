@@ -33,8 +33,8 @@ export const GunInteractionHandlers: Partial<
 		}
 		if (anyMagOut()) return;
 		const m = getMode();
-		if (m !== "Single" && m !== "FistsGun") return;
-		for (const hand of gunHands(m)) setAim(hand, true, Action.AimGun);
+		if (m !== "Single" && m !== "FistsGun" && m !== "Crutch") return;
+		// for (const hand of gunHands(m)) setAim(hand, true, Action.AimGun);
 		for (const hand of gunHands("Single")) setAim(hand, true, Action.AimGun);
 	},
 	[Action.AimMiddle]: (char, input, active) => {

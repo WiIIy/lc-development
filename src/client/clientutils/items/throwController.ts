@@ -292,6 +292,7 @@ function playMolotovLighting(hand: Hand) {
 	const other = cloneInHand(hand);
 	setHidden(other, true);
 	const lighter = ItemAssets["Lighter"]?.Clone();
+	const molotov = character.FindFirstChild("Molotov");
 	if (lighter !== undefined) {
 		lighter.SetAttribute(CLIENT_CLONE_ATTRIBUTE, true);
 		prepareItemModel(lighter);
@@ -320,6 +321,7 @@ function playMolotovLighting(hand: Hand) {
 		if (lit) return;
 		lit = true;
 		click(); // never light the molotov without the lighter flame
+		(molotov?.FindFirstChild("handle")?.FindFirstChild("fire") as Sound | undefined)?.Play();
 		RemoteEvents.lightMarker.fire("light");
 	};
 	track?.GetMarkerReachedSignal("click").Connect(click);

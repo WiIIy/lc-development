@@ -169,24 +169,24 @@ class StartUpService implements OnStart {
 				// server.set_networked(fistsEntity);
 
 				const defaultDebuffs: StatusEffect[] = [
-					{
-						id: "Fracture",
-						bodyPart: "Right Leg",
-						startTime: os.time(),
-						type: "debuff",
-					},
+					// {
+					// 	id: "Fracture",
+					// 	bodyPart: "Right Leg",
+					// 	startTime: os.time(),
+					// 	type: "debuff",
+					// },
 					// {
 					// 	id: "Fracture",
 					// 	bodyPart: "Right Arm",
 					// 	startTime: os.time(),
 					// 	type: "debuff",
 					// },
-					{
-						id: "Bleeding",
-						bodyPart: "Left Leg",
-						startTime: os.time(),
-						type: "debuff",
-					},
+					// {
+					// 	id: "Bleeding",
+					// 	bodyPart: "Left Leg",
+					// 	startTime: os.time(),
+					// 	type: "debuff",
+					// },
 					// {
 					// 	id: "Blindness",
 					// 	bodyPart: "Left Eye", //commented for being annoying

@@ -2,7 +2,7 @@
 import { Service, OnStart } from "@flamework/core";
 import { Entity, Name } from "@rbxts/jecs";
 import { Workspace } from "@rbxts/services";
-import { ref } from "@willy/jecs-utils";
+import { observer, ref } from "@willy/jecs-utils";
 import { RemoteEvents } from "server/network";
 import Components from "shared/components";
 import world from "shared/world";
@@ -53,6 +53,10 @@ export class MedicalService implements OnStart {
 	private buttonSelections = new Map<BasePart, ButtonSelection>();
 	private armStates = new Map<Entity, { Right: boolean; Left: boolean }>();
 
+	private expiry = new Map<Entity, thread>();
+	private writing = false;
+
+
 	onStart(): void {
 		RemoteEvents.requestMedicalAction.connect((player, action) => this.handle(player, action));
 		RemoteEvents.requestMedicalLogHistory.connect((player) => {
@@ -71,12 +75,12 @@ export class MedicalService implements OnStart {
 		RemoteEvents.requestToggleCrutch.connect((player, slot) => this.toggleCrutch(player, slot));
 
 
-		task.spawn(() => {
-			// eslint-disable-Next-line no-constant-condition
-			while (true) {
-				task.wait(POLL);
-				this.tick();
-			}
+		observer(world.query(Components.ActiveStatusEffects), (e) => {
+			if (this.writing) return;
+			const effects = world.get(e, Components.ActiveStatusEffects) ?? [];
+			if (!this.snapshots.has(e)) { this.snapshots.set(e, effects); }
+			else this.diffAndLog(e, effects, "external");
+			this.scheduleExpiry(e, effects);
 		});
 	}
 
@@ -147,34 +151,15 @@ export class MedicalService implements OnStart {
 	/** every write in this service goes through here */
 	private writeEffects(e: Entity, list: StatusEffect[], reason: ChangeReason, actor?: Player) {
 		if (!this.snapshots.has(e)) this.snapshots.set(e, world.get(e, Components.ActiveStatusEffects) ?? []);
-		world.set(e, Components.ActiveStatusEffects, list);
+		this.writing = true;
+		world.set(e, Components.ActiveStatusEffects, list); // observer runs inside this call and sees writing = true
+		this.writing = false;
 		reconcileArms(e);
+		
 		const plr = world.get(e, Components.Player);
-		if (plr !== undefined) ServerContext.InventoryService?.syncClientInventory(plr);
+		this.afterEffectsChanged(e);
 		this.diffAndLog(e, list, reason, actor);
-	}
-
-	private tick() {
-		const now = os.time();
-		const all: [Entity, StatusEffect[]][] = [];
-		for (const [e, effects] of world.query(Components.ActiveStatusEffects)) all.push([e, effects]);
-
-		for (const [e, effects] of all) {
-			const alive = effects.filter(
-				(s) => s.durationLeft === undefined || s.startTime === undefined || now < s.startTime + s.durationLeft,
-			);
-			if (alive.size() !== effects.size()) {
-				this.writeEffects(e, alive, "expired");
-			} else if (this.snapshots.has(e)) {
-				// catches writes from other systems, but only for entities we already track
-				const snap = this.snapshots.get(e)!;
-				if (snap.size() !== effects.size() || effects.some((s, i) => keyOf(s) !== keyOf(snap[i]))) {
-					this.diffAndLog(e, effects, "external");
-				}
-			} else {
-				this.snapshots.set(e, effects); // first sighting: baseline, no log spam for default debuffs
-			}
-		}
+		this.scheduleExpiry(e, list);
 	}
 
 	// ---------- actions ----------
@@ -210,8 +195,8 @@ export class MedicalService implements OnStart {
 		const Next = list.filter((s) => !((s.id as string) === effect && parts.includes(s.bodyPart as string)));
 		if (Next.size() === list.size()) return; // nothing was active
 
-		world.set(e, Components.ActiveStatusEffects, Next);
-		reconcileArms(e); // only matters for players, harmless for npcs without a Player component
+		// world.set(e, Components.ActiveStatusEffects, Next);
+		// reconcileArms(e); // only matters for players, harmless for npcs without a Player component
 		this.writeEffects(e, Next, "removed", player);
 	}
 
@@ -384,5 +369,25 @@ export class MedicalService implements OnStart {
 			if (!prev[hand] && now[hand]) inv.dropHeldOnArmBreak(plr, hand);
 		}
 		inv.syncClientInventory(plr);
+	}
+
+
+	private scheduleExpiry(e: Entity, list: StatusEffect[]) {
+		const old = this.expiry.get(e);
+		if (old !== undefined) task.cancel(old);
+		const now = os.time();
+		let Next = math.huge;
+		for (const s of list)
+			if (s.durationLeft !== undefined && s.startTime !== undefined)
+				Next = math.min(Next, s.startTime + s.durationLeft - now);
+		if (Next === math.huge) { this.expiry.delete(e); return; }
+		this.expiry.set(e, task.delay(math.max(Next, 0) + 0.05, () => {
+			this.expiry.delete(e);
+			const cur = world.get(e, Components.ActiveStatusEffects) ?? [];
+			const t = os.time();
+			const alive = cur.filter((s) => s.durationLeft === undefined || s.startTime === undefined || t < s.startTime + s.durationLeft);
+			if (alive.size() !== cur.size()) this.writeEffects(e, alive, "expired");
+			else this.scheduleExpiry(e, cur);
+		}));
 	}
 }

@@ -36,7 +36,7 @@ export const MELEE_BASE_ACTIONS: ItemActionDefinition[] = [
 ];
 
 export const THROWABLE_BASE_ACTIONS: ItemActionDefinition[] = [
-	{ trigger: { type: "Raw", key: "RMB (hold)" }, description: "Throw" },
+	{ trigger: { type: "Raw", key: "T (hold)" }, description: "Throw" },
 ];
 
 // --- SPECIFIC OVERRIDES & ADDITIONS ---

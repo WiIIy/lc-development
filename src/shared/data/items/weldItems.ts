@@ -21,12 +21,13 @@ export function prepareItemModel(item: Model) {
 export function weldItemToHand(item: Model, character: Model, hand: Hand, role?: OffhandRole): boolean {
 	const handle = item.FindFirstChild("handle");
 	const arm = character.FindFirstChild(hand === "Right" ? "Right Arm" : "Left Arm");
+	// print(handle, arm);
 	if (handle === undefined || !handle.IsA("BasePart") || arm === undefined || !arm.IsA("BasePart")) return false;
 
 	const c0 = getItemC0(item.Name, hand, role === "Crutch" ? "crutch" : undefined);
 	if (c0 === undefined) {
 		print("weirdness in weleditemtohand");
-		return false;
+		// return false;
 	}
 
 	// re-welding (hand switch): drop this item's old grip
@@ -36,7 +37,7 @@ export function weldItemToHand(item: Model, character: Model, hand: Hand, role?:
 	motor.Name = GRIP_NAME;
 	motor.Part0 = arm;
 	motor.Part1 = handle;
-	motor.C0 = c0;
+	motor.C0 = c0 ? c0 : new CFrame(0, 0, 0);
 	motor.Parent = handle;
 	return true;
 }

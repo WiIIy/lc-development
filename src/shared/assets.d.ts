@@ -46,6 +46,8 @@ declare const assets: {
 	"anims/character/medical/crutchL_walk.rbxm": string
 	"anims/character/medical/crutchR_idle.rbxm": string
 	"anims/character/medical/crutchR_walk.rbxm": string
+	"anims/character/medical/crutchlessL_walk.rbxm": string
+	"anims/character/medical/crutchlessR_walk.rbxm": string
 	"anims/character/medical/idle_painLarm.rbxm": string
 	"anims/character/medical/idle_painRarm.rbxm": string
 	"anims/character/medical/stiff_left.rbxm": string

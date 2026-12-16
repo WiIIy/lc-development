@@ -19,6 +19,8 @@ ALL_FIREARMS,
 EMPTY_ITEM_NAME,
 VALID_HOTBAR_SLOTS,
 OFFHAND_SLOT,
+CHIP_SLOT,
+AMMO_BY_ITEM,
 } from "shared/data/items/all";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { ItemAssets } from "shared/data/items/modelassets";
@@ -34,7 +36,7 @@ import { applyLimbMovement, CRUTCH_HAND_ATTRIBUTE, crutchHandOf, getBrokenLegCou
 import { getSkillsForItem, SkillClass } from "shared/data/items/SkillRegistry";
 import { canPickUpItem, clearDeathDrop } from "shared/utils/world/dropOwnership";
 import { EQUIPPED_CLONE_ATTRIBUTE } from "shared/utils/npc/attack/npcHeldWeapon";
-import { canBeCrutch, canGoOffhand, getOffhandRole, getOffhandSkills } from "shared/data/items/itemRegistry";
+import { canBeCrutch, canGoOffhand, getOffhandRole, getOffhandSkills, isChip } from "shared/data/items/itemRegistry";
 import { publishHandAmmo } from "shared/utils/akimbo/akimboHands";
 import { Akimbo } from "shared/skills/gun/akimbo";
 import { AMMO_LABEL, AMMO_TYPES, ammoAttribute, INFINITE_AMMO_ATTRIBUTE, INFINITE_AMMO_COUNT } from "shared/data/items/stats/ammoTypes";
@@ -50,6 +52,11 @@ export const DataStore = ProfileStore.New(PROFILE_STORE_NAME, defaultProfileData
 
 export const Profiles = new Map<Player, Profile<ProfileData> | undefined>();
 const SessionStart = new Map<Player, number>();
+
+const slotTypeOf = (s: string): SlotType => {
+	const c = s.sub(1, 1);
+	return c === "B" ? "Backpack" : c === "O" ? "Offhand" : c === "C" ? "Chip" : "Hotbar";
+};
 
 const FISTS_ID = "fists"; // must match the key in PlayerMeleeWeaponStats
 const fistsEntities = new Set<Entity>(); // placeholder entities we own, so we can clean them up
@@ -262,11 +269,31 @@ export class InventoryService implements OnStart {
 			this.dropAmmo(player, ammoType, amount);
 		});
 
+		RemoteEvents.requestSlotToSpare.connect((player, slot) => {
+			if (!typeIs(slot, "string")) return;
+			this.slotToSpare(player, slot);
+		});
+		RemoteEvents.requestSpareToSlot.connect((player, name, amount, slot) => {
+			if (!typeIs(name, "string") || !typeIs(amount, "number") || !typeIs(slot, "string")) return;
+			this.spareToSlot(player, name, amount, slot);
+		});
+
 		this.registerSlotSwitchGuard((player, pe) => {
 		if (getBrokenLegCount(pe) < 2) return true;
 			const root = player.Character?.PrimaryPart;
 			return root === undefined || new Vector3(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude < 0.5;
 		});
+
+
+		//TODO turn ammo to entity. id rather not do this interception and turn dropped ammo into an entity holding data instead. a world item with ammmo
+		this.registerDropInterceptor((player, _pe, slot) => {
+		const item = this.getProfile(player)?.Data.Items.find((i) => i.slot === slot);
+		if (!item || AMMO_BY_ITEM[item.name] === undefined) return false;
+		const n = item.amount ?? 1;
+		this.slotToSpare(player, slot);
+		this.dropAmmo(player, AMMO_BY_ITEM[item.name], n);
+		return true;
+	});
 	}
 
 	public registerActionGuard(fn: (player: Player, slots: string[]) => boolean) {
@@ -337,6 +364,8 @@ export class InventoryService implements OnStart {
 				profile.Data.Items.push(createEmptyItem(OFFHAND_SLOT, "Offhand"));
 			}
 
+			if (!profile.Data.Items.some((i) => i.slot === CHIP_SLOT)) profile.Data.Items.push(createEmptyItem(CHIP_SLOT, "Chip"));
+
 			//these lines reset your items
 			// profile.Data.Items = defaultProfileData.Items.map((item) => ({ ...item }));
 			// print(profile.Data);
@@ -396,6 +425,8 @@ export class InventoryService implements OnStart {
 			this.clearEquipped(playerEntity);
 			world.set(playerEntity, Components.AnimationQueue, []);
 		}
+		character?.SetAttribute("Chip", (findItemBySlot(profile.Data.Items, CHIP_SLOT) as ItemData | undefined)?.name ?? "");
+
 		this.clearEquipped(playerEntity, Components.OffhandEquipped); // always, independent of main
 		this.publishAmmo(player);
 
@@ -612,9 +643,14 @@ export class InventoryService implements OnStart {
 		const items = profile.Data.Items;
 		const dragged = items.find((i) => i.slot === draggedSlot);
 		const target = items.find((i) => i.slot === targetSlot);
+		
 		if (!dragged || !target || dragged.name === EMPTY_ITEM_NAME) return false;
 		if (targetSlot === OFFHAND_SLOT && !canGoOffhand(dragged.name)) return false;
 		if (draggedSlot === OFFHAND_SLOT && target.name !== EMPTY_ITEM_NAME && !canGoOffhand(target.name)) return false;
+
+		if (targetSlot === CHIP_SLOT && !isChip(dragged.name)) return false;
+		if (draggedSlot === CHIP_SLOT && target.name !== EMPTY_ITEM_NAME && !isChip(target.name)) return false;
+
 		if ((targetSlot === OFFHAND_SLOT || draggedSlot === OFFHAND_SLOT) && player.Character?.GetAttribute("OffhandLocked") === true) return false;
 
 		if (!this.actionGuards.every((g) => g(player, [draggedSlot, targetSlot]))) return false;
@@ -1123,6 +1159,54 @@ export class InventoryService implements OnStart {
 			const held = findItemBySlot(profile.Data.Items, "H" + profile.Data.currentSlot) as ItemData | undefined;
 			if (held !== undefined && held.name !== EMPTY_ITEM_NAME) this.dropSlot(player, "H" + profile.Data.currentSlot);
 		}
+	}
+
+	public getSpare(player: Player, name: string): number {
+		const t = AMMO_BY_ITEM[name];
+		return t !== undefined ? this.getReserve(player, t) : this.getProfile(player)?.Data.Chips[name] ?? 0;
+	}
+	private setSpare(player: Player, name: string, n: number) {
+		const t = AMMO_BY_ITEM[name];
+		if (t !== undefined) { this.setReserve(player, t, n); return; }
+		const p = this.getProfile(player);
+		if (!p) return;
+		p.Data.Chips[name] = math.max(0, n);
+		player.SetAttribute(`Spare_${name}`, p.Data.Chips[name]); // client reads this, no polling
+	}
+
+	public spareToSlot(player: Player, name: string, amount: number, slot: string) {
+		const profile = this.getProfile(player);
+		if (!profile || !typeIs(name, "string") || !typeIs(amount, "number") || amount !== amount) return;
+		const chip = isChip(name);
+		if (!chip && AMMO_BY_ITEM[name] === undefined) return;
+		const have = this.getSpare(player, name);
+		const count = chip ? 1 : math.min(math.floor(amount), have);
+		if (count < 1 || have < 1 || slot === OFFHAND_SLOT) return;
+		if (slot === CHIP_SLOT && !chip) return;
+
+		let target = profile.Data.Items.find((i) => i.slot === slot);
+		if (!target) return;
+		if (slot === CHIP_SLOT && target.name !== EMPTY_ITEM_NAME) { // swap: old chip goes back to spare
+			this.slotToSpare(player, slot);
+			target = profile.Data.Items.find((i) => i.slot === slot)!;
+		}
+		if (target.name !== EMPTY_ITEM_NAME) return; // other slots: empty only
+
+		this.setSpare(player, name, have - count);
+		const idx = profile.Data.Items.indexOf(target);
+		profile.Data.Items[idx] = { slot, slotType: slotTypeOf(slot), name, icon: ITEM_ICON_MAP[name] ?? "", amount: count };
+		this.makeItemToEntity(player, profile.Data.Items[idx], undefined);
+		this.syncClientInventory(player);
+	}
+
+	public slotToSpare(player: Player, slot: string) {
+		const item = this.getProfile(player)?.Data.Items.find((i) => i.slot === slot);
+		if (!item || item.name === EMPTY_ITEM_NAME) return;
+		if (!isChip(item.name) && AMMO_BY_ITEM[item.name] === undefined) return;
+		const n = item.amount ?? 1;
+		const name = item.name;
+		this.removeItemFromProfile(player, slot); // deletes entity, empties slot, syncs
+		this.setSpare(player, name, this.getSpare(player, name) + n);
 	}
 }
 

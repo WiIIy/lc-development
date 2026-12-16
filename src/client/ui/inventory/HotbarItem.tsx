@@ -1,7 +1,8 @@
 /* eslint-disable roblox-ts/lua-truthiness */
 import React, { useState, useRef, Element } from "@rbxts/react";
 import { GuiService, Players, UserInputService } from "@rbxts/services";
-import { UICONSTS } from "../Uistyle";
+import { CHIP_COLORS, UICONSTS } from "../Uistyle";
+import { slotAtMouse, guiUnderMouse, overSpare } from "./dropTarget";
 
 // const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 
@@ -13,6 +14,7 @@ interface HotbarItemProps extends ItemData {
 	initialSize: UDim2;
 	onQuickMove: (item: ItemData) => void;
 	onContext?: (item: ItemData) => void;
+	onDropSpare: (item: ItemData) => void;
 }
 
 const isShiftHeld = () =>
@@ -53,7 +55,6 @@ export function HotbarItem(props: HotbarItemProps): Element {
 			frameRef.current.Position = UDim2.fromOffset(dragOffset.X, dragOffset.Y);
 		}
 	}
-
 	function onDragEnd() {
 		if (!frameRef.current) return;
 
@@ -61,49 +62,20 @@ export function HotbarItem(props: HotbarItemProps): Element {
 		frameRef.current.ZIndex = 10;
 		setDragKey((k) => k + 1);
 
-		const localPlayer = Players.LocalPlayer;
-		const targetPlayerGui = localPlayer?.FindFirstChild("PlayerGui") as PlayerGui | undefined;
+		const targetSlotId = slotAtMouse(frameRef.current);
 
-		// If running in an environment without an accessible PlayerGui (like Storybook), fallback safely
-		if (!targetPlayerGui) {
-			// Reset the item position and exit early
-			Promise.delay(0.05).then(() => {
-				if (frameRef.current) frameRef.current.Position = props.initialPos;
-			});
-			return;
-		}
-
-		const inset = GuiService.GetGuiInset();
-		const mouse = UserInputService.GetMouseLocation().sub(new Vector2(0, inset[0].Y));
-
-		// Use the lazily fetched PlayerGui context here
-		const guiObjects = targetPlayerGui.GetGuiObjectsAtPosition(mouse.X, mouse.Y);
-		const validTargets = guiObjects.filter((g) => g !== frameRef.current);
-
-		let dropTargetFound = false;
-
-		for (const targetGui of validTargets) {
-			const hotbarSlot = getSlotIdFromName(targetGui.Name, "HotbarSlot", "H");
-			const hotbarItem = getSlotIdFromName(targetGui.Name, "HotbarItem", "H");
-			const backpackSlot = getSlotIdFromName(targetGui.Name, "BackpackSlot", "B");
-			const backpackItem = getSlotIdFromName(targetGui.Name, "BackpackItem", "B");
-
-			const offhandSlot = getSlotIdFromName(targetGui.Name, "OffhandSlot", "O");
-			const offhandItem = getSlotIdFromName(targetGui.Name, "OffhandItem", "O");
-			const targetSlotId = hotbarSlot || hotbarItem || backpackSlot || backpackItem || offhandSlot || offhandItem;
-
-			// const targetSlotId = hotbarSlot || hotbarItem || backpackSlot || backpackItem;
-
-			if (targetSlotId) {
-				props.onDrop(props, targetSlotId);
-				dropTargetFound = true;
-				break;
-			}
-		}
-
-		if (!dropTargetFound) {
-			const isOverContainer = validTargets.some(
-				(g) => g.Name === "Hotbar slots" || g.Name === "BackpackContainer" || g.Name === "OffhandHolder",
+		if (targetSlotId !== undefined) {
+			props.onDrop(props, targetSlotId);
+		} else if (overSpare(frameRef.current)) {
+			props.onDropSpare(props); //not set yet. im not sure whats this supposed to do.
+		} else {
+			const under = guiUnderMouse(frameRef.current);
+			const isOverContainer = under.some(
+				(g) =>
+					g.Name === "Hotbar slots" ||
+					g.Name === "BackpackContainer" ||
+					g.Name === "OffhandHolder" ||
+					g.Name === "ChipHolder",
 			);
 			if (!isOverContainer) {
 				props.onDropGround(props);
@@ -130,6 +102,8 @@ export function HotbarItem(props: HotbarItemProps): Element {
 		if (!isShiftHeld() || isEmpty) return;
 		props.onQuickMove(props);
 	}
+
+	const noIcon = props.icon === "";
 
 	return (
 		<frame
@@ -167,6 +141,7 @@ export function HotbarItem(props: HotbarItemProps): Element {
 					BackgroundTransparency={1}
 					AnchorPoint={new Vector2(0.5, 0.5)}
 					Position={UDim2.fromScale(0.5, 0.5)}
+					BackgroundColor3={CHIP_COLORS[props.name] ?? UICONSTS.color.darkgray}
 				>
 					{/* displays item amount if stackable */}
 					{props.amount !== undefined && props.amount > 1 && (

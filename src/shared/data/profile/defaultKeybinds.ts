@@ -15,7 +15,7 @@ export enum Action {
 
 	Grenade = "Grenade", //G
 	ThrowMode = "ThrowMode", //F
-	ThrowItem = "ThrowItem", //LMB
+	ThrowItem = "ThrowItem", //T
 	GrapplingHook = "GrapplingHook", //G
 	Chainsaw = "Chainsaw", //F
 	LightMolotov = "LightMolotov", //F
@@ -121,7 +121,7 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	//items
 	[Action.Grenade]: [Enum.KeyCode.G],
 	[Action.ThrowMode]: [Enum.KeyCode.F],
-	[Action.ThrowItem]: [Enum.UserInputType.MouseButton2], //this model tolerates binds which are the exact same
+	[Action.ThrowItem]: [Enum.KeyCode.T], //this model tolerates binds which are the exact same
 	[Action.GrapplingHook]: [Enum.KeyCode.G],
 	[Action.Chainsaw]: [Enum.KeyCode.F],
 	[Action.LightMolotov]: [Enum.KeyCode.F],

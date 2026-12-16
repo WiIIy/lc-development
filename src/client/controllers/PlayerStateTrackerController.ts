@@ -17,6 +17,9 @@ import {
 	playerListAtom,
 	bloodPressureAtom,
 	bloodVolumeAtom,
+	speedAtom,
+	healthRegenAtom,
+	saturationAtom,
 } from "client/clientAtoms";
 import world, { replicator } from "shared/world";
 import { ClientContext } from "shared/ClientContext";
@@ -150,6 +153,14 @@ export class PlayerStateController implements OnStart, OnRender {
 		observer(world.query(Components.ActiveStatusEffects), () => this.markPlayerListDirty());
 		observer(world.query(Components.Ally), () => this.markPlayerListDirty());
 
+		const localOnly = (e: Entity) => e === ref.find(Players.LocalPlayer);
+		observer(world.query(Components.Saturation), (e) => {
+			if (localOnly(e)) saturationAtom(world.get(e, Components.Saturation) ?? 1);
+		});
+		observer(world.query(Components.HealthRegenRate), (e) => {
+			if (localOnly(e)) healthRegenAtom(world.get(e, Components.HealthRegenRate) ?? 0);
+		});
+
 		Players.PlayerRemoving.Connect((leaving) => this.refreshPlayerList(leaving));
 
 		subscribe(playerActionAtom, (now, prev) => {
@@ -255,6 +266,8 @@ export class PlayerStateController implements OnStart, OnRender {
 		this.humanoid = char.WaitForChild("Humanoid") as Humanoid;
 		this.setMovementState("idle");
 		this.setActionState("idle");
+
+		this.humanoid.Running.Connect((s) => speedAtom(math.round(s)));
 	}
 
 	/** Flattens a vector onto the XZ plane and normalizes it. */

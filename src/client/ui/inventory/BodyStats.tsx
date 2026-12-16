@@ -1,6 +1,6 @@
 import React, { Element, useState, useEffect } from "@rbxts/react";
 import { useAtom } from "@rbxts/react-charm";
-import { activeStatusEffectsAtom } from "client/clientAtoms";
+import { activeStatusEffectsAtom, medicalSitting, medicalViewActive } from "client/clientAtoms";
 import { UICONSTS } from "../Uistyle";
 
 // Helper to check if a specific body part is affected by the list of statusEffects
@@ -111,7 +111,7 @@ function BodyPart({ name, size, position, anchorPoint, statusEffects, isSelected
 	);
 }
 
-export function BodyStats(props: { visible: boolean }) {
+export function BodyStats(props: { visible: boolean; chipRef: React.MutableRefObject<Frame | undefined> }) {
 	const statusEffects = useAtom(activeStatusEffectsAtom);
 	const [selectedPart, setSelectedPart] = useState<string | undefined>(undefined);
 
@@ -205,6 +205,40 @@ export function BodyStats(props: { visible: boolean }) {
 					onSelect={setSelectedPart}
 				/>
 			</imagelabel>
+
+			<frame
+				key="ChipHolder"
+				ref={props.chipRef}
+				Size={UDim2.fromScale(0.2, 0.17)}
+				Position={UDim2.fromScale(1.03, 0.02)}
+				BackgroundColor3={UICONSTS.color.darkgray}
+				BorderSizePixel={1}
+			>
+				<frame key="ChipSlot_C1" Size={UDim2.fromScale(1, 1)} BackgroundTransparency={1} />
+				<uiaspectratioconstraint AspectRatio={1} />
+			</frame>
+			<textbutton
+				Text="Sit"
+				Size={UDim2.fromScale(0.2, 0.1)}
+				Position={UDim2.fromScale(1.03, 0.8)}
+				Event={{
+					Activated: () => {
+						medicalSitting(true);
+						medicalViewActive(true);
+					},
+				}}
+			/>
+			<textbutton
+				Text="Med"
+				Size={UDim2.fromScale(0.2, 0.1)}
+				Position={UDim2.fromScale(1.03, 0.92)}
+				Event={{
+					Activated: () => {
+						medicalSitting(false);
+						medicalViewActive(true);
+					},
+				}}
+			/>
 		</frame>
 	);
 }

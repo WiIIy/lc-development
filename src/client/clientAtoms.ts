@@ -17,6 +17,9 @@ export const currentHealthAtom = atom<number>(80);
 export const currentBloodAtom = atom<number>(80);
 export const currentStaminaAtom = atom<number>(80);
 
+export const saturationAtom = atom(1);
+export const healthRegenAtom = atom(0);
+
 export const bloodPressureAtom = atom<BloodPressureData>({ systolic: 120, diastolic: 80 });
 export const bloodVolumeAtom = atom(5);
 export const inventoryOpenAtom = atom(false); // true while Tab is held
@@ -34,6 +37,8 @@ export const custom_color_mid_dark = atom<Color3>(new Color3(0.25, 0.25, 0.25));
 export const custom_color_mid = atom<Color3>(new Color3(0.5, 0.5, 0.5));
 export const custom_color_mid_light = atom<Color3>(new Color3(0.75, 0.75, 0.75));
 export const custom_color_light = atom<Color3>(new Color3(1, 1, 1));
+
+export const speedAtom = atom(0);
 
 export const playerActionAtom = atom<PlayerBehaviorState>({
 	movementState: "idle",

@@ -34,14 +34,16 @@ const every_bind_ever: string[] = [
 	// "L   - Loadout Selector",
 ];
 
-export function BindsList(): Element {
+export function BindsList(props: { visible: boolean }): Element {
 	return (
 		<frame
+			Visible={props.visible}
 			BackgroundTransparency={0.1}
-			Position={UDim2.fromScale(0.8)}
-			Size={UDim2.fromScale(0.15, 0)}
+			Size={UDim2.fromScale(1, 0)}
 			BackgroundColor3={new Color3(1, 1, 1)}
 			AutomaticSize={"Y"}
+			Position={UDim2.fromScale(0.5,0.5)}
+			AnchorPoint={new Vector2(0.5, 0.5)}
 		>
 			<uilistlayout HorizontalAlignment={"Center"} SortOrder={"LayoutOrder"} />
 			{every_bind_ever.map((bind) => (
