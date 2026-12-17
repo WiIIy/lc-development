@@ -28,6 +28,8 @@ const FIRE_DURATION = 10;
 const FIRE_DPS = 10;
 const FIRE_TICK = 0.5;
 const BURN_LINGER = 3;
+const UPDATE_INTERVAL = 0.1;
+const litQuery = world.query(Components.Lit).cached();
 
 type Held = { entity: Entity; name: string; slot: string; offhand: boolean };
 // type Charge = { entity: Entity; started: number };
@@ -56,6 +58,10 @@ export class ThrowService implements OnStart {
 	private readonly lighting = new Map<Player, { click: () => void; light: () => void }>();
 	private readonly repeat = new Set<Entity>();
 	private readonly lighterReadyAt = new Map<Entity, number>();
+
+	private readonly owners = new Map<Entity, Player>();
+	private readonly equipped = new Set<Entity>();
+	private elapsed = 0;
 
 	constructor(private readonly inventory: InventoryService, private readonly worldItemService: WorldItemService,) {}
 
@@ -116,7 +122,12 @@ export class ThrowService implements OnStart {
 			this.lighting.delete(player);
 		});
 
-		RunService.Heartbeat.Connect(() => this.update());
+		RunService.Heartbeat.Connect((dt) => {
+			this.elapsed += dt;
+			if (this.elapsed < UPDATE_INTERVAL) return;
+			this.elapsed = 0;
+			this.update();
+		});
 	}
 
 	// ------------------------------- queries -------------------------------
@@ -593,36 +604,41 @@ export class ThrowService implements OnStart {
 
 	// ------------------------------- per frame -------------------------------
 
+	private showEffects(model: Model, lit: boolean) {
+		if (this.shownEffects.get(model) === lit) return;
+		this.shownEffects.set(model, lit);
+		setEffects(model, lit);
+	}
+
 	private update() {
-		const owners = new Map<Entity, { player: Player; slot: string }>();
-		const equipped = new Set<Entity>();
+		const owners = this.owners;
+		const equipped = this.equipped;
+		owners.clear();
+		equipped.clear();
+
 		for (const player of Players.GetPlayers()) {
 			const playerEntity = ref.find(player);
 			if (playerEntity === undefined) continue;
-			for (const e of world.get(playerEntity, Components.Inventory) ?? []) {
-				owners.set(e, { player, slot: world.get(e, Components.InventoryItem)?.slot ?? "" });
-			}
-			for (const offhand of [false, true]) {
-				const item = this.held(player, offhand);
-				if (item === undefined) continue;
-				equipped.add(item.entity);
-				const model = world.get(item.entity, Components.ItemModel);
-				if (model === undefined) continue;
-				const lit = world.has(item.entity, Components.Lit);
-				if (this.shownEffects.get(model) !== lit) {
-					this.shownEffects.set(model, lit);
-					setEffects(model, lit);
-				}
-				if (lit && item.name === "Lighter") this.igniteOil(playerEntity, model.GetPivot().Position);
-			}
-		}
-		for (const [model] of this.shownEffects) if (model.Parent === undefined) this.shownEffects.delete(model);
+			for (const e of world.get(playerEntity, Components.Inventory) ?? []) owners.set(e, player);
 
-		// a lighter that is put away goes out
-		for (const [e] of owners) {
-			if (equipped.has(e) || !world.has(e, Components.Lit)) continue;
-			world.remove(e, Components.Lit);
+			for (const relation of [Components.CurrentlyEquipped, Components.OffhandEquipped]) {
+				const e = world.target(playerEntity, relation);
+				if (e === undefined) continue;
+				equipped.add(e);
+				const model = world.get(e, Components.ItemModel);
+				if (model === undefined) continue;
+				const lit = world.has(e, Components.Lit);
+				this.showEffects(model, lit);
+				if (lit && world.get(e, Name) === "Lighter") this.igniteOil(playerEntity, model.GetPivot().Position);
+			}
 		}
+
+		// a lighter that is put away goes out. Collect first: don't change components mid-query
+		const putAway: Entity[] = [];
+		for (const [e] of litQuery) {
+			if (owners.has(e) && !equipped.has(e)) putAway.push(e);
+		}
+		for (const e of putAway) world.remove(e, Components.Lit);
 
 		for (const [e, attacker] of this.litWorld) {
 			const model = this.worldModels.get(e);
@@ -630,36 +646,45 @@ export class ThrowService implements OnStart {
 				this.litWorld.delete(e);
 				continue;
 			}
-			setEffects(model, true);
-			if (model.Name === "Lighter") setLighterCap(model, true, false);
+			if (this.shownEffects.get(model) !== true) {
+				this.showEffects(model, true);
+				if (model.Name === "Lighter") setLighterCap(model, true, false);
+			}
 			this.igniteOil(attacker, model.GetPivot().Position);
 		}
 
-		for (const [e] of this.sounds) {
+		for (const [e, sound] of this.sounds) {
 			if (!world.contains(e)) {
 				this.stopMusic(e);
 				continue;
 			}
 			const owner = owners.get(e);
 			if (owner !== undefined) {
-				const sound = this.sounds.get(e)!;
-				if (owner.slot.sub(1, 1) === "B") {
+				const slot = world.get(e, Components.InventoryItem)?.slot ?? "";
+				if (slot.sub(1, 1) === "B") {
 					this.setMuffled(sound, true); // keeps playing, quiet
 				} else {
 					// pulled back out of the backpack while playing: it takes over from any other hotbar walkman
-					if (sound.GetAttribute("Muffled") === true && sound.IsPlaying) this.silenceOthers(owner.player, e);
+					if (sound.GetAttribute("Muffled") === true && sound.IsPlaying) this.silenceOthers(owner, e);
 					this.setMuffled(sound, false);
 				}
-				const root = owner.player.Character?.FindFirstChild("HumanoidRootPart");
+				const root = owner.Character?.FindFirstChild("HumanoidRootPart");
 				if (root !== undefined) this.moveSound(e, root);
 				continue;
 			}
-			const sound = this.sounds.get(e);
-			if (sound !== undefined) this.setMuffled(sound, false);
+			this.setMuffled(sound, false);
 			const model = this.worldModels.get(e);
-			if (model !== undefined && model.Parent !== undefined) this.carrierFor(e, model.GetPivot().Position).Position = model.GetPivot().Position;
+			if (model !== undefined && model.Parent !== undefined) {
+				const position = model.GetPivot().Position;
+				this.carrierFor(e, position).Position = position;
+			}
 		}
 
+		for (const [model] of this.shownEffects) if (model.Parent === undefined) this.shownEffects.delete(model);
 		for (const [e, model] of this.worldModels) if (model.Parent === undefined) this.worldModels.delete(e);
+
+		// these two were never cleared, so they grew for the life of the server
+		for (const e of this.repeat) if (!world.contains(e)) this.repeat.delete(e);
+		for (const [e] of this.lighterReadyAt) if (!world.contains(e)) this.lighterReadyAt.delete(e);
 	}
 }

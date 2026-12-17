@@ -7,7 +7,10 @@ export function watchLoadout(attrs: string[], cb: () => void) {
 	const run = () => {
 		if (queued) return;
 		queued = true;
-		task.defer(() => { queued = false; cb(); });
+		task.defer(() => {
+			queued = false;
+			cb();
+		});
 	};
 	const bind = (char: Model | undefined) => {
 		conns.forEach((c) => c.Disconnect());
