@@ -279,10 +279,9 @@ export class PlayerStateController implements OnStart, OnRender {
 
 		this.humanoid.Running.Connect((s) => speedAtom(math.round(s)));
 		this.humanoid.GetPropertyChangedSignal("WalkSpeed").Connect(() => speedAtom(this.humanoid!.WalkSpeed));
-
-		const localEntity = ref.find(Players.LocalPlayer);
-		const stats = localEntity !== undefined ? world.get(localEntity, Components.FinalStats) : undefined;
-		if (stats !== undefined) this.humanoid.WalkSpeed = stats.speed;
+		// const localEntity = ref.find(Players.LocalPlayer);
+		// const stats = localEntity !== undefined ? world.get(localEntity, Components.FinalStats) : undefined;
+		// if (stats !== undefined) this.humanoid.WalkSpeed = stats.speed;
 	}
 
 	/** Flattens a vector onto the XZ plane and normalizes it. */
@@ -408,3 +407,4 @@ export class PlayerStateController implements OnStart, OnRender {
 		if (bv) bloodVolumeAtom(bv.current);
 	}
 }
+

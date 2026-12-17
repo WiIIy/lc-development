@@ -1,6 +1,6 @@
 //prime client-side testing ground file
 //src/client/controllers/StartupController.ts
-import { Controller, OnStart } from "@flamework/core";
+import { Controller, OnRender, OnStart } from "@flamework/core";
 import CameraShaker from "@rbxts/camera-shaker";
 import Make from "@rbxts/make";
 import { promiseR6 } from "@rbxts/promise-character";
@@ -22,6 +22,8 @@ import { setupEvilWilly } from "client/clientutils/clientSetupEvilWilly";
 import assets from "shared/assets";
 import { setupFriendlyWilly } from "client/clientutils/clientSetupFriendlyWilly";
 import { predictSlot } from "client/clientutils/heldItem";
+import { ref } from "@willy/jecs-utils";
+import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
 
 @Controller({})
 export class StartUpController implements OnStart {
@@ -76,6 +78,13 @@ export class StartUpController implements OnStart {
 				});
 				return;
 			}
+
+			const applySpeed = () => {
+				const speed = humanoid.GetAttribute("TargetSpeed");
+				if (typeIs(speed, "number")) wcsChar.SetDefaultProps({ WalkSpeed: speed });
+			};
+			humanoid.GetAttributeChangedSignal("TargetSpeed").Connect(applySpeed);
+			applySpeed();
 
 			// Helper to run your start logic
 			const handleSkill = (skill: unknown) => {
@@ -174,6 +183,22 @@ export class StartUpController implements OnStart {
 
 		setupEvilWilly();
 		setupFriendlyWilly();
+
+		const hum = Players.LocalPlayer.Character?.FindFirstChild("Humanoid") as Humanoid;
+		if (!hum) return;
+		hum.GetPropertyChangedSignal("WalkSpeed").Connect(() => {
+			const e = ref.find(Players.LocalPlayer); // Players.LocalPlayer on the client
+			const stats = e !== undefined ? world.get(e, Components.FinalStats) : undefined;
+			print(RunService.IsServer() ? "SERVER" : "CLIENT", "WalkSpeed", hum.WalkSpeed, "FinalStats", stats?.speed);
+		});
+
+		const wcs = getCurrentWCS_Character();
+		wcs?.HumanoidPropertiesUpdated.Connect((props) => print("WCS applied", props.WalkSpeed, os.clock()));
+		hum.GetPropertyChangedSignal("WalkSpeed").Connect(() => print("now", hum.WalkSpeed, os.clock()));
+		// wcs?.Humanoid.speed
 	}
+
+	// onRender(dt: number): void {
+
+	// }
 }
- 

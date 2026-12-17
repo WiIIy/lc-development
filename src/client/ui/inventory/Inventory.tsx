@@ -245,6 +245,13 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 		RemoteEvents.requestMoveOrSwapItem.fire(item.slot, emptySlot);
 	};
 
+	const promptLayout =
+		crutchPrompt !== undefined
+			? hotbarSlotLayouts[crutchPrompt.slot] ??
+			  backpackSlotLayouts[crutchPrompt.slot] ??
+			  offhandSlotLayouts[crutchPrompt.slot]
+			: undefined;
+
 	return (
 		<frame key={"Inventory"} ref={inventoryRef} Size={UDim2.fromScale(1, 1)} BackgroundTransparency={1}>
 			<ItemActionsInfo />
@@ -331,6 +338,8 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 				}
 				if (!layout || !item) return; // Added check for item
 
+				// above the return, after the layouts are computed
+
 				const { position, size } = layout;
 				const centerOffset = UDim2.fromOffset(size.X.Offset / 2, size.Y.Offset / 2);
 				const centeredPosition = position.add(centerOffset);
@@ -359,39 +368,35 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 				);
 			})}
 
-			{crutchPrompt !== undefined &&
-				(() => {
-					const l = hotbarSlotLayouts[crutchPrompt.slot] ?? backpackSlotLayouts[crutchPrompt.slot];
-					if (l === undefined) return undefined;
-					return (
-						<>
-							{/* click-away catcher */}
-							<textbutton
-								Text=""
-								BackgroundTransparency={1}
-								Size={UDim2.fromScale(1, 1)}
-								ZIndex={49}
-								Event={{ Activated: () => setCrutchPrompt(undefined) }}
-							/>
-							<textbutton
-								Text="Use as crutch"
-								TextSize={11}
-								ZIndex={50}
-								TextColor3={new Color3(1, 1, 1)}
-								BackgroundColor3={new Color3(0.12, 0.12, 0.12)}
-								Size={UDim2.fromOffset(92, 22)}
-								AnchorPoint={new Vector2(0.5, 1)}
-								Position={l.position.add(UDim2.fromOffset(l.size.X.Offset / 2, -4))}
-								Event={{
-									Activated: () => {
-										RemoteEvents.requestToggleCrutch.fire(crutchPrompt.slot);
-										setCrutchPrompt(undefined);
-									},
-								}}
-							/>
-						</>
-					);
-				})()}
+			{crutchPrompt !== undefined && promptLayout !== undefined && (
+				<textbutton
+					key="CrutchPromptCatcher"
+					Text=""
+					BackgroundTransparency={1}
+					Size={UDim2.fromScale(1, 1)}
+					ZIndex={49}
+					Event={{ Activated: () => setCrutchPrompt(undefined) }}
+				/>
+			)}
+			{crutchPrompt !== undefined && promptLayout !== undefined && (
+				<textbutton
+					key="CrutchPromptButton"
+					Text="Use as crutch"
+					TextSize={11}
+					ZIndex={50}
+					TextColor3={new Color3(1, 1, 1)}
+					BackgroundColor3={new Color3(0.12, 0.12, 0.12)}
+					Size={UDim2.fromOffset(92, 22)}
+					AnchorPoint={new Vector2(0.5, 1)}
+					Position={promptLayout.position.add(UDim2.fromOffset(promptLayout.size.X.Offset / 2, -4))}
+					Event={{
+						Activated: () => {
+							RemoteEvents.requestToggleCrutch.fire(crutchPrompt.slot);
+							setCrutchPrompt(undefined);
+						},
+					}}
+				/>
+			)}
 
 			{/*hotbar slot background*/}
 			<frame

@@ -1,6 +1,6 @@
 //prime server-side testing ground file
 //src/server/services/StartupService.ts
-import { OnStart, Service } from "@flamework/core";
+import { OnRender, OnStart, OnTick, Service } from "@flamework/core";
 import world, { replicator } from "shared/world";
 import { Players, RunService, Workspace } from "@rbxts/services";
 import { Components } from "shared/components";
@@ -300,7 +300,24 @@ class StartUpService implements OnStart {
 				// 		AnimationUtils.loadAnim(charR6, "walk", ANIMATION_IDS.noitem.walk);
 				// 	}
 				// });
+
+				if (!humanoid || !plr) return;
+				humanoid.GetPropertyChangedSignal("WalkSpeed").Connect(() => {
+					const e = ref.find(plr); // Players.LocalPlayer on the client
+					const stats = e !== undefined ? world.get(e, Components.FinalStats) : undefined;
+					print(
+						RunService.IsServer() ? "SERVER" : "CLIENT",
+						"WalkSpeed",
+						humanoid.WalkSpeed,
+						"FinalStats",
+						stats?.speed,
+					);
+				});
 			});
+
+			// const hum = Workspace.FindFirstChild("WillysInPain")?.FindFirstChild("Humanoid") as Humanoid;
+			// const plr = Players.FindFirstChild("WillysInPain") as Player;
+			// print(hum, plr)
 
 			plr.Chatted.Connect((msg) => {
 				if (msg === "dance") {
@@ -364,6 +381,18 @@ class StartUpService implements OnStart {
 		// const l = Workspace.FindFirstChild("ragdoll1") as Model;
 		// ragdollCharacter(l);
 	}
+
+	// onTick(dt: number): void {
+	// 	const hum = Workspace.FindFirstChild("WillysInPain")?.FindFirstChild("Humanoid") as Humanoid;
+	// 	const plr = Players.FindFirstChild("WillysInPain") as Player
+	// 	// print(hum, plr)
+	// 	if (!hum || !plr) return;
+	// 	hum.GetPropertyChangedSignal("WalkSpeed").Connect(() => {
+	// 		const e = ref.find(Players.LocalPlayer); // Players.LocalPlayer on the client
+	// 		const stats = e !== undefined ? world.get(e, Components.FinalStats) : undefined;
+	// 		print(RunService.IsServer() ? "SERVER" : "CLIENT", "WalkSpeed", hum.WalkSpeed, "FinalStats", stats?.speed);
+	// 	});
+	// }
 }
 
 export = StartUpService;
