@@ -2,9 +2,11 @@
 import { Controller, OnInit } from "@flamework/core";
 import { ContextActionService } from "@rbxts/services";
 import { predictSlot } from "client/clientutils/heldItem";
+import { mainSwitchBlocked } from "client/clientutils/items/throwController";
 import { RemoteEvents } from "client/network";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { VALID_HOTBAR_SLOTS } from "shared/data/items/all";
+import { isTwoHanded } from "shared/data/items/itemRegistry";
 import { hotbarLocked } from "shared/sharedAtoms";
 
 // Type for the action functions, matching ContextActionService signature
@@ -24,6 +26,11 @@ const SLOT_KEYCODES: Enum.KeyCode[] = [
 
 // Base template for the action name passed to ContextActionService
 const SLOT_SELECT_ACTION_NAME = "SelectHotbarSlot";
+
+const offhandOccupied = () =>
+	InventoryStore.getItems().some((i) => i.slot === "O1" && i.name !== "");
+
+const blocked = (slot: number) => offhandOccupied() && isTwoHanded(InventoryStore.getHotbarItemName(tostring(slot)));
 
 @Controller({})
 export class HotbarController implements OnInit {
@@ -56,14 +63,16 @@ export class HotbarController implements OnInit {
 			return Enum.ContextActionResult.Sink;
 		}
 
-		const slotNumberMatch = actionName.match(`^${SLOT_SELECT_ACTION_NAME}_(%d)$`);
-		const slotNumber = slotNumberMatch[0];
+		if (mainSwitchBlocked()) return Enum.ContextActionResult.Sink;
 
-		if (slotNumber !== undefined && VALID_HOTBAR_SLOTS.includes(tostring(slotNumber))) {
-			predictSlot(tostring(slotNumber));
-			RemoteEvents.requestSetCurrentSlot.fire(tostring(slotNumber));
+		const slotNumber = actionName.sub(-1);
+		if (VALID_HOTBAR_SLOTS.includes(slotNumber)) {
+			if (blocked(tonumber(slotNumber)!)) return Enum.ContextActionResult.Sink; // skipped
+			predictSlot(slotNumber);
+			RemoteEvents.requestSetCurrentSlot.fire(slotNumber);
 			return Enum.ContextActionResult.Sink;
 		}
+
 		return Enum.ContextActionResult.Pass;
 	};
 
@@ -110,9 +119,14 @@ export class HotbarController implements OnInit {
 		const current = tonumber(InventoryStore.getCurrentSlot()) ?? 1;
 
 		// wrap around 1..count (convert to 0-based, step, wrap, convert back)
-		const Next = ((current - 1 + direction + count) % count) + 1;
+		let Next = current;
+		for (let i = 0; i < count; i++) {
+			Next = ((Next - 1 + direction + count) % count) + 1;
+			if (!blocked(Next)) break;
+			if (i === count - 1) return Enum.ContextActionResult.Sink; // nothing legal
+		}
+		if (Next === current) return Enum.ContextActionResult.Sink;
 		const NextSlot = tostring(Next);
-
 		predictSlot(NextSlot);
 		RemoteEvents.requestSetCurrentSlot.fire(NextSlot);
 

@@ -153,6 +153,16 @@ export class PlayerStateController implements OnStart, OnRender {
 		observer(world.query(Components.ActiveStatusEffects), () => this.markPlayerListDirty());
 		observer(world.query(Components.Ally), () => this.markPlayerListDirty());
 
+		//walkspeed syncing
+		const syncFinalStats = (e: Entity) => {
+			if (e !== ref.find(Players.LocalPlayer)) return;
+			const stats = world.get(e, Components.FinalStats);
+			if (stats === undefined || this.humanoid === undefined) return;
+			this.humanoid.WalkSpeed = stats.speed;
+		};
+
+		observer(world.query(Components.FinalStats), syncFinalStats);
+
 		const localOnly = (e: Entity) => e === ref.find(Players.LocalPlayer);
 		observer(world.query(Components.Saturation), (e) => {
 			if (localOnly(e)) saturationAtom(world.get(e, Components.Saturation) ?? 1);
@@ -268,6 +278,11 @@ export class PlayerStateController implements OnStart, OnRender {
 		this.setActionState("idle");
 
 		this.humanoid.Running.Connect((s) => speedAtom(math.round(s)));
+		this.humanoid.GetPropertyChangedSignal("WalkSpeed").Connect(() => speedAtom(this.humanoid!.WalkSpeed));
+
+		const localEntity = ref.find(Players.LocalPlayer);
+		const stats = localEntity !== undefined ? world.get(localEntity, Components.FinalStats) : undefined;
+		if (stats !== undefined) this.humanoid.WalkSpeed = stats.speed;
 	}
 
 	/** Flattens a vector onto the XZ plane and normalizes it. */

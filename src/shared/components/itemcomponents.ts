@@ -29,6 +29,8 @@ export const ItemComponents = {
 	Prop: world.entity(), // Tag to mark entities as props
 	CarriedProp: component<Entity>(), // Stores the entity ID of the prop a player is carrying
 
+	Condition: component<number>(),
+
 	//generic melee = CharacterMotor6D, MeleeAnimationData
 	// static MeleeAnimationData = world.component<MeleeAnimationData>();
 

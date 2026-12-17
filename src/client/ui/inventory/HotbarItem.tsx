@@ -13,7 +13,7 @@ interface HotbarItemProps extends ItemData {
 	initialPos: UDim2;
 	initialSize: UDim2;
 	onQuickMove: (item: ItemData) => void;
-	onContext?: (item: ItemData) => void;
+	onContext?: (it: ItemData) => void;
 	onDropSpare: (item: ItemData) => void;
 }
 

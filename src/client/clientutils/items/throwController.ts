@@ -18,6 +18,7 @@ import { launchVisual, setEffects, throwVelocity } from "shared/utils/throwable/
 import { closeWalkmanMenu, setChargeBar, toggleWalkmanMenu, walkmanMenuHand } from "./throwUi";
 import { MeleeHeavy } from "shared/skills";
 import { watchLoadout } from "../watchLoadout";
+import { setLighterCap } from "shared/utils/throwable/lighterCap";
 
 const TAP_WINDOW = 0.25; // melee throwables: shorter than this is a light attack
 const RELEASE_FALLBACK = 0.2; // used until the release animation has its "release" marker
@@ -31,6 +32,14 @@ type Pending = { tap: () => void; source: string; thread?: thread };
 let pending: Pending | undefined;
 let charging: { target: Target; source: string; started: number; track?: AnimationTrack; holding?: boolean } | undefined;
 let releasing = false;
+
+type LighterState = { toggling: boolean; gen: number; wasLit: boolean };
+const lighter: Record<Hand, LighterState> = {
+	Left: { toggling: false, gen: 0, wasLit: false },
+	Right: { toggling: false, gen: 0, wasLit: false },
+};
+const idleSlot = (hand: Hand) => `lighterIdle_${hand}`;
+const toggleSlot = (hand: Hand) => `lighterToggle_${hand}`;
 
 const isMelee = (n: string) => (ALL_MELEE_WEAPONS as readonly string[]).includes(n);
 const idle = () => charging === undefined && pending === undefined && !releasing && !isLighting();
@@ -48,6 +57,11 @@ function targetFor(offhand: boolean): Target | undefined {
 	return { name, offhand };
 }
 
+export function mainSwitchBlocked(): boolean {
+	return isLighting() || hasLitMolotov() ||
+		(attribute("LitMain") === true && InventoryStore.getHotbarItemName() === "Lighter");
+}
+
 export const getThrowTarget = () => targetFor(false) ?? targetFor(true);
 
 function startPending(source: string, tap: () => void, hold: () => void) {
@@ -60,20 +74,28 @@ function startPending(source: string, tap: () => void, hold: () => void) {
 	});
 }
 
-function playLighterIdle(id: string) {
+function playLighterIdle(hand: Hand, id: string) {
 	const character = player.Character;
 	if (character === undefined) return;
-	AnimationUtils.stopAnim(character, LIGHTER_SLOT, undefined, 0.1); // never leave two running
-	const track = AnimationUtils.loadAnim(character, LIGHTER_SLOT, id, 0.1, true);
+	AnimationUtils.stopAnim(character, idleSlot(hand), undefined, 0.1);
+	const track = AnimationUtils.loadAnim(character, idleSlot(hand), id, 0.1, true);
 	if (track !== undefined) track.Priority = Enum.AnimationPriority.Action;
 }
 
-function stopLighterIdle() {
-	if (player.Character !== undefined) AnimationUtils.stopAnim(player.Character, LIGHTER_SLOT, undefined, 0.1);
+function stopLighterIdle(hand: Hand) {
+	if (player.Character !== undefined) AnimationUtils.stopAnim(player.Character, idleSlot(hand), undefined, 0.1);
 }
 
-const lighterIdlePlaying = () =>
-	player.Character !== undefined && AnimationUtils.getAnims(player.Character, LIGHTER_SLOT) !== undefined;
+const lighterIdlePlaying = (hand: Hand) =>
+	player.Character !== undefined && AnimationUtils.getAnims(player.Character, idleSlot(hand)) !== undefined;
+
+function resetLighter(hand: Hand) {
+	const s = lighter[hand];
+	s.wasLit = false;
+	s.gen++;
+	s.toggling = false;
+	stopLighterIdle(hand);
+}
 
 const attribute = (name: string) => player.Character?.GetAttribute(name);
 
@@ -124,10 +146,10 @@ function animsFor(target: Target): ThrowAnims {
 	return handOf(target.offhand) === "Left" ? stats.animationsLeft : stats.animationsRight;
 }
 
-function play(id: string, looped: boolean): AnimationTrack | undefined {
+function play(id: string, looped: boolean, slot = "throw"): AnimationTrack | undefined {
 	const character = player.Character;
 	if (character === undefined) return undefined;
-	const track = AnimationUtils.loadAnim(character, "throw", id, 0.1, looped);
+	const track = AnimationUtils.loadAnim(character, slot, id, 0.1, looped);
 	if (track !== undefined) track.Priority = Enum.AnimationPriority.Action;
 	return track;
 }
@@ -163,6 +185,7 @@ export function pressHandUse(wcs: Character, hand: Hand) {
 				const key = offhand ? "off" : "main";
 				if (os.clock() < lighterReadyAt[key]) return;
 				lighterReadyAt[key] = os.clock() + LIGHTER_COOLDOWN;
+				markLighterToggle(); // <- add, only after the cooldown check
 				RemoteEvents.itemUse.fire(offhand);
 			} else if (name === "Molotov") RemoteEvents.itemUse.fire(offhand);
 		};
@@ -345,41 +368,49 @@ let lighterWasLit = false;
 function playLighterToggle(hand: Hand, on: boolean) {
 	const model = cloneInHand(hand);
 	const set = hand === "Left" ? LIGHTER_ANIMS.left : LIGHTER_ANIMS.right;
-	const gen = ++lighterGen;
+	const s = lighter[hand];
+	const gen = ++s.gen;
 
 	if (!on) {
-		lighterToggling = false;
-		stopLighterIdle();
-		play(set.close, false);
+		s.toggling = false;
+		stopLighterIdle(hand);
+		play(set.close, false, toggleSlot(hand));
 		if (model !== undefined) {
+			setLighterCap(model, false);
 			setEffects(model, false);
 			(model.FindFirstChild("handle")?.FindFirstChild("zippo_close") as Sound | undefined)?.Play();
 		}
 		return;
 	}
 
-	const open = play(set.open, false);
+	const open = play(set.open, false, toggleSlot(hand));
 	if (open === undefined) {
-		lighterToggling = false;
-		return; // heartbeat syncs the flame from the attribute
+		s.toggling = false;
+		return;
 	}
-	lighterToggling = true;
+	s.toggling = true;
 	open.GetMarkerReachedSignal("click").Connect(() => {
-		(model?.FindFirstChild("handle")?.FindFirstChild("zippo_open") as Sound | undefined)?.Play();
+		if (gen !== s.gen || model === undefined) return;
+		setLighterCap(model, true);
+		(model.FindFirstChild("handle")?.FindFirstChild("zippo_open") as Sound | undefined)?.Play();
 	});
 	open.GetMarkerReachedSignal("light").Connect(() => {
-		if (gen !== lighterGen) return;
+		if (gen !== s.gen) return;
 		if (model !== undefined) setEffects(model, true);
 		(model?.FindFirstChild("handle")?.FindFirstChild("light") as Sound | undefined)?.Play();
-		lighterToggling = false;
+		s.toggling = false;
 	});
 	open.Stopped.Connect(() => {
-		if (gen !== lighterGen) return;
-		lighterToggling = false;
-		checkLoadout(); // flame follows the attribute even if the "light" marker was missing
-		playLighterIdle(set.idle);
+		if (gen !== s.gen) return;
+		s.toggling = false;
+		if (model !== undefined) setLighterCap(model, true, false); // in case the click marker is missing
+		checkLoadout();
+		playLighterIdle(hand, set.idle);
 	});
 }
+
+let toggleExpected = 0; // os.clock() deadline
+export const markLighterToggle = () => { toggleExpected = os.clock() + 1.5; };
 
 function watch(character: Model) {
 	character.GetAttributeChangedSignal("LightingHand").Connect(() => {
@@ -389,25 +420,30 @@ function watch(character: Model) {
 
 	for (const attr of ["LitMain", "LitOff"]) {
 		character.GetAttributeChangedSignal(attr).Connect(() => {
-			if (isLighting()) return; // molotov lighting has its own function
+			if (isLighting()) return;
 
 			const offhand = attr === "LitOff";
+			const hand = handOf(offhand);
+			const s = lighter[hand];
 			const name = offhand ? attribute("OffhandItem") : InventoryStore.getHotbarItemName();
 			const lit = character.GetAttribute(attr) === true;
 
 			if (name !== "Lighter") {
-				// lighter put away while lit: kill the idle
-				if (!lit && lighterWasLit) {
-					lighterWasLit = false;
-					lighterGen++;
-					lighterToggling = false;
-					stopLighterIdle();
-				}
+				if (!lit && s.wasLit) resetLighter(hand);
 				return;
 			}
-			if (lit === lighterWasLit) return;
-			lighterWasLit = lit;
-			playLighterToggle(handOf(offhand), lit);
+			if (lit === s.wasLit) return;
+			s.wasLit = lit;
+
+			if (lit && os.clock() > toggleExpected) {
+				// equipped/picked up already lit: skip the open animation
+				const m = cloneInHand(hand);
+				if (m !== undefined) { setEffects(m, true); setLighterCap(m, true, false); }
+				playLighterIdle(hand, (hand === "Left" ? LIGHTER_ANIMS.left : LIGHTER_ANIMS.right).idle);
+				return;
+			}
+			toggleExpected = 0;
+			playLighterToggle(hand, lit);
 		});
 	}
 }
@@ -418,28 +454,33 @@ player.CharacterAdded.Connect((character) => {
 	watch(character);
 });
 
+function handOfModel(m: Model): Hand | undefined {
+	const grip = m.FindFirstChild("handle")?.FindFirstChild("ItemGrip") as Motor6D | undefined;
+	if (grip === undefined) return undefined;
+	return grip.Part0?.Name === "Left Arm" ? "Left" : grip.Part0?.Name === "Right Arm" ? "Right" : undefined;
+}
+
 export function checkLoadout() {
-	for (const model of clones()) { // flames follow the server's state
-		if (lighterToggling && model.Name === "Lighter") continue;
-		if (model.Name === "Lighter" || model.Name === "Molotov") {
-			const offhand = model === cloneInHand(handOf(true));
-			setEffects(model, attribute(offhand ? "LitOff" : "LitMain") === true);
-		}
+	const offHand = handOf(true);
+	for (const model of clones()) {
+		if (model.Name !== "Lighter" && model.Name !== "Molotov") continue;
+		const hand = handOfModel(model);
+		if (hand === undefined) continue;
+		if (model.Name === "Lighter" && lighter[hand].toggling) continue; // only THIS hand's lighter is mid-animation
+		const lit = attribute(hand === offHand ? "LitOff" : "LitMain") === true;
+		setEffects(model, lit);
+		if (model.Name === "Lighter") setLighterCap(model, lit, false);
 	}
 
 	const wh = walkmanMenuHand();
 	if (wh !== undefined && itemIn(wh) !== "Walkman") closeWalkmanMenu();
 
-	if (lighterIdlePlaying()) {
-		const holdingLit =
-			(attribute("LitMain") === true && InventoryStore.getHotbarItemName() === "Lighter") ||
-			(attribute("LitOff") === true && attribute("OffhandItem") === "Lighter");
-		if (!holdingLit) {
-			lighterWasLit = false;
-			lighterGen++;
-			lighterToggling = false;
-			stopLighterIdle();
-		}
+	for (const hand of ["Left", "Right"] as Hand[]) {
+		if (!lighterIdlePlaying(hand)) continue;
+		const off = hand === offHand;
+		const item = off ? attribute("OffhandItem") : InventoryStore.getHotbarItemName();
+		const holdingLit = item === "Lighter" && attribute(off ? "LitOff" : "LitMain") === true;
+		if (!holdingLit) resetLighter(hand);
 	}
 
 	if (charging !== undefined && getThrowTarget()?.name !== charging.target.name) cancelThrow();

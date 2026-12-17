@@ -32,7 +32,14 @@ export function SpareItems(props: {
 		</frame>
 	);
 
-	const chipItems = props.spareItems.filter((i) => i.category === "Chips");
+	const chipRows: Element[] = [];
+	props.spareItems
+		.filter((i) => i.category === "Chips" && i.owned > 0)
+		.forEach((item, entry) => {
+			for (let copy = 0; copy < item.owned; copy++) {
+				chipRows.push(<ChipRow key={`Chip_${item.itemName}_${entry}_${copy}`} {...item} />);
+			}
+		});
 
 	return (
 		<frame
@@ -56,7 +63,13 @@ export function SpareItems(props: {
 				<uilistlayout FillDirection={"Vertical"} SortOrder={"LayoutOrder"} HorizontalAlignment={"Center"} />
 				{ammoItems.size() > 0 && section("Ammo", ammoItems)}
 				{materialItems.size() > 0 && section("Material", materialItems)}
-				{chipItems.size() > 0 && section("Chips", chipItems)}
+				{chipRows.size() > 0 && (
+					<frame AutomaticSize={"Y"} Size={UDim2.fromScale(1, 0)} BackgroundTransparency={1}>
+						<uilistlayout FillDirection={"Vertical"} VerticalAlignment={"Top"} />
+						<CategorySection text="Chips" />
+						{chipRows}
+					</frame>
+				)}
 			</scrollingframe>
 		</frame>
 	);
@@ -110,9 +123,7 @@ function SpareItemRow(props: SpareItem & { onDrop?: (t: AmmoType, amount: number
 			if (i.UserInputType !== Enum.UserInputType.MouseButton1) return;
 			setIconDrag(false);
 			const slot = slotAtMouse();
-			const isChip = props.category === "Chips";
-			const amt = isChip ? 1 : amount;
-			if (slot !== undefined && amt >= 1) RemoteEvents.requestSpareToSlot.fire(props.itemName, amt, slot);
+			if (slot !== undefined && amount >= 1) RemoteEvents.requestSpareToSlot.fire(props.itemName, amount, slot);
 		});
 		return () => up.Disconnect();
 	}, [iconDrag, amount]);
@@ -209,6 +220,45 @@ function SpareItemRow(props: SpareItem & { onDrop?: (t: AmmoType, amount: number
 					BackgroundTransparency={1}
 				/>
 			</textbutton>
+		</frame>
+	);
+}
+
+function ChipRow(props: SpareItem): Element {
+	const [iconDrag, setIconDrag] = useState(false);
+
+	useEffect(() => {
+		if (!iconDrag) return;
+		const up = UserInputService.InputEnded.Connect((i) => {
+			if (i.UserInputType !== Enum.UserInputType.MouseButton1) return;
+			setIconDrag(false);
+			const slot = slotAtMouse();
+			if (slot !== undefined) RemoteEvents.requestSpareToSlot.fire(props.itemName, 1, slot);
+		});
+		return () => up.Disconnect();
+	}, [iconDrag, props.itemName]);
+
+	return (
+		<frame Size={new UDim2(1, 0, 0, 40)} BackgroundTransparency={1}>
+			<imagelabel
+				Image={props.icon}
+				Size={new UDim2(0, 30, 0, 30)}
+				Position={new UDim2(0, 10, 0.5, 0)}
+				AnchorPoint={new Vector2(0, 0.5)}
+				Event={{
+					InputBegan: (_, i) => {
+						if (i.UserInputType === Enum.UserInputType.MouseButton1) setIconDrag(true);
+					},
+				}}
+			/>
+			<textlabel
+				Text={props.name}
+				TextSize={9}
+				Size={new UDim2(1, -56, 1, 0)}
+				Position={new UDim2(0, 48, 0, 0)}
+				TextXAlignment={"Left"}
+				BackgroundTransparency={1}
+			/>
 		</frame>
 	);
 }

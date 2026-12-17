@@ -12,9 +12,9 @@ import { mouseRaycast } from "shared/utils/input/mouseRaycast";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { setDescendantLocalTransparency } from "shared/utils/world/setDescendant";
 
-let carryingRagdoll: boolean = false;
-let draggingRagdoll: boolean = false;
-let targetCarryModel: Model | undefined = undefined;
+// let carryingRagdoll: boolean = false;
+// let draggingRagdoll: boolean = false;
+// let targetCarryModel: Model | undefined = undefined;
 
 let walkSpeedConn: RBXScriptConnection | undefined;
 let autoRotateConn: RBXScriptConnection | undefined;
@@ -41,94 +41,95 @@ export const EnvironmentInteractionHandlers: Partial<
 	[Action.CharacterInteract]: (char, input, active) => {
 		// Character interact logic...
 	},
-	[Action.DragCarryRagdoll]: (char, input, active) => {
-		if (!active) return;
+	//this shit messes with walkspeed so its commmented out
+	// [Action.DragCarryRagdoll]: (char, input, active) => {
+	// 	if (!active) return;
 
-		const currentPointedItem = pointedItem(); // Prevent conflicts with Pickups and Dialogue
-		// print(pointedItem());
-		const interactables = [...INTERACTABLE_CHARACTERS, ...HIGHLIGHTABLE_ITEMS];
-		if (currentPointedItem !== undefined && interactables.includes(currentPointedItem)) {
-			return;
-		}
+	// 	const currentPointedItem = pointedItem(); // Prevent conflicts with Pickups and Dialogue
+	// 	// print(pointedItem());
+	// 	const interactables = [...INTERACTABLE_CHARACTERS, ...HIGHLIGHTABLE_ITEMS];
+	// 	if (currentPointedItem !== undefined && interactables.includes(currentPointedItem)) {
+	// 		return;
+	// 	}
 
-		const testingCarry = false; // Set to false to test dragging
-		const charModel = Players.LocalPlayer.Character as Model;
-		const hum = charModel.FindFirstChild("Humanoid") as Humanoid;
+	// 	const testingCarry = false; // Set to false to test dragging
+	// 	const charModel = Players.LocalPlayer.Character as Model;
+	// 	const hum = charModel.FindFirstChild("Humanoid") as Humanoid;
 
-		// 3. Drop/Stop Dragging Logic
-		if (carryingRagdoll === true || draggingRagdoll === true || targetCarryModel !== undefined) {
-			isDragging(false);
-			isAiming(false);
-			carryingRagdoll = false;
-			draggingRagdoll = false;
-			ContextActionService.UnbindAction("DisableForward");
-			setDescendantLocalTransparency(targetCarryModel!, 0);
+	// 	// 3. Drop/Stop Dragging Logic
+	// 	if (carryingRagdoll === true || draggingRagdoll === true || targetCarryModel !== undefined) {
+	// 		isDragging(false);
+	// 		isAiming(false);
+	// 		carryingRagdoll = false;
+	// 		draggingRagdoll = false;
+	// 		ContextActionService.UnbindAction("DisableForward");
+	// 		setDescendantLocalTransparency(targetCarryModel!, 0);
 
-			walkSpeedConn?.Disconnect();
-			autoRotateConn?.Disconnect();
-			walkSpeedConn = undefined;
-			autoRotateConn = undefined;
+	// 		walkSpeedConn?.Disconnect();
+	// 		autoRotateConn?.Disconnect();
+	// 		walkSpeedConn = undefined;
+	// 		autoRotateConn = undefined;
 
-			hum.WalkSpeed = 16;
-			hum.AutoRotate = true;
-			const vm = Workspace.CurrentCamera?.FindFirstChild("BaseViewmodel") as Model;
-			AnimationUtils.stopAnim(vm, "carrying");
+	// 		hum.WalkSpeed = 16;
+	// 		hum.AutoRotate = true;
+	// 		const vm = Workspace.CurrentCamera?.FindFirstChild("BaseViewmodel") as Model;
+	// 		AnimationUtils.stopAnim(vm, "carrying");
 
-			RemoteEvents.requestCarryRagdolledModel(targetCarryModel!, charModel, "drop");
-			targetCarryModel = undefined;
-		} else {
-			const result = mouseRaycast(10); //100 for testing nly
-			if (
-				!result ||
-				!result.Instance ||
-				!result.Instance.Parent ||
-				!result.Instance.Parent.IsA("Model") ||
-				result.Instance.Parent === Workspace
-			) {
-				return;
-			}
+	// 		RemoteEvents.requestCarryRagdolledModel(targetCarryModel!, charModel, "drop");
+	// 		targetCarryModel = undefined;
+	// 	} else {
+	// 		const result = mouseRaycast(10); //100 for testing nly
+	// 		if (
+	// 			!result ||
+	// 			!result.Instance ||
+	// 			!result.Instance.Parent ||
+	// 			!result.Instance.Parent.IsA("Model") ||
+	// 			result.Instance.Parent === Workspace
+	// 		) {
+	// 			return;
+	// 		}
 
-			// Carry/Drag Logic
-			const target = result.Instance.Parent as Model;
+	// 		// Carry/Drag Logic
+	// 		const target = result.Instance.Parent as Model;
 
-			if (target.GetAttribute("ragdolled") === true) {
-				if (testingCarry) {
-					carryingRagdoll = true;
-					RemoteEvents.requestCarryRagdolledModel(target, charModel, "carry");
-					const vm = Workspace.CurrentCamera?.FindFirstChild("BaseViewmodel") as Model;
-					AnimationUtils.loadAnim(vm, "carrying", ANIMATION_IDS.noitem.vmCarrying);
-					setDescendantLocalTransparency(target, 1);
-				} else {
-					draggingRagdoll = true;
-					isAiming(true); //to stop weird head behaviors
+	// 		if (target.GetAttribute("ragdolled") === true) {
+	// 			if (testingCarry) {
+	// 				carryingRagdoll = true;
+	// 				RemoteEvents.requestCarryRagdolledModel(target, charModel, "carry");
+	// 				const vm = Workspace.CurrentCamera?.FindFirstChild("BaseViewmodel") as Model;
+	// 				AnimationUtils.loadAnim(vm, "carrying", ANIMATION_IDS.noitem.vmCarrying);
+	// 				setDescendantLocalTransparency(target, 1);
+	// 			} else {
+	// 				draggingRagdoll = true;
+	// 				isAiming(true); //to stop weird head behaviors
 
-					const vm = Workspace.CurrentCamera?.FindFirstChild("BaseViewmodel") as Model;
-					AnimationUtils.loadAnim(vm, "carrying", ANIMATION_IDS.noitem.vmDragging);
+	// 				const vm = Workspace.CurrentCamera?.FindFirstChild("BaseViewmodel") as Model;
+	// 				AnimationUtils.loadAnim(vm, "carrying", ANIMATION_IDS.noitem.vmDragging);
 
-					// APPLY Dragging restrictions
-					hum.WalkSpeed = 4;
+	// 				// APPLY Dragging restrictions
+	// 				hum.WalkSpeed = 4;
 
-					walkSpeedConn = hum.GetPropertyChangedSignal("WalkSpeed").Connect(() => {
-						hum.WalkSpeed = 4;
-					});
-					autoRotateConn = hum.GetPropertyChangedSignal("AutoRotate").Connect(() => {
-						hum.AutoRotate = false;
-					});
+	// 				walkSpeedConn = hum.GetPropertyChangedSignal("WalkSpeed").Connect(() => {
+	// 					hum.WalkSpeed = 4;
+	// 				});
+	// 				autoRotateConn = hum.GetPropertyChangedSignal("AutoRotate").Connect(() => {
+	// 					hum.AutoRotate = false;
+	// 				});
 
-					hum.AutoRotate = false;
-					ContextActionService.BindAction(
-						"DisableForward",
-						() => Enum.ContextActionResult.Sink,
-						false,
-						Enum.KeyCode.W,
-					); // Sinks forward input entirely
-					isDragging(true);
-					RemoteEvents.requestCarryRagdolledModel(target, charModel, "drag");
-				}
-				targetCarryModel = target;
-			}
-		}
-	},
+	// 				hum.AutoRotate = false;
+	// 				ContextActionService.BindAction(
+	// 					"DisableForward",
+	// 					() => Enum.ContextActionResult.Sink,
+	// 					false,
+	// 					Enum.KeyCode.W,
+	// 				); // Sinks forward input entirely
+	// 				isDragging(true);
+	// 				RemoteEvents.requestCarryRagdolledModel(target, charModel, "drag");
+	// 			}
+	// 			targetCarryModel = target;
+	// 		}
+	// 	}
+	// },
 	[Action.SitUnsit]: (char, input, active) => {
 		if (!active) return;
 

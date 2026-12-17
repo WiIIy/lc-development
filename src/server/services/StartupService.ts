@@ -23,6 +23,7 @@ import { initMedicalStats } from "shared/utils/medical/medicalStats";
 import { Dash, Mark } from "shared/skills";
 import { InventoryService } from "./player/InventoryService";
 import { Sprint } from "shared/skills/base/sprint";
+import { reconcileArms } from "server/systems/medical/DisableArm";
 
 interface AnimationValue extends StringValue {
 	WalkAnim: Animation;
@@ -251,6 +252,7 @@ class StartUpService implements OnStart {
 				humanoid.SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false);
 
 				initMedicalStats(playerEntity);
+				reconcileArms(playerEntity, charR6); // BaseStats exists now
 				this.inventoryService.onCharacterReady(plr);
 
 				// const lol = pair(Components.CurrentlyEquipped, Wildcard) as Id;

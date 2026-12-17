@@ -15,6 +15,9 @@ export interface RawItemConfig {
 	canBeDualWielded?: boolean; // Defaults to false
 	canBeCrutch?: boolean; // Defaults to false
 	isChip?: boolean; // Defaults to false
+	hasWear?: boolean;
+	hasFuel?: boolean;
+	canOverheat?: boolean;
 }
 
 export interface ItemMetadata {
@@ -24,6 +27,22 @@ export interface ItemMetadata {
 	canBeDualWielded: boolean;
 	canBeCrutch: boolean;
 	isChip: boolean;
+	hasWear: boolean;
+	hasFuel: boolean;
+	canOverheat: boolean;
+}
+
+export const isTwoHanded = (n: string | undefined) =>
+	n !== undefined && ITEM_METADATA[n]?.handRequirement === "TwoHandedRequired";
+
+/** Could this item be the MAIN item given what's in the offhand slot? */
+export function canBeMain(
+	item: string | undefined,
+	offName: string | undefined,
+	crutchHand: Hand | undefined,
+): boolean {
+	if (!isTwoHanded(item)) return true;
+	return getOffhandRole(item, offName, crutchHand) === "None" && (offName === undefined || offName === "");
 }
 
 const RAW_ITEMS: Record<string, RawItemConfig> = {
@@ -42,7 +61,7 @@ const RAW_ITEMS: Record<string, RawItemConfig> = {
 	ArmImplant: { displayName: "Prosthetic Arm", handRequirement: "NoHandsAllowed" },
 
 	Molotov: { canBeDualWielded: true },
-	Lighter: { canBeDualWielded: true },
+	Lighter: { canBeDualWielded: true, hasFuel: true, hasWear: false },
 	Walkman: { canBeDualWielded: true },
 
 	igw: { isChip: true },
@@ -51,10 +70,20 @@ const RAW_ITEMS: Record<string, RawItemConfig> = {
 	en: { isChip: true },
 	coll: { isChip: true },
 	pav: { isChip: true },
+
+	Jerrycan: { hasFuel: true },
+	Chainsaw: { hasFuel: true, canOverheat: true },
 };
 
 // Resolved registry with guaranteed defaults
 export const ITEM_METADATA: Record<string, ItemMetadata> = {};
+
+
+function kindOf(name: string): Kind {
+	if (ALL_FIREARMS.includes(name)) return "Gun";
+	if ((ALL_MELEE_WEAPONS as readonly string[]).includes(name)) return "Melee";
+	return "Other";
+}
 
 for (const [id, raw] of pairs(RAW_ITEMS)) {
 	ITEM_METADATA[id] = {
@@ -64,13 +93,10 @@ for (const [id, raw] of pairs(RAW_ITEMS)) {
 		canBeDualWielded: raw.canBeDualWielded ?? false,
 		canBeCrutch: raw.canBeCrutch ?? false,
 		isChip: raw.isChip ?? false,
+		hasWear: raw.hasWear ?? (kindOf(id) !== "Other" && id !== "Fists"),
+		hasFuel: raw.hasFuel ?? false,
+		canOverheat: raw.canOverheat ?? false,
 	};
-}
-
-function kindOf(name: string): Kind {
-	if (ALL_FIREARMS.includes(name)) return "Gun";
-	if ((ALL_MELEE_WEAPONS as readonly string[]).includes(name)) return "Melee";
-	return "Other";
 }
 
 /** Can this item be placed in the offhand slot at all? */

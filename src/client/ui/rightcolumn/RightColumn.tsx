@@ -19,9 +19,12 @@ export function AssistantPortrait(props: { image: string }): Element {
 		<imagelabel
 			Image={props.image}
 			BackgroundTransparency={1}
-			Size={UDim2.fromScale(1, 1)}
+			Size={UDim2.fromScale(0.6, 1)}
 			ScaleType={"Fit"}
 			Visible={props.image === "" ? false : true}
+			AnchorPoint={new Vector2(0.5)}
+			Position={UDim2.fromScale(0.5)}
+			Transparency={0.2}
 		>
 			<uiaspectratioconstraint AspectRatio={2 / 3} AspectType={"ScaleWithParentSize"} DominantAxis={"Width"} />
 		</imagelabel>

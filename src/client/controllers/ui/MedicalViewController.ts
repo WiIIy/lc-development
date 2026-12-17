@@ -64,7 +64,8 @@ export class MedicalViewController implements OnStart, OnRender {
 	private pinned = new Map<Hand, Vector3>(); // torso-space target of held arms
 	private lastTarget = new Map<Hand, Vector3>(); // last world target while dragging
 
-	private prevWalkSpeed = 16; private prevJumpPower = 50; private prevUseJumpPower = true;
+	// private prevWalkSpeed = 16; 
+	private prevJumpPower = 50; private prevUseJumpPower = true;
 
 	onStart(): void {
 		subscribe(medicalViewActive, (active) => (active ? this.enter() : this.exit()));
@@ -120,10 +121,10 @@ export class MedicalViewController implements OnStart, OnRender {
 
 		const hum = char.FindFirstChildOfClass("Humanoid");
 		if (hum) {
-			this.prevWalkSpeed = hum.WalkSpeed;
+			// this.prevWalkSpeed = hum.WalkSpeed;
 			this.prevJumpPower = hum.JumpPower;
 			this.prevUseJumpPower = hum.UseJumpPower;
-			hum.WalkSpeed = 0;
+			// hum.WalkSpeed = 0;
 			hum.UseJumpPower = true;
 			hum.JumpPower = 0;
 		}
@@ -201,7 +202,7 @@ export class MedicalViewController implements OnStart, OnRender {
 
 		const hum = Players.LocalPlayer.Character?.FindFirstChildOfClass("Humanoid");
 		if (hum) {
-			hum.WalkSpeed = this.prevWalkSpeed;
+			// hum.WalkSpeed = this.prevWalkSpeed;
 			hum.UseJumpPower = this.prevUseJumpPower;
 			hum.JumpPower = this.prevJumpPower;
 		}

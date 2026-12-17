@@ -1,6 +1,6 @@
 import { Character } from "@rbxts/wcs";
 import { RemoteEvents } from "client/network";
-import { pressThrow } from "client/clientutils/items/throwController";
+import { markLighterToggle, pressThrow } from "client/clientutils/items/throwController";
 import { toggleWalkmanMenu } from "client/clientutils/items/throwUi";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { Action } from "shared/data/profile/defaultKeybinds";
@@ -14,7 +14,11 @@ export const ThrowableHandlers: Partial<
 
 	[Action.ItemUse]: (_char, _input, active) => {
 		if (!active) return;
-		if (InventoryStore.getHotbarItemName() === "Walkman") toggleWalkmanMenu(false);
-		else RemoteEvents.itemUse.fire(false);
+		const held = InventoryStore.getHotbarItemName();
+		if (held === "Walkman") toggleWalkmanMenu(false);
+		else {
+			if (held === "Lighter") markLighterToggle();
+			RemoteEvents.itemUse.fire(false);
+		}
 	},
 };

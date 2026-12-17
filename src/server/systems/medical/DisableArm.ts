@@ -6,7 +6,15 @@ import world from "shared/world";
 import Components from "shared/components";
 import assets from "shared/assets";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
-import { crutchHandOf, getBrokenLegSide, isArmDisabled } from "shared/utils/medical/armState";
+import {
+	applyLimbMovement,
+	CRUTCH_HAND_ATTRIBUTE,
+	crutchHandOf,
+	getBrokenLegCount,
+	getBrokenLegSide,
+	isArmDisabled,
+} from "shared/utils/medical/armState";
+import { endSprint } from "shared/utils/combat/stamina";
 
 const ARMS = ["Left Arm", "Right Arm"] as const;
 const LEGS = ["Left Leg", "Right Leg"] as const;
@@ -32,7 +40,9 @@ const CRUTCH_WALK: Record<Leg, string> = {
 const CRUTCHLESS_WALK: Record<Leg, string> = {
 	"Left Leg": assets["anims/character/medical/crutchlessL_walk.rbxm"],
 	"Right Leg": assets["anims/character/medical/crutchlessR_walk.rbxm"],
-}; // TODO placeholder
+};
+
+const CRAWL = {}; //TBA
 
 const P = Enum.AnimationPriority;
 const FADE = 0.15;
@@ -104,6 +114,9 @@ export function reconcileArms(playerEntity: Entity, characterOverride?: Model) {
 		return;
 	}
 
+	if (getBrokenLegCount(playerEntity) > 0) endSprint(playerEntity);
+	applyLimbMovement(playerEntity, character, crutchHandOf(character) !== undefined ? 1 : 0);
+
 	const effects = world.get(playerEntity, Components.ActiveStatusEffects) ?? [];
 	const stiff = new Map<string, Enum.AnimationPriority>();
 	const hurt = new Map<string, Enum.AnimationPriority>();
@@ -133,14 +146,23 @@ export function reconcileArms(playerEntity: Entity, characterOverride?: Model) {
 }
 
 export function setupArmDisable() {
-	observer(world.query(Components.Player, Components.ActiveStatusEffects), (e) => reconcileArms(e));
-	const watch = (plr: Player) =>
-		plr.CharacterAdded.Connect((character) => {
-			task.defer(() => {
-				const e = ref.find(plr);
-				if (e !== undefined) reconcileArms(e, character);
-			});
-		});
+	// print("disabiltiy");
+	observer(world.query(Components.Player, Components.ActiveStatusEffects, Components.BaseStats), (e) => {
+		// print("e");
+		reconcileArms(e);
+	});
+	const onCharacter = (plr: Player, character: Model) => {
+		const update = () => {
+			const e = ref.find(plr);
+			if (e !== undefined) reconcileArms(e, character);
+		};
+		character.GetAttributeChangedSignal(CRUTCH_HAND_ATTRIBUTE).Connect(update);
+		task.defer(update);
+	};
+	const watch = (plr: Player) => {
+		if (plr.Character) onCharacter(plr, plr.Character);
+		plr.CharacterAdded.Connect((character) => onCharacter(plr, character));
+	};
 	Players.PlayerAdded.Connect(watch);
 	Players.GetPlayers().forEach(watch);
 }

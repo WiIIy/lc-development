@@ -1,3 +1,4 @@
+//src/shared/data/items/weldItems.ts
 import { getItemC0 } from "./c0offsets/c0offsets";
 
 export const HELD_HAND_ATTRIBUTE = "HeldHand";

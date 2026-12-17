@@ -22,7 +22,7 @@ import { updateCrutchAnim } from "shared/utils/medical/crutchState";
 import { ALL_FIREARMS } from "shared/data/items/all";
 import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm";
 import { getLocalPlayerEntity } from "./getLocalPlayerEntity";
-import { checkLoadout } from "./items/throwController";
+import { checkLoadout, mainSwitchBlocked } from "./items/throwController";
 
 const PREDICTION_TIMEOUT = 1;
 const HIDDEN_ATTRIBUTE = "LocallyHidden";
@@ -74,6 +74,7 @@ export function getHand(): Hand {
 }
 
 export function predictSlot(slotNumber: string) {
+	if (mainSwitchBlocked()) return; // don't predict, don't unweld
 	predictEquip(InventoryStore.getHotbarItemName(slotNumber));
 }
 

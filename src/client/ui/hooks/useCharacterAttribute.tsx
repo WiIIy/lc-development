@@ -19,7 +19,7 @@ export function useCharacterAttribute(name: string, fallback: string): string {
 			added.Disconnect();
 			attr?.Disconnect();
 		};
-		print(name)
+		// print(name)
 	}, [name]);
 	return value;
 }

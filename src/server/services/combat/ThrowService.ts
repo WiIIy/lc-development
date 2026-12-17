@@ -17,6 +17,7 @@ import { applyNpcDamage } from "shared/utils/npc/attack/damagePlayerTarget";
 import { InventoryService } from "../player/InventoryService";
 import { WorldItemService } from "../environment/WorldItemService";
 import { OFFHAND_SLOT } from "shared/data/items/all";
+import { setLighterCap } from "shared/utils/throwable/lighterCap";
 
 type Charge = { entity: Entity; started: number; offhand: boolean };
 
@@ -223,7 +224,7 @@ export class ThrowService implements OnStart {
 			onEnd: (hit, position, v) => {
 				if (hit !== undefined) this.impact(attacker, item.name, stats, charge, hit);
 				if (entity === undefined) return;
-				this.spawnWorldItem(entity, item.name, stats, hit, position, v);
+				this.spawnWorldItem(entity, item.name, stats, hit, position, v, lit);
 				if (lit) {
 					world.add(entity, Components.Lit);
 					this.litWorld.set(entity, attacker);
@@ -275,12 +276,14 @@ export class ThrowService implements OnStart {
 		hit: RaycastResult | undefined,
 		position: Vector3,
 		velocity: Vector3,
+		lit = false,
 	) {
 		const template = ItemAssets[itemName];
 		if (template === undefined) return;
 		const model = template.Clone();
 		prepareItemModel(model);
 		setEffects(model, false);
+		if (itemName === "Lighter") setLighterCap(model, lit, false);
 		const handle = model.FindFirstChild("handle") as BasePart;
 		model.PrimaryPart = handle;
 
@@ -307,6 +310,8 @@ export class ThrowService implements OnStart {
 					? velocity.sub(hit.Normal.mul(2 * velocity.Dot(hit.Normal))).mul(stats.bounce)
 					: velocity;
 		}
+
+		// setLighterCap(model, true, false)?
 
 		ref.set(model, entity);
 		this.worldItemService.adopt(entity, model);
@@ -421,6 +426,9 @@ export class ThrowService implements OnStart {
 		pool.CanQuery = false;
 		pool.CFrame = CFrame.lookAt(position, position.add(normal)).mul(CFrame.Angles(math.rad(-90), 0, 0));
 		pool.Parent = getProjectileFolder();
+		(pool.FindFirstChild("fire") as Sound|undefined)?.Play();
+		(pool.FindFirstChild("glass") as Sound|undefined)?.Play();
+
 
 		const burning = new Map<Model, number>(); // model -> burn end time
 		task.spawn(() => {
@@ -623,6 +631,7 @@ export class ThrowService implements OnStart {
 				continue;
 			}
 			setEffects(model, true);
+			if (model.Name === "Lighter") setLighterCap(model, true, false);
 			this.igniteOil(attacker, model.GetPivot().Position);
 		}
 

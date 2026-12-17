@@ -36,7 +36,7 @@ import { applyLimbMovement, CRUTCH_HAND_ATTRIBUTE, crutchHandOf, getBrokenLegCou
 import { getSkillsForItem, SkillClass } from "shared/data/items/SkillRegistry";
 import { canPickUpItem, clearDeathDrop } from "shared/utils/world/dropOwnership";
 import { EQUIPPED_CLONE_ATTRIBUTE } from "shared/utils/npc/attack/npcHeldWeapon";
-import { canBeCrutch, canGoOffhand, getOffhandRole, getOffhandSkills, isChip } from "shared/data/items/itemRegistry";
+import { canBeCrutch, canGoOffhand, getOffhandRole, getOffhandSkills, isChip, isTwoHanded, ITEM_METADATA } from "shared/data/items/itemRegistry";
 import { publishHandAmmo } from "shared/utils/akimbo/akimboHands";
 import { Akimbo } from "shared/skills/gun/akimbo";
 import { AMMO_LABEL, AMMO_TYPES, ammoAttribute, INFINITE_AMMO_ATTRIBUTE, INFINITE_AMMO_COUNT } from "shared/data/items/stats/ammoTypes";
@@ -284,6 +284,14 @@ export class InventoryService implements OnStart {
 			return root === undefined || new Vector3(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude < 0.5;
 		});
 
+		this.registerSlotSwitchGuard((player, _pe, slotNumber) => {
+			const items = this.getProfile(player)?.Data.Items;
+			if (items === undefined) return true;
+			const target = (findItemBySlot(items, "H" + slotNumber) as ItemData | undefined)?.name;
+			const off = (findItemBySlot(items, OFFHAND_SLOT) as ItemData | undefined)?.name;
+			return !(isTwoHanded(target) && off !== undefined && off !== EMPTY_ITEM_NAME);
+		});
+
 
 		//TODO turn ammo to entity. id rather not do this interception and turn dropped ammo into an entity holding data instead. a world item with ammmo
 		this.registerDropInterceptor((player, _pe, slot) => {
@@ -436,6 +444,15 @@ export class InventoryService implements OnStart {
 		const crutchHand = leg !== undefined && canBeCrutch(offName) && !isArmDisabled(playerEntity, leg) ? leg : undefined;
 		let role: OffhandRole = this.medicalHidden.has(player) ? "None" : getOffhandRole(heldName, offName, crutchHand);
 		if (role === "Akimbo" && (isArmDisabled(playerEntity, "Right") || isArmDisabled(playerEntity, "Left"))) role = "None";
+
+		if (role === "None" && offName !== EMPTY_ITEM_NAME && !this.medicalHidden.has(player)
+			&& ITEM_METADATA[offName]?.canBeDualWielded !== true) {
+			const idx = findFirstEmptySlotIndex(profile.Data.Items);
+			if (idx !== -1 && profile.Data.Items[idx].slot !== OFFHAND_SLOT) {
+				this.moveOrSwapItemInProfile(player, OFFHAND_SLOT, profile.Data.Items[idx].slot);
+				return; // that call re-syncs
+			}
+		}
 
 		const activeCrutch = role === "Crutch" ? crutchHand : undefined;
 		const mainHandNow = resolveHeldHand(playerEntity, this.heldHands.get(player) ?? "Right", crutchHand);
@@ -655,6 +672,16 @@ export class InventoryService implements OnStart {
 
 		if (!this.actionGuards.every((g) => g(player, [draggedSlot, targetSlot]))) return false;
 
+
+		const curSlot = "H" + profile.Data.currentSlot;
+		const after = (slot: string) =>
+			slot === draggedSlot ? target.name : slot === targetSlot ? dragged.name : items.find((i) => i.slot === slot)?.name;
+		const newMain = after(curSlot), newOff = after(OFFHAND_SLOT);
+		const hasOff = newOff !== undefined && newOff !== EMPTY_ITEM_NAME;
+		if (isTwoHanded(newMain) && hasOff) return false;
+		// a two-handed item in the offhand is only legal as a crutch (broken leg)
+		if (isTwoHanded(newOff) && getBrokenLegSide(playerEntity) === undefined) return false;
+
 		// moving a stack to the offhand splits off ONE
 		if (targetSlot === OFFHAND_SLOT && target.name === EMPTY_ITEM_NAME && (dragged.amount ?? 1) > 1) {
 			dragged.amount = dragged.amount! - 1;
@@ -860,7 +887,9 @@ export class InventoryService implements OnStart {
 			world.remove(itemEntity, Components.WorldItem);
 			world.remove(itemEntity, Components.Transform);
 		} else {
-			// Initialize default data strictly for NEW entities
+			// Initialize default data strictly for NEW 
+			if (ITEM_METADATA[item.name]?.hasWear) world.set(itemEntity, Components.Condition, 100);
+
 			if (CHAINSAW.includes(item.name)) {
 				const startingFuel = 50;
 				world.set(itemEntity, Components.Chainsaw, {
@@ -912,6 +941,9 @@ export class InventoryService implements OnStart {
 
 			const item = profile.Data.Items.find((i) => i.slot === invData.slot);
 			if (!item || item.name === "") continue;
+
+			const cond = world.get(entity, Components.Condition);
+			if (cond !== undefined) item.condition = cond;
 
 			if (ALL_FIREARMS.includes(item.name)) {
 				const ammo = world.get(entity, Components.ChamberedAmmo);

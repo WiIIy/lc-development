@@ -1,6 +1,6 @@
 import React, { Element, useState, useEffect } from "@rbxts/react";
 import { useAtom } from "@rbxts/react-charm";
-import { activeStatusEffectsAtom, medicalSitting, medicalViewActive } from "client/clientAtoms";
+import { activeStatusEffectsAtom, healthRegenAtom, medicalSitting, medicalViewActive, saturationAtom, speedAtom } from "client/clientAtoms";
 import { UICONSTS } from "../Uistyle";
 
 // Helper to check if a specific body part is affected by the list of statusEffects

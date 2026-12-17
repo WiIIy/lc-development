@@ -5,6 +5,7 @@ import world from "shared/world";
 import { scheduler } from "shared/scheduler";
 import { REGEN_TICK } from "shared/data/medical/medicalDefaults";
 import { computeRegenRate, resolveStats } from "shared/utils/medical/medicalStats";
+import { setWalkSpeed } from "shared/utils/combat/stamina";
 
 const modifierHolders = world.query(Components.StatModifiers).cached();
 const dirtyStats = world.query(Components.BaseStats, Components.StatModifiers).with(Components.StatsDirty).cached();
@@ -33,6 +34,14 @@ export const StatResolveSystem = {
 		for (const [e, base, modifiers] of dirtyStats) dirty.push([e, base, modifiers]);
 		for (const [e, base, modifiers] of dirty) {
 			world.set(e, Components.FinalStats, resolveStats(base, modifiers));
+			world.remove(e, Components.StatsDirty);
+		}
+
+		for (const [e, base, modifiers] of dirty) {
+			const final = resolveStats(base, modifiers);
+			world.set(e, Components.FinalStats, final);
+			setWalkSpeed(e, final.speed);
+			// print("resolve", e, final.speed)
 			world.remove(e, Components.StatsDirty);
 		}
 	},

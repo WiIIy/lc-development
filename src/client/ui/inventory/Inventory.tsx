@@ -26,10 +26,12 @@ import { useSlotLayouts } from "../hooks/useSlotLayouts";
 import { AMMO_TYPES, AMMO_LABEL } from "shared/data/items/stats/ammoTypes";
 import { useAmmoReserves } from "../hooks/useAmmoReserves";
 import { HeldItemStats } from "./HeldItemStats";
-import { inventoryOpenAtom } from "client/clientAtoms";
+import { healthRegenAtom, inventoryOpenAtom, saturationAtom, speedAtom } from "client/clientAtoms";
 import { useAtom } from "@rbxts/react-charm";
 import { useOffhandState } from "../hooks/useOffhandState";
 import { useChipSpares } from "../hooks/useChipSpares";
+import { StatReadout } from "./StatReadout";
+import { canBeCrutch } from "shared/data/items/itemRegistry";
 
 //Notes
 //add shift clicking
@@ -79,6 +81,7 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 	const actualStore = useInventoryItems() ?? [];
 
 	const offhandHolderRef = useRef<Frame>();
+	const [crutchPrompt, setCrutchPrompt] = useState<ItemData | undefined>();
 
 	//left/right
 	const { side: offhandSide, locked: offhandLocked } = useOffhandState();
@@ -350,11 +353,45 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 						onDropGround={handleDropGround}
 						initialSize={size}
 						initialPos={centeredPosition}
-						onContext={(item) => RemoteEvents.requestToggleCrutch.fire(item.slot)}
+						onContext={(it) => setCrutchPrompt(canBeCrutch(it.name) ? it : undefined)}
 						onDropSpare={(it) => RemoteEvents.requestSlotToSpare.fire(it.slot)}
 					/>
 				);
 			})}
+
+			{crutchPrompt !== undefined &&
+				(() => {
+					const l = hotbarSlotLayouts[crutchPrompt.slot] ?? backpackSlotLayouts[crutchPrompt.slot];
+					if (l === undefined) return undefined;
+					return (
+						<>
+							{/* click-away catcher */}
+							<textbutton
+								Text=""
+								BackgroundTransparency={1}
+								Size={UDim2.fromScale(1, 1)}
+								ZIndex={49}
+								Event={{ Activated: () => setCrutchPrompt(undefined) }}
+							/>
+							<textbutton
+								Text="Use as crutch"
+								TextSize={11}
+								ZIndex={50}
+								TextColor3={new Color3(1, 1, 1)}
+								BackgroundColor3={new Color3(0.12, 0.12, 0.12)}
+								Size={UDim2.fromOffset(92, 22)}
+								AnchorPoint={new Vector2(0.5, 1)}
+								Position={l.position.add(UDim2.fromOffset(l.size.X.Offset / 2, -4))}
+								Event={{
+									Activated: () => {
+										RemoteEvents.requestToggleCrutch.fire(crutchPrompt.slot);
+										setCrutchPrompt(undefined);
+									},
+								}}
+							/>
+						</>
+					);
+				})()}
 
 			{/*hotbar slot background*/}
 			<frame
@@ -389,6 +426,13 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 				AnchorPoint={new Vector2(0.5, 1)}
 				Position={UDim2.fromScale(0.5, 0.99)}
 			>
+				<StatReadout
+					position={
+						offhandSide === "Left"
+							? new UDim2(-1 / (HOTBAR_SLOT_NUMBERS.size() + 0.4), -14, 1, 0)
+							: new UDim2(0, -8, 1, 0)
+					}
+				/>
 				<uiaspectratioconstraint AspectRatio={HOTBAR_SLOT_NUMBERS.size() + 0.4} />
 				<frame
 					key="OffhandHolder"
