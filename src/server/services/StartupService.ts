@@ -301,18 +301,18 @@ class StartUpService implements OnStart {
 				// 	}
 				// });
 
-				if (!humanoid || !plr) return;
-				humanoid.GetPropertyChangedSignal("WalkSpeed").Connect(() => {
-					const e = ref.find(plr); // Players.LocalPlayer on the client
-					const stats = e !== undefined ? world.get(e, Components.FinalStats) : undefined;
-					print(
-						RunService.IsServer() ? "SERVER" : "CLIENT",
-						"WalkSpeed",
-						humanoid.WalkSpeed,
-						"FinalStats",
-						stats?.speed,
-					);
-				});
+				// if (!humanoid || !plr) return;
+				// humanoid.GetPropertyChangedSignal("WalkSpeed").Connect(() => {
+				// 	const e = ref.find(plr); // Players.LocalPlayer on the client
+				// 	const stats = e !== undefined ? world.get(e, Components.FinalStats) : undefined;
+				// 	print(
+				// 		RunService.IsServer() ? "SERVER" : "CLIENT",
+				// 		"WalkSpeed",
+				// 		humanoid.WalkSpeed,
+				// 		"FinalStats",
+				// 		stats?.speed,
+				// 	);
+				// });
 			});
 
 			// const hum = Workspace.FindFirstChild("WillysInPain")?.FindFirstChild("Humanoid") as Humanoid;

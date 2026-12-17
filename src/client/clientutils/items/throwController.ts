@@ -470,6 +470,11 @@ export function checkLoadout() {
 		const lit = attribute(hand === offHand ? "LitOff" : "LitMain") === true;
 		setEffects(model, lit);
 		if (model.Name === "Lighter") setLighterCap(model, lit, false);
+		// picked up or equipped already lit: sync state so closing it plays the close
+		if (model.Name === "Lighter" && lit && !lighter[hand].wasLit && os.clock() > toggleExpected) {
+			lighter[hand].wasLit = true;
+			playLighterIdle(hand, (hand === "Left" ? LIGHTER_ANIMS.left : LIGHTER_ANIMS.right).idle);
+		}
 	}
 
 	const wh = walkmanMenuHand();

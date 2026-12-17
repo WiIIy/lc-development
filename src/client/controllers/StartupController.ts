@@ -184,17 +184,17 @@ export class StartUpController implements OnStart {
 		setupEvilWilly();
 		setupFriendlyWilly();
 
-		const hum = Players.LocalPlayer.Character?.FindFirstChild("Humanoid") as Humanoid;
-		if (!hum) return;
-		hum.GetPropertyChangedSignal("WalkSpeed").Connect(() => {
-			const e = ref.find(Players.LocalPlayer); // Players.LocalPlayer on the client
-			const stats = e !== undefined ? world.get(e, Components.FinalStats) : undefined;
-			print(RunService.IsServer() ? "SERVER" : "CLIENT", "WalkSpeed", hum.WalkSpeed, "FinalStats", stats?.speed);
-		});
+		// const hum = Players.LocalPlayer.Character?.FindFirstChild("Humanoid") as Humanoid;
+		// if (!hum) return;
+		// hum.GetPropertyChangedSignal("WalkSpeed").Connect(() => {
+		// 	const e = ref.find(Players.LocalPlayer); // Players.LocalPlayer on the client
+		// 	const stats = e !== undefined ? world.get(e, Components.FinalStats) : undefined;
+		// 	print(RunService.IsServer() ? "SERVER" : "CLIENT", "WalkSpeed", hum.WalkSpeed, "FinalStats", stats?.speed);
+		// });
 
-		const wcs = getCurrentWCS_Character();
-		wcs?.HumanoidPropertiesUpdated.Connect((props) => print("WCS applied", props.WalkSpeed, os.clock()));
-		hum.GetPropertyChangedSignal("WalkSpeed").Connect(() => print("now", hum.WalkSpeed, os.clock()));
+		// const wcs = getCurrentWCS_Character();
+		// wcs?.HumanoidPropertiesUpdated.Connect((props) => print("WCS applied", props.WalkSpeed, os.clock()));
+		// hum.GetPropertyChangedSignal("WalkSpeed").Connect(() => print("now", hum.WalkSpeed, os.clock()));
 		// wcs?.Humanoid.speed
 	}
 
