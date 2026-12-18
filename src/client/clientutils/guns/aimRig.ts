@@ -1,8 +1,8 @@
 //src/client/clientUtils/aimRig.ts
 import { Players } from "@rbxts/services";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
-import { getHeldGuns } from "../heldItem";
-import { isHandAiming, stepBlend, anyAiming, isMiddleAim, isHandStance } from "./aimState";
+import { getHeldGuns, onHeldChanged } from "../heldItem";
+import { isHandAiming, stepBlend, anyAiming, isMiddleAim, isHandStance, aimIdle } from "./aimState";
 import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm";
 import { getMode } from "../loadoutMode";
 
@@ -14,27 +14,36 @@ const GAIN = 0.6; // how much of the remaining error is corrected per frame
 const playing = new Map<string, string>(); // track name -> animation id currently playing
 const corr = new Map<Hand, CFrame>(); // accumulated world-space rotation per arm
 
+const aimIds: Record<Hand, string | undefined> = { Right: undefined, Left: undefined };
+const aimParts = new Map<Model, BasePart | undefined>();
+
 const middleAim = () => isMiddleAim() && getMode() === "GunGun";
 
 function aimAnimId(itemName: string, hand: Hand): string | undefined {
 	return getGunAnims(itemName, hand)?.aim;
 }
 
-function syncTracks(character: Model) {
-	const middle = middleAim() || (getMode() === "GunGun" && (isHandStance("Left") || isHandStance("Right")));
+onHeldChanged(() => {
+	aimIds.Right = undefined;
+	aimIds.Left = undefined;
+	aimParts.clear();
+	for (const g of getHeldGuns()) {
+		aimIds[g.hand] = getGunAnims(g.name, g.hand)?.aim;
+		aimParts.set(g.model, g.model.FindFirstChild("AimPart") as BasePart | undefined);
+	}
+});
 
+function syncTracks(character: Model, middle: boolean) {
 	if (middle) ensureTrack(character, "aim_middle", AKIMBO_ANIMS.aimMiddle);
 	else dropTrack(character, "aim_middle");
 
 	for (const hand of ["Right", "Left"] as Hand[]) {
 		const name = `aim_${hand}`;
-		const gun = getHeldGuns().find((g) => g.hand === hand);
-		const id = gun !== undefined ? aimAnimId(gun.name, hand) : undefined;
-		if (!middle && isHandStance(hand) && id !== undefined) ensureTrack(character, name, id);
+		const id = aimIds[hand];
+		if (!middle && id !== undefined && isHandStance(hand)) ensureTrack(character, name, id);
 		else dropTrack(character, name);
 	}
 }
-
 
 function ensureTrack(character: Model, name: string, id: string) {
 	if (playing.get(name) === id) return; // already started, never reload
@@ -53,11 +62,19 @@ function dropTrack(character: Model, name: string) {
 }
 
 /** call from ViewmodelController.onRender AFTER cam.CFrame is set from the mouse */
-export function applyAim(camCF: CFrame, character: Model, dt: number): { cframe: CFrame; fov: number } {
-	syncTracks(character);
+export function applyAim(camCF: CFrame, character: Model, dt: number) {
 	const blend = stepBlend(dt);
 
-	if (middleAim()) {
+	// not aiming, nothing to clean up: skip everything
+	if (aimIdle() && playing.size() === 0 && corr.size() === 0) {
+		return { cframe: camCF, fov: BASE_FOV };
+	}
+
+	const gunGun = getMode() === "GunGun";
+	const middle = gunGun && (isMiddleAim() || isHandStance("Left") || isHandStance("Right"));
+	syncTracks(character, middle);
+
+	if (gunGun && isMiddleAim()) {
 		corr.clear();
 		return { cframe: camCF, fov: BASE_FOV + (AIM_FOV - BASE_FOV) * blend };
 	}

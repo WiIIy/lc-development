@@ -43,6 +43,9 @@ let heldOff: { character: Model; name: string; hand: Hand; model: Model } | unde
 const IDLE_AKIMBO = "idle_akimbo";
 const isGun = (n: string | undefined) => n !== undefined && ALL_FIREARMS.includes(n);
 
+type HeldGun = { hand: Hand; model: Model; name: string };
+let heldGuns: HeldGun[] = [];
+
 const heldListeners: (() => void)[] = [];
 export const onHeldChanged = (fn: () => void) => {
 	heldListeners.push(fn);
@@ -53,9 +56,19 @@ function normalize(name: string | undefined): string | undefined {
 	return name !== undefined && ItemAssets[name] !== undefined ? name : undefined;
 }
 
-// function getLocalEntity(): Entity | undefined {
-// 	return ref.find(Players.LocalPlayer);
-// }
+function rebuildHeldGuns() {
+	const out: HeldGun[] = [];
+	if (held && ALL_FIREARMS.includes(held.name)) out.push(held);
+	if (
+		heldOff &&
+		Players.LocalPlayer.Character?.GetAttribute("OffhandRole") === "Akimbo" &&
+		ALL_FIREARMS.includes(heldOff.name)
+	)
+		out.push(heldOff);
+	heldGuns = out;
+}
+
+export const getHeldGuns = (): readonly HeldGun[] => heldGuns;
 
 function getServerEquipped(e: Entity): string | undefined {
 	return world.get(e, pair(Components.CurrentlyEquipped, Wildcard)) as string | undefined;
@@ -152,6 +165,7 @@ export function updateHeldItem() {
 			stopIdleTrack(character, IDLE_OFF);
 		}
 	}
+	rebuildHeldGuns();
 	for (const fn of heldListeners) fn();
 }
 
@@ -254,14 +268,14 @@ function syncOffhandModel(character: Model, mainHand: Hand) {
 	heldOff = { character, name: desired, hand: side, model: clone };
 }
 
-export function getHeldGuns(): { hand: Hand; model: Model; name: string }[] {
-	const out: { hand: Hand; model: Model; name: string }[] = [];
-	if (held && ALL_FIREARMS.includes(held.name)) out.push(held);
-	if (
-		heldOff &&
-		Players.LocalPlayer.Character?.GetAttribute("OffhandRole") === "Akimbo" &&
-		ALL_FIREARMS.includes(heldOff.name)
-	)
-		out.push(heldOff);
-	return out;
-}
+// export function getHeldGuns(): { hand: Hand; model: Model; name: string }[] {
+// 	const out: { hand: Hand; model: Model; name: string }[] = [];
+// 	if (held && ALL_FIREARMS.includes(held.name)) out.push(held);
+// 	if (
+// 		heldOff &&
+// 		Players.LocalPlayer.Character?.GetAttribute("OffhandRole") === "Akimbo" &&
+// 		ALL_FIREARMS.includes(heldOff.name)
+// 	)
+// 		out.push(heldOff);
+// 	return out;
+// }

@@ -186,15 +186,15 @@ export class StartUpController implements OnStart {
 		setupEvilWilly();
 		setupFriendlyWilly();
 
-		// task.delay(5, () => {
-		// 	print("say")
-		// 	assistantSay(Assistant_Lines.random.tips);
-		// });
+		task.delay(5, () => {
+			print("say")
+			assistantSay(Assistant_Lines.random.tips);
+		});
 
-		// task.delay(15, () => {
-		// 	print("say")
-		// 	assistantSay(Assistant_Lines.lore.introFirstTime);
-		// });
+		task.delay(15, () => {
+			print("say")
+			assistantSay(Assistant_Lines.lore.introFirstTime);
+		});
 
 		// const hum = Players.LocalPlayer.Character?.FindFirstChild("Humanoid") as Humanoid;
 		// if (!hum) return;

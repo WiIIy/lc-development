@@ -14,6 +14,8 @@ export function setMiddleAim(on: boolean) {
 }
 export const isMiddleAim = () => middle;
 
+export const aimIdle = () => blend === 0 && !anyAiming() && !isHandStance("Right") && !isHandStance("Left");
+
 export const isHandAiming = (hand: Hand) => wanted[hand];
 export const anyAiming = () => wanted.Right || wanted.Left;
 export function clearAim() {
@@ -32,7 +34,8 @@ export function setAim(hand: Hand, on: boolean, action?: Action) {
 
 function keyDown(key: unknown): boolean {
 	if (typeIs(key, "EnumItem")) {
-		if (key.EnumType === Enum.UserInputType) return UserInputService.IsMouseButtonPressed(key as Enum.UserInputType);
+		if (key.EnumType === Enum.UserInputType)
+			return UserInputService.IsMouseButtonPressed(key as Enum.UserInputType);
 		if (key.EnumType === Enum.KeyCode) return UserInputService.IsKeyDown(key as Enum.KeyCode);
 	}
 	return true; // unknown key type: don't cancel

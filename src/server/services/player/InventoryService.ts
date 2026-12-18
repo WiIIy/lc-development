@@ -378,7 +378,8 @@ export class InventoryService implements OnStart {
 
 			//these lines reset your items
 			// profile.Data.Items = defaultProfileData.Items.map((item) => ({ ...item }));
-			profile.Data.Ammo = { "45": 30, "7.62": 30 } //o yeah TODO wipe this off
+			profile.Data.Ammo = { "45": 30, "7.62": 30, ".50": 30 } //o yeah TODO wipe this off
+			print(profile.Data.Ammo)
 			print(profile.Data.Chips)
 
 			// print("CLEAR!")

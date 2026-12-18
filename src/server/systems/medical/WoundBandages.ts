@@ -36,7 +36,7 @@ export function syncBandages(character: Model | undefined, effects: StatusEffect
 		wrap.Color = Color3.fromRGB(232, 226, 208);
 		wrap.Material = Enum.Material.Fabric;
 		wrap.CanCollide = false;
-		wrap.CanQuery = false;
+		wrap.CanQuery = true; //for mirroring
 		wrap.CanTouch = false;
 		wrap.Massless = true;
 		wrap.CFrame = limb.CFrame.mul(new CFrame(0, s.wound!.y, 0)); // offset by wound height

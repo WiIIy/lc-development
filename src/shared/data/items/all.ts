@@ -43,8 +43,8 @@ export const ALL_MEDICAL_ITEMS = [
 ];
 
 export const ALL_CHIPS = ["igw", "stag", "cure", "en", "coll", "pav"];
-export const AMMO_ITEM_NAMES = [".45", "7.62"];
-export const AMMO_BY_ITEM: Record<string, AmmoType> = { ".45": "45", "7.62": "7.62" };
+export const AMMO_ITEM_NAMES = [".45", "7.62", ".50 BMG"];
+export const AMMO_BY_ITEM: Record<string, AmmoType> = { ".45": "45", "7.62": "7.62", ".50 BMG": ".50" };
 export const CHIP_SLOT = "C1";
 export const CHIP_SLOT_NUMBERS = [CHIP_SLOT];
 

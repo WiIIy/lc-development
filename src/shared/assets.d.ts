@@ -7,6 +7,11 @@ declare const assets: {
 	"anims/character/item/guns/akimbo/aim_akimbo.rbxm": string
 	"anims/character/item/guns/akimbo/idle_akimbo.rbxm": string
 	"anims/character/item/guns/akimbo/magout_akimbo.rbxm": string
+	"anims/character/item/guns/r50/aim.rbxm": string
+	"anims/character/item/guns/r50/focus.rbxm": string
+	"anims/character/item/guns/r50/idle.rbxm": string
+	"anims/character/item/guns/r50/magOut.rbxm": string
+	"anims/character/item/guns/r50/parry.rbxm": string
 	"anims/character/item/guns/vag73/left/vag73_aim_left.rbxm": string
 	"anims/character/item/guns/vag73/left/vag73_focus_left.rbxm": string
 	"anims/character/item/guns/vag73/left/vag73_idle_left.rbxm": string
