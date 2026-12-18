@@ -88,3 +88,8 @@ export const currentlyEditedDossierActivePage = atom<"1" | "2">("1");
 
 export const medicalViewActive = atom<boolean>(false);
 export const medicalSitting = atom<boolean>(false); // false = standing (default)
+
+export const medicalLookAround = atom<boolean>(false);
+export const medicalResetNonce = atom<number>(0);
+export const medicalDragItem = atom<string | undefined>(undefined);
+export const bandageSpinAtom = atom<{ x: number; y: number; laps: number; goal: number } | undefined>(undefined);

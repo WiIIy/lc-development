@@ -23,7 +23,8 @@ const leftOffset = 0.015;
 
 export function formatDebuffName(status: StatusEffect): string {
 	if (status.bodyPart) {
-		return `${status.id} (${status.bodyPart})`;
+		const base = status.bodyPart ? `${status.id} (${status.bodyPart})` : status.id;
+		return status.treated === true ? `${base} (treated)` : base;
 	}
 	return status.id;
 }
@@ -66,7 +67,7 @@ const tooltipProps = {
 export function getStatusEffectIcon(id: string): string {
 	const icons: Record<string, string> = {
 		//debuffs
-		Bleed: "rbxassetid://103603483427971",
+		Bleeding: "rbxassetid://103603483427971",
 		Fracture: "rbxassetid://138707887229931",
 		Blindness: "rbxassetid://137193678752191",
 		SeeingThings: "rbxassetid://94205999656746",

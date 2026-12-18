@@ -91,6 +91,7 @@ interface ClientToServerEvents {
 	requestSitUnsit: (seat?: Seat) => void;
 	requestKillLogHistory: () => void;
 	setMedicalView: (active: boolean, sitting: boolean) => void;
+	requestTreatWound: (item: string, effect: string, bodyPart: string) => void;
 
 	// throwStart(): void;
 	throwCancel(): void;

@@ -1,4 +1,4 @@
-// src/server/services/MedicalController.ts
+// src/server/services/MedicalService.ts
 import { Service, OnStart } from "@flamework/core";
 import { Entity, Name } from "@rbxts/jecs";
 import { Workspace } from "@rbxts/services";
@@ -8,11 +8,13 @@ import Components from "shared/components";
 import world from "shared/world";
 import { DEBUFF_DURATION, DEBUFF_IDS, DEBUFF_RULES, canAffect } from "shared/data/medical/debuffRules";
 import { reconcileArms } from "server/systems/medical/DisableArm";
-import { BLOOD_VOLUME_MAX } from "shared/data/medical/medicalDefaults";
+import { BLOOD_VOLUME_MAX, TREATED_DURATION } from "shared/data/medical/medicalDefaults";
 import { ServerContext } from "shared/ServerContext";
 import { OFFHAND_SLOT, EMPTY_ITEM_NAME } from "shared/data/items/all";
 import { canBeCrutch } from "shared/data/items/itemRegistry";
 import { getBrokenLegSide, isArmDisabled } from "shared/utils/medical/armState";
+import { makeWound } from "shared/data/medical/woundData";
+import { syncBandages } from "server/systems/medical/WoundBandages";
 
 const LOG_MAX = 50;
 const POLL = 0.25;
@@ -39,6 +41,7 @@ function makeEffect(effect: DebuffId, bodyPart: DebuffBodyPart, duration?: numbe
 		startTime: os.time(),
 		type: "debuff",
 		durationLeft: duration,
+		wound: makeWound(effect, bodyPart)
 	};
 }
 
@@ -74,6 +77,7 @@ export class MedicalService implements OnStart {
 		
 		RemoteEvents.requestToggleCrutch.connect((player, slot) => this.toggleCrutch(player, slot));
 
+		RemoteEvents.requestTreatWound.connect((player, item, effect, bodyPart) => this.treatWound(player, item, effect, bodyPart));
 
 		observer(world.query(Components.ActiveStatusEffects), (e) => {
 			if (this.writing) return;
@@ -155,8 +159,9 @@ export class MedicalService implements OnStart {
 		world.set(e, Components.ActiveStatusEffects, list); // observer runs inside this call and sees writing = true
 		this.writing = false;
 		reconcileArms(e);
+		syncBandages(world.get(e, Components.Humanoid)?.Parent as Model | undefined, list);
 		
-		const plr = world.get(e, Components.Player);
+		// const plr = world.get(e, Components.Player);
 		this.afterEffectsChanged(e);
 		this.diffAndLog(e, list, reason, actor);
 		this.scheduleExpiry(e, list);
@@ -264,36 +269,20 @@ export class MedicalService implements OnStart {
 	}
 
 	/** Call from your item system when a bandage is used. */
-	useBandage(player: Player, e: Entity, bodyPart: DebuffBodyPart) {
-		const name = this.nameOf(e);
-		const part = bodyPart.upper();
-		const effects = world.get(e, Components.ActiveStatusEffects) ?? [];
-		const isBleed = (s: StatusEffect) =>
-			((s.id as string) === "Bleeding" || (s.id as string) === "ProfuseBleeding") &&
-			(s.bodyPart as string) === bodyPart;
-
-		if (!effects.some(isBleed)) {
-			this.emit(`[${name}] given BANDAGE by ${player.Name} on part ${part}, no changes, no bleeding on limb`);
-			return;
-		}
-
+	private treatWound(player: Player, item: string, effect: string, bodyPart: string) {
+		if (!typeIs(item, "string") || !typeIs(effect, "string") || !typeIs(bodyPart, "string")) return;
+		if (item !== "Bandage") return; // other items aren't wired yet
+		if (effect !== "Bleeding" && effect !== "ProfuseBleeding") return;
+		const e = this.resolveTarget(player, "self");
+		if (e === undefined) return;
+		const list = world.get(e, Components.ActiveStatusEffects) ?? [];
+		const hit = (s: StatusEffect) => s.id === effect && (s.bodyPart as string) === bodyPart && s.treated !== true;
+		if (!list.some(hit)) return;
 		const now = os.time();
-		let halved = false;
-		const updated = effects.map((s) => {
-			if (!isBleed(s)) return s;
-			if (s.durationLeft === undefined) return { ...s, drainStopped: true };
-			halved = true;
-			const remaining = math.max(0, (s.startTime ?? now) + s.durationLeft - now);
-			return { ...s, startTime: now, duration: remaining / 2, drainStopped: true };
-		});
-
-		// same keys, so write directly and refresh the snapshot instead of diffing
-		world.set(e, Components.ActiveStatusEffects, updated);
-		this.snapshots.set(e, updated);
-		this.emit(
-			`[${name}] given BANDAGE by ${player.Name} on part ${part}, ` +
-			`${halved ? "bleeding duration halved, " : ""}bleeding hp drain stopped`,
-		);
+		// reuse the existing timer: scheduleExpiry removes the effect (and syncBandages the wrap) when it runs out
+		const updated = list.map((s) => (hit(s) ? { ...s, treated: true, startTime: now, durationLeft: TREATED_DURATION } : s));
+		this.writeEffects(e, updated, "external", player);
+		this.emit(`[${this.nameOf(e)}] BANDAGE applied by ${player.Name} on ${bodyPart.upper()}, ${effect} treated`);
 	}
 
 	private applyStat(e: Entity, input: Extract<MedicalAction, { kind: "setStat" }>) {
