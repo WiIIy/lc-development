@@ -161,7 +161,7 @@ export function HeldItemStats(): Element {
                                 BackgroundTransparency={1}
                                 Text={g.cond.text}
                                 TextSize={10}
-                                TextColor3={g.cond.color}
+                                TextColor3={NEUTRAL}
                                 Font={Enum.Font.Gotham}
                             />
                         )}
