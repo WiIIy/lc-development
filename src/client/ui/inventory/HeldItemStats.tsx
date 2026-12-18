@@ -30,11 +30,15 @@ export function getStatRows(item: ItemData): StatRow[] {
 		const f = frac(item.currentFuel, item.maxFuel);
 		rows.push({ label: "FUEL", text: `${math.floor(item.currentFuel)}L`, fraction: f, color: BAD.Lerp(GOOD, f) });
 	}
-	if (item.condition !== undefined) {
-		const f = math.clamp(item.condition / 100, 0, 1);
-		rows.push({ label: "COND", text: `${math.round(item.condition)}%`, fraction: f, color: BAD.Lerp(GOOD, f) });
-	}
+	// condition removed from here
 	return rows;
+}
+
+/** Condition is shown as small plain text (no bar, no label). */
+export function getConditionText(item: ItemData): { text: string; color: Color3 } | undefined {
+	if (item.condition === undefined) return undefined;
+	const f = math.clamp(item.condition / 100, 0, 1);
+	return { text: `${math.round(item.condition)}%`, color: BAD.Lerp(GOOD, f) };
 }
 
 function Stat(props: { row: StatRow }): Element {
@@ -87,17 +91,27 @@ export function HeldItemStats(): Element {
     const off = akimbo ? items.find((i) => i.slot === OFFHAND_SLOT) : undefined;
     const offHand: Hand = mainHand === "Right" ? "Left" : "Right";
 
-   const groups: { name: string; hand: Hand; rows: StatRow[]; magOut: boolean }[] = [];
+   const groups: {
+	name: string;
+	hand: Hand;
+	rows: StatRow[];
+	cond: { text: string; color: Color3 } | undefined;
+	magOut: boolean;
+    }[] = [];
+
 
     const candidates: { item: ItemData; hand: Hand }[] = [];
     if (main !== undefined) candidates.push({ item: main, hand: mainHand });
     if (off !== undefined) candidates.push({ item: off, hand: offHand });
 
     for (const { item, hand } of candidates) {
-        if (item.name === "") continue;
-        const rows = getStatRows(item);
-        if (rows.size() > 0) groups.push({ name: item.name, hand, rows, magOut: magState[hand] });
-    }
+	if (item.name === "") continue;
+	const rows = getStatRows(item);
+	const cond = getConditionText(item);
+	if (rows.size() > 0 || cond !== undefined) {
+		groups.push({ name: item.name, hand, rows, cond, magOut: magState[hand] });
+	}
+}
 
     if (groups.size() === 0) return <frame Visible={false} />;
 
@@ -138,6 +152,19 @@ export function HeldItemStats(): Element {
                             <Stat key={r.label} row={r} />
                         ))}
                     </frame>
+
+                    {g.cond !== undefined && (
+                            <textlabel
+                                LayoutOrder={2}
+                                AutomaticSize={"X"}
+                                Size={UDim2.fromOffset(0, 11)}
+                                BackgroundTransparency={1}
+                                Text={g.cond.text}
+                                TextSize={10}
+                                TextColor3={g.cond.color}
+                                Font={Enum.Font.Gotham}
+                            />
+                        )}
                 </frame>
             ))}
 		</frame>

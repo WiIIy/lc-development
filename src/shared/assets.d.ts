@@ -31,6 +31,9 @@ declare const assets: {
 	"anims/character/item/melee/hammer/hammeridle_right.rbxm": string
 	"anims/character/item/melee/knife/parryL.rbxm": string
 	"anims/character/item/melee/knife/parryR.rbxm": string
+	"anims/character/item/throwable/default/left/charge.rbxm": string
+	"anims/character/item/throwable/default/left/hold.rbxm": string
+	"anims/character/item/throwable/default/left/throw.rbxm": string
 	"anims/character/item/throwable/default/right/charge.rbxm": string
 	"anims/character/item/throwable/default/right/hold.rbxm": string
 	"anims/character/item/throwable/default/right/throw.rbxm": string

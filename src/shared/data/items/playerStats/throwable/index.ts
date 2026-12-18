@@ -30,9 +30,9 @@ const RIGHT: ThrowAnims = {
 	release: assets["anims/character/item/throwable/default/right/throw.rbxm"],
 };
 const LEFT: ThrowAnims = {
-	charge: assets["anims/character/holdingItem_left.rbxm"],
-	hold: assets["anims/character/holdingItem_left.rbxm"],
-	release: assets["anims/character/holdingItem_left.rbxm"],
+	charge: assets["anims/character/item/throwable/default/left/charge.rbxm"],
+	hold: assets["anims/character/item/throwable/default/left/hold.rbxm"],
+	release: assets["anims/character/item/throwable/default/left/throw.rbxm"],
 };
 
 const MOLOTOV_RIGHT: ThrowAnims = {

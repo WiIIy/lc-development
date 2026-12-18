@@ -83,6 +83,13 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 	const offhandHolderRef = useRef<Frame>();
 	const [crutchPrompt, setCrutchPrompt] = useState<ItemData | undefined>();
 
+	const [heldSlots, setHeldSlots] = useState<string[]>([]);
+	const heldCountRef = useRef(0);
+	const tabHeldRef = useRef(false);
+
+	const anyHeld = heldSlots.size() > 0;
+	heldCountRef.current = heldSlots.size();
+
 	//left/right
 	const { side: offhandSide, locked: offhandLocked } = useOffhandState();
 	const offhandSlotLayouts = useSlotLayouts(offhandHolderRef, inventoryRef, OFFHAND_SLOT_NUMBERS, [offhandSide]);
@@ -106,6 +113,13 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 
 	const reserves = useAmmoReserves();
 	const chipSpares = useChipSpares();
+
+	const handleHeldChange = (slot: string, held: boolean) => {
+		setHeldSlots((prev) => {
+			const without = prev.filter((s) => s !== slot);
+			return held ? [...without, slot] : without;
+		});
+	};
 
 	// const spareItems: SpareItem[] = AMMO_TYPES.map((t) => ({
 	// 	category: "Ammo",
@@ -197,21 +211,17 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 	useEffect(() => {
 		const inputBegan = UserInputService.InputBegan.Connect((inp, proc) => {
 			if (!proc && inp.KeyCode === Enum.KeyCode.Tab) {
-				// print("currentInventoryStore", inventoryStore);
-				// print("currentAllItems", getAllInventoryItems());
-				// setBackpackVisible(true);
-				setModalTrue(true); //frees the mouse
+				tabHeldRef.current = true;
+				setModalTrue(true);
 				inventoryOpenAtom(true);
-				// UserInputService.MouseIconEnabled = true || mouseIconEnabled;
 			}
 		});
 		const inputEnded = UserInputService.InputEnded.Connect((inp, proc) => {
 			if (!proc && inp.KeyCode === Enum.KeyCode.Tab) {
-				// UserInputService.MouseIconEnabled = false || mouseIconEnabled;
-				// print("mouseIconEnabled:", mouseIconEnabled);
-				// setBackpackVisible(false);
-				setModalTrue(false);
+				tabHeldRef.current = false;
 				inventoryOpenAtom(false);
+				// keep the cursor free while an item is still being dragged
+				if (heldCountRef.current === 0) setModalTrue(false);
 			}
 		});
 		return () => {
@@ -219,6 +229,10 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 			inputEnded.Disconnect();
 		};
 	}, []);
+
+	useEffect(() => {
+		if (!anyHeld && !tabHeldRef.current) setModalTrue(false);
+	}, [anyHeld]);
 
 	const handleDrop = (draggedItem: ItemData, targetSlotId: string) => {
 		RemoteEvents.requestMoveOrSwapItem.fire(draggedItem.slot, targetSlotId);
@@ -364,9 +378,10 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 						initialPos={centeredPosition}
 						onContext={(it) => setCrutchPrompt(canBeCrutch(it.name) ? it : undefined)}
 						onDropSpare={(it) => {
-							print("fire request slot to spare,", it);
+							// print("fire request slot to spare,", it);
 							RemoteEvents.requestSlotToSpare.fire(it.slot);
 						}}
+						onHeldChange={handleHeldChange}
 					/>
 				);
 			})}

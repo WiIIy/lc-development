@@ -16,6 +16,7 @@ interface HotbarItemProps extends ItemData {
 	onQuickMove: (item: ItemData) => void;
 	onContext?: (it: ItemData) => void;
 	onDropSpare: (item: ItemData) => void;
+	onHeldChange?: (slot: string, held: boolean) => void;
 }
 
 const isShiftHeld = () =>
@@ -34,6 +35,13 @@ export function HotbarItem(props: HotbarItemProps): Element {
 	const frameRef = useRef<Frame>();
 	const [dragKey, setDragKey] = useState(0);
 
+	const [held, setHeld] = useState(false);
+	const heldRef = useRef(false);
+	const visibleRef = useRef(props.visible);
+
+	visibleRef.current = props.visible;
+	const finishRef = useRef<() => void>(() => {});
+
 	const ghostRef = useRef<DragGhost>();
 	const [dragging, setDragging] = useState(false);
 	useEffect(() => () => ghostRef.current?.destroyGhost(), []);
@@ -49,6 +57,8 @@ export function HotbarItem(props: HotbarItemProps): Element {
 	function onDragStart() {
 		if (isShiftHeld()) return;
 		if (frameRef.current) {
+			heldRef.current = true;
+			setHeld(true);
 			frameRef.current.ZIndex = 100;
 			setItemNameVisible(false);
 			ghostRef.current?.destroyGhost();
@@ -56,6 +66,46 @@ export function HotbarItem(props: HotbarItemProps): Element {
 			setDragging(true);
 		}
 	}
+
+	function finishDrag() {
+		if (!heldRef.current || !frameRef.current) return;
+		heldRef.current = false;
+		setHeld(false);
+		ghostRef.current?.destroyGhost();
+		ghostRef.current = undefined;
+		setDragging(false);
+
+		const closedMidDrag = !visibleRef.current; // backpack was closed while dragging
+		frameRef.current.ZIndex = 10;
+		setDragKey((k) => k + 1);
+
+		const targetSlotId = slotAtMouse(frameRef.current);
+		if (targetSlotId !== undefined) {
+			props.onDrop(props, targetSlotId);
+		} else if (!closedMidDrag) {
+			if (overSpare(frameRef.current)) {
+				props.onDropSpare(props);
+			} else {
+				const under = guiUnderMouse(frameRef.current);
+				const isOverContainer = under.some(
+					(g) =>
+						g.Name === "Hotbar slots" ||
+						g.Name === "BackpackContainer" ||
+						g.Name === "OffhandHolder" ||
+						g.Name === "ChipHolder",
+				);
+				if (!isOverContainer) props.onDropGround(props);
+			}
+		}
+		// closedMidDrag + no valid slot: do nothing, it snaps back below
+
+		Promise.delay(0.05)
+			.then(() => {
+				if (frameRef.current) frameRef.current.Position = props.initialPos;
+			})
+			.catch((e) => warn(`HotbarItem position reset error: ${e}`));
+	}
+	finishRef.current = finishDrag;
 
 	function onDrag(rbx: UIDragDetector, dragOffset: Vector2) {
 		ghostRef.current?.destroyGhost();
@@ -68,41 +118,24 @@ export function HotbarItem(props: HotbarItemProps): Element {
 			frameRef.current.Position = UDim2.fromOffset(dragOffset.X, dragOffset.Y);
 		}
 	}
-	function onDragEnd() {
-		if (!frameRef.current) return;
 
-		if (isShiftHeld()) return;
-		frameRef.current.ZIndex = 10;
-		setDragKey((k) => k + 1);
+	//doesnt lock the item in center of screen when backapack is closed
+	useEffect(() => {
+		if (!held) return;
+		const c = UserInputService.InputEnded.Connect((i) => {
+			if (i.UserInputType === Enum.UserInputType.MouseButton1) finishRef.current();
+		});
+		return () => c.Disconnect();
+	}, [held]);
 
-		const targetSlotId = slotAtMouse(frameRef.current);
-
-		if (targetSlotId !== undefined) {
-			props.onDrop(props, targetSlotId);
-		} else if (overSpare(frameRef.current)) {
-			props.onDropSpare(props); //not set yet. im not sure whats this supposed to do.
-		} else {
-			const under = guiUnderMouse(frameRef.current);
-			const isOverContainer = under.some(
-				(g) =>
-					g.Name === "Hotbar slots" ||
-					g.Name === "BackpackContainer" ||
-					g.Name === "OffhandHolder" ||
-					g.Name === "ChipHolder",
-			);
-			if (!isOverContainer) {
-				props.onDropGround(props);
-			}
-		}
-
-		Promise.delay(0.05)
-			.then(() => {
-				if (frameRef.current) {
-					frameRef.current.Position = props.initialPos;
-				}
-			})
-			.catch((e) => warn(`HotbarItem position reset error: ${e}`));
-	}
+	//so while item is being dragged, closing tab doesnt close the modal that centers the mouse just yet
+	useEffect(() => {
+		props.onHeldChange?.(props.slot, held);
+		return () => {
+			// if this item unmounts mid-drag, don't leave the modal stuck open
+			if (held) props.onHeldChange?.(props.slot, false);
+		};
+	}, [held]);
 
 	const isEmpty = props.name === "";
 
@@ -123,7 +156,7 @@ export function HotbarItem(props: HotbarItemProps): Element {
 			key={props.slot}
 			ref={frameRef}
 			ZIndex={10}
-			Visible={!isEmpty && props.visible}
+			Visible={!isEmpty && (props.visible || held)}
 			Size={props.initialSize}
 			BackgroundTransparency={1}
 			AnchorPoint={new Vector2(0.5, 0.5)}
@@ -143,7 +176,7 @@ export function HotbarItem(props: HotbarItemProps): Element {
 					Event={{
 						DragStart: onDragStart,
 						DragContinue: onDrag,
-						DragEnd: onDragEnd,
+						DragEnd: () => finishRef.current(),
 					}}
 				/>
 			)}

@@ -235,6 +235,7 @@ export class MirrorController implements OnStart {
 				if (!clone) {
 					clone = part.Clone();
 					if (!clone) continue;
+					this.stripSounds(clone);
 
 					// link effects original -> clone (must be before the child BaseParts are destroyed)
 					const origDesc = part.GetDescendants();
@@ -296,6 +297,7 @@ export class MirrorController implements OnStart {
 					const clone = accessory.Clone();
 					if (!clone) continue;
 
+					this.stripSounds(clone);
 					this.stripScriptsOnly(clone);
 
 					const handle = clone.FindFirstChild("Handle") as BasePart | undefined;
@@ -466,6 +468,14 @@ export class MirrorController implements OnStart {
 	private stripScriptsOnly(clone: Instance) {
 		for (const child of clone.GetDescendants()) {
 			if (child.IsA("Script") || child.IsA("LocalScript")) child.Destroy();
+		}
+	}
+
+	private stripSounds(root: Instance) {
+		for (const desc of root.GetDescendants()) {
+			if (desc.IsA("Sound") || desc.IsA("SoundGroup")) {
+				desc.Destroy();
+			}
 		}
 	}
 }

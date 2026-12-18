@@ -46,4 +46,9 @@ export const MEDICAL_OFFSETS: Record<string, C0Offset> = {
 		orientation: new Vector3(-0, 85, -90),
 		leftSpin: new Vector3(0, 0, 180),
 	},
+	Bonesaw: {
+		position: new Vector3(-0.312, -1.976, -0.406),
+		orientation: new Vector3(-90, 0, 0),
+		leftSpin: new Vector3(0, 0, 0),
+	},
 };
