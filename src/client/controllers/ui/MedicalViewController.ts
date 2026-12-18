@@ -35,6 +35,8 @@ const SIDE_ZONE = 0.15; // screen fraction on the left/right that turns you
 const HAND_LEAN_YAW = math.rad(10);
 const CAM_SMOOTH = 6;
 
+const HOVER_RADIUS = 14; // px, add near the other wound constants
+
 // ---- arm tuning ----
 const ARM_LENGTH = 1.5;
 const SHOULDER_SHIFT_MAX = 1;
@@ -411,8 +413,13 @@ export class MedicalViewController implements OnStart, OnRender {
 		this.highlight?.Destroy();
 		this.highlight = undefined;
 		if (limb === undefined) return;
+
+		if (limb === "Right Arm") this.freeMouseFrom("Right");
+		else if (limb === "Left Arm") this.freeMouseFrom("Left");
+
 		const part = Players.LocalPlayer.Character?.FindFirstChild(limb) as BasePart | undefined;
 		if (!part) return;
+
 		this.highlight = Make("Highlight", {
 			Adornee: part,
 			FillColor: new Color3(1, 1, 1),
@@ -422,6 +429,16 @@ export class MedicalViewController implements OnStart, OnRender {
 			DepthMode: Enum.HighlightDepthMode.AlwaysOnTop,
 			Parent: part,
 		});
+	}
+
+
+	/** the selected arm stops following the mouse if the other arm can take over */
+	private freeMouseFrom(selected: Hand) {
+		const e = getLocalPlayerEntity();
+		if (e === undefined || this.getMainArm() !== selected) return;
+		const other: Hand = selected === "Right" ? "Left" : "Right";
+		if (isArmDisabled(e, other)) return; // no good arm to swap to, leave it
+		this.preferredMain = other;
 	}
 
 	private rotateSelected() {
@@ -474,13 +491,15 @@ export class MedicalViewController implements OnStart, OnRender {
 			Make("UIStroke", { Thickness: 2, Color: new Color3(1, 1, 1), Parent: dot });
 			const label = Make("TextLabel", {
 				AnchorPoint: new Vector2(0, 0.5),
-				Position: UDim2.fromScale(1.3, 0.5),
-				Size: UDim2.fromOffset(150, 18),
+				Position: UDim2.fromOffset(14, 0.5),
+				Size: UDim2.fromScale(2, 2),
 				BackgroundTransparency: 1,
+				Active: true,
 				TextXAlignment: Enum.TextXAlignment.Left,
 				TextColor3: s.treated === true ? TREATED_COLOR : Color3.fromRGB(255, 90, 90),
 				TextStrokeTransparency: 0.4,
-				TextSize: 14,
+				TextSize: 9,
+				BorderSizePixel: 0,
 				Text: s.treated === true ? `${s.id} (treated)` : s.id,
 				Visible: false, // only while the limb is selected
 				Parent: gui,
@@ -492,8 +511,11 @@ export class MedicalViewController implements OnStart, OnRender {
 		}
 	}
 
-	private updateMarkers(cam: Camera) {
+	private updateMarkers(cam: Camera, mouse: Vector2) {
 		const camPos = cam.CFrame.Position;
+		let hovered: Marker | undefined;
+		let hoveredDist = HOVER_RADIUS;
+
 		for (const [, m] of this.markers) {
 			const cf = m.part.CFrame;
 			const wp = cf.PointToWorldSpace(m.position);
@@ -502,7 +524,20 @@ export class MedicalViewController implements OnStart, OnRender {
 			m.screen = new Vector2(vp.X, vp.Y);
 			m.visible = onScreen && wn.Dot(camPos.sub(wp).Unit) > FACING_MIN;
 			m.gui.Enabled = m.visible;
-			m.label.Visible = this.selectedLimb === m.limb;
+
+			if (m.visible) {
+				const d = m.screen.sub(mouse).Magnitude;
+				if (d < hoveredDist) {
+					hovered = m;
+					hoveredDist = d;
+				}
+			}
+		}
+
+		// only the nearest dot shows its label, so overlapping wounds don't stack text.
+		// the dot being bandaged keeps its label while you spin.
+		for (const [, m] of this.markers) {
+			m.label.Visible = m === hovered || this.spin?.key === m.key;
 		}
 	}
 
@@ -634,7 +669,7 @@ export class MedicalViewController implements OnStart, OnRender {
 		cam.CFrame = new CFrame(origin).mul(CFrame.Angles(0, bodyYaw + medicalCam.yaw, 0)).mul(CFrame.Angles(medicalCam.pitch, 0, 0));
 		cam.FieldOfView = medicalCam.fov;
 
-		this.updateMarkers(cam);
+		this.updateMarkers(cam, mouse);
 		this.stepSpin(mouse);
 	}
 
@@ -692,4 +727,6 @@ export class MedicalViewController implements OnStart, OnRender {
 		const armCF = new CFrame(armPos).mul(orient);
 		return torsoCF.Inverse().mul(armCF).mul(c1);
 	}
+
+	
 }
