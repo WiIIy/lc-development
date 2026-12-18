@@ -1,8 +1,9 @@
 /* eslint-disable roblox-ts/lua-truthiness */
-import React, { useState, useRef, Element } from "@rbxts/react";
+import React, { useState, useRef, Element, useEffect } from "@rbxts/react";
 import { GuiService, Players, UserInputService } from "@rbxts/services";
 import { CHIP_COLORS, UICONSTS } from "../Uistyle";
 import { slotAtMouse, guiUnderMouse, overSpare } from "./dropTarget";
+import { createDragGhost, DragGhost } from "./DragGhost";
 
 // const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 
@@ -33,6 +34,10 @@ export function HotbarItem(props: HotbarItemProps): Element {
 	const frameRef = useRef<Frame>();
 	const [dragKey, setDragKey] = useState(0);
 
+	const ghostRef = useRef<DragGhost>();
+	const [dragging, setDragging] = useState(false);
+	useEffect(() => () => ghostRef.current?.destroyGhost(), []);
+
 	function onMouseEnter() {
 		if (props.name) setItemNameVisible(true);
 	}
@@ -46,10 +51,18 @@ export function HotbarItem(props: HotbarItemProps): Element {
 		if (frameRef.current) {
 			frameRef.current.ZIndex = 100;
 			setItemNameVisible(false);
+			ghostRef.current?.destroyGhost();
+			ghostRef.current = createDragGhost(props.icon, frameRef.current.AbsoluteSize.X);
+			setDragging(true);
 		}
 	}
 
 	function onDrag(rbx: UIDragDetector, dragOffset: Vector2) {
+		ghostRef.current?.destroyGhost();
+		ghostRef.current = undefined;
+		setDragging(false);
+
+		if (!frameRef.current) return;
 		if (isShiftHeld()) return;
 		if (frameRef.current) {
 			frameRef.current.Position = UDim2.fromOffset(dragOffset.X, dragOffset.Y);
@@ -137,6 +150,7 @@ export function HotbarItem(props: HotbarItemProps): Element {
 			{!isEmpty && (
 				<imagelabel
 					Image={props.icon}
+					ImageTransparency={dragging ? 1 : 0}
 					Size={UDim2.fromScale(1, 1)}
 					BackgroundTransparency={1}
 					AnchorPoint={new Vector2(0.5, 0.5)}
@@ -144,7 +158,7 @@ export function HotbarItem(props: HotbarItemProps): Element {
 					BackgroundColor3={CHIP_COLORS[props.name] ?? UICONSTS.color.darkgray}
 				>
 					{/* displays item amount if stackable */}
-					{props.amount !== undefined && props.amount > 1 && (
+					{props.amount !== undefined && props.amount > 1 && !dragging && (
 						<textlabel
 							Size={UDim2.fromScale(0.5, 0.5)}
 							Position={UDim2.fromScale(1, 0)}

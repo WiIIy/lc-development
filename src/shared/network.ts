@@ -142,6 +142,8 @@ interface ServerToClientEvents {
 
 	throwVisual(userId: number, itemName: string, origin: Vector3, velocity: Vector3, lit: boolean): void;
 	screenStain(): void;
+
+	assistantEvent(kind: string, count?: number): void;
 }
 
 interface ClientToServerFunctions {

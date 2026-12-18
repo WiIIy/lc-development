@@ -363,7 +363,10 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 						initialSize={size}
 						initialPos={centeredPosition}
 						onContext={(it) => setCrutchPrompt(canBeCrutch(it.name) ? it : undefined)}
-						onDropSpare={(it) => RemoteEvents.requestSlotToSpare.fire(it.slot)}
+						onDropSpare={(it) => {
+							print("fire request slot to spare,", it);
+							RemoteEvents.requestSlotToSpare.fire(it.slot);
+						}}
 					/>
 				);
 			})}

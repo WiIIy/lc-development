@@ -200,7 +200,7 @@ export function ItemAction(props: { actionKey: string; action: string }): Elemen
 			<textlabel
 				Text={props.action}
 				Size={UDim2.fromScale(0.7, 1)}
-				TextSize={9}
+				TextSize={7}
 				BackgroundTransparency={1}
 				TextColor3={new Color3(0, 0, 0)}
 			/>

@@ -3,6 +3,7 @@ import { UICONSTS } from "../Uistyle";
 import { UserInputService } from "@rbxts/services";
 import { RemoteEvents } from "client/network";
 import { slotAtMouse } from "./dropTarget";
+import { useItemDrag } from "../hooks/useItemDrag";
 
 export type SpareItem = {
 	category: string;
@@ -87,14 +88,24 @@ function CategorySection(props: { text: string }): Element {
 	);
 }
 
+const over = (g: GuiObject | undefined, p: Vector3, pad = 0) =>
+	g !== undefined &&
+	p.X >= g.AbsolutePosition.X - pad && p.X <= g.AbsolutePosition.X + g.AbsoluteSize.X + pad &&
+	p.Y >= g.AbsolutePosition.Y - pad && p.Y <= g.AbsolutePosition.Y + g.AbsoluteSize.Y + pad;
+
+	
 function SpareItemRow(props: SpareItem & { onDrop?: (t: AmmoType, amount: number) => void }): Element {
 	const barRef = useRef<TextButton>();
+	const handRef = useRef<ImageButton>();
 	const [selected, setSelected] = useState(props.selectedDropAmount);
 	const [dragging, setDragging] = useState(false);
-	const [iconDrag, setIconDrag] = useState(false);
 
-	const amount = math.min(selected, props.owned); // owned shrinks after a drop
+	const amount = math.min(selected, props.owned);
 	const scaleX = props.owned > 0 ? amount / props.owned : 0;
+
+	const beginItemDrag = useItemDrag(props.icon, (slot) => {
+		if (amount >= 1) RemoteEvents.requestSpareToSlot.fire(props.itemName, amount, slot);
+	});
 
 	const setFromX = (x: number) => {
 		const bar = barRef.current;
@@ -117,19 +128,20 @@ function SpareItemRow(props: SpareItem & { onDrop?: (t: AmmoType, amount: number
 		};
 	}, [dragging, props.owned]);
 
-	useEffect(() => {
-		if (!iconDrag) return;
-		const up = UserInputService.InputEnded.Connect((i) => {
-			if (i.UserInputType !== Enum.UserInputType.MouseButton1) return;
-			setIconDrag(false);
-			const slot = slotAtMouse();
-			if (slot !== undefined && amount >= 1) RemoteEvents.requestSpareToSlot.fire(props.itemName, amount, slot);
-		});
-		return () => up.Disconnect();
-	}, [iconDrag, amount]);
-
 	return (
-		<frame Size={new UDim2(1, 0, 0, 40)} BackgroundTransparency={1}>
+		<frame
+			Size={new UDim2(1, 0, 0, 40)}
+			BackgroundTransparency={1}
+			Event={{
+				InputBegan: (_, input) => {
+					if (amount < 1) return;
+					const bar = barRef.current;
+					if (over(bar, input.Position, bar?.AbsoluteSize.Y ?? 0) || over(handRef.current, input.Position))
+						return;
+					beginItemDrag(input);
+				},
+			}}
+		>
 			<imagelabel
 				Image={props.icon}
 				Size={UDim2.fromScale(0.7, 0.75)}
@@ -138,7 +150,7 @@ function SpareItemRow(props: SpareItem & { onDrop?: (t: AmmoType, amount: number
 				ZIndex={2}
 				Event={{
 					InputBegan: (_, i) => {
-						if (i.UserInputType === Enum.UserInputType.MouseButton1) setIconDrag(true);
+						if (i.UserInputType === Enum.UserInputType.MouseButton1) beginItemDrag(i);
 					},
 				}}
 			>
@@ -225,31 +237,15 @@ function SpareItemRow(props: SpareItem & { onDrop?: (t: AmmoType, amount: number
 }
 
 function ChipRow(props: SpareItem): Element {
-	const [iconDrag, setIconDrag] = useState(false);
-
-	useEffect(() => {
-		if (!iconDrag) return;
-		const up = UserInputService.InputEnded.Connect((i) => {
-			if (i.UserInputType !== Enum.UserInputType.MouseButton1) return;
-			setIconDrag(false);
-			const slot = slotAtMouse();
-			if (slot !== undefined) RemoteEvents.requestSpareToSlot.fire(props.itemName, 1, slot);
-		});
-		return () => up.Disconnect();
-	}, [iconDrag, props.itemName]);
-
+	const begin = useItemDrag(props.icon, (slot) => RemoteEvents.requestSpareToSlot.fire(props.itemName, 1, slot));
 	return (
-		<frame Size={new UDim2(1, 0, 0, 40)} BackgroundTransparency={1}>
+		<frame Size={new UDim2(1, 0, 0, 40)} BackgroundTransparency={1} Event={{ InputBegan: (_, i) => begin(i) }}>
 			<imagelabel
 				Image={props.icon}
 				Size={new UDim2(0, 30, 0, 30)}
 				Position={new UDim2(0, 10, 0.5, 0)}
 				AnchorPoint={new Vector2(0, 0.5)}
-				Event={{
-					InputBegan: (_, i) => {
-						if (i.UserInputType === Enum.UserInputType.MouseButton1) setIconDrag(true);
-					},
-				}}
+				BackgroundTransparency={1}
 			/>
 			<textlabel
 				Text={props.name}

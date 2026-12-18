@@ -21,6 +21,7 @@ VALID_HOTBAR_SLOTS,
 OFFHAND_SLOT,
 CHIP_SLOT,
 AMMO_BY_ITEM,
+ALL_CHIPS,
 } from "shared/data/items/all";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { ItemAssets } from "shared/data/items/modelassets";
@@ -271,6 +272,7 @@ export class InventoryService implements OnStart {
 
 		RemoteEvents.requestSlotToSpare.connect((player, slot) => {
 			if (!typeIs(slot, "string")) return;
+			print("requets")
 			this.slotToSpare(player, slot);
 		});
 		RemoteEvents.requestSpareToSlot.connect((player, name, amount, slot) => {
@@ -376,9 +378,8 @@ export class InventoryService implements OnStart {
 
 			//these lines reset your items
 			// profile.Data.Items = defaultProfileData.Items.map((item) => ({ ...item }));
-			// print(profile.Data);
 			profile.Data.Ammo = { "45": 30, "7.62": 30 } //o yeah TODO wipe this off
-			// print(profile.Data.Ammo)
+			print(profile.Data.Chips)
 
 			// print("CLEAR!")
 			// profile.Data.dossiers.clear();
@@ -404,6 +405,7 @@ export class InventoryService implements OnStart {
 
 	/** Broadcasts server data for client displaying (changing items, dropping item cleanup, etc) */
 	public syncClientInventory(player: Player) {
+		this.healInventory(player);
 		const profile = this.getProfile(player);
 		if (!profile) return;
 
@@ -692,64 +694,48 @@ export class InventoryService implements OnStart {
 			return true;
 		}
 
-		const inventoryComponent = world.get(playerEntity, Components.Inventory);
+		const inv = world.get(playerEntity, Components.Inventory);
+		const entityAt = (slot: string) => inv?.find((e) => world.get(e, Components.InventoryItem)?.slot === slot);
+		const draggedEntity = entityAt(draggedSlot);
+		const targetEntity = entityAt(targetSlot);
 
-		//Update ECS InventoryItem Component
-		const targetSlotType: SlotType = targetSlot.sub(1, 1) === "B" ? "Backpack" : targetSlot.sub(1, 1) === "O" ? "Offhand" : "Hotbar";
-		const draggedSlotType: SlotType = draggedSlot.sub(1, 1) === "B" ? "Backpack" : draggedSlot.sub(1, 1) === "O" ? "Offhand" : "Hotbar";
+		const di = items.indexOf(dragged);
+		const ti = items.indexOf(target);
+		if (di === -1 || ti === -1) return false; // validated BEFORE touching the ECS
 
-		const draggedItemEntity = inventoryComponent?.find((e) => {
-			const data = world.get(e, Components.InventoryItem);
-			if (data === undefined) return false;
-			return data?.slot === draggedSlot;
-		});
+		items[ti] = { ...dragged, slot: target.slot, slotType: target.slotType };
+		items[di] = { ...target, slot: dragged.slot, slotType: dragged.slotType };
 
-		const targetItemEntity = inventoryComponent?.find((e) => {
-			const data = world.get(e, Components.InventoryItem);
-			if (data === undefined) return false;
-			return data?.slot === targetSlot;
-		});
-
-		if (draggedItemEntity) {
-			world.set(draggedItemEntity, Components.InventoryItem, {
-				slot: targetSlot,
-				slotType: targetSlotType,
-			});
-		}
-
-		if (targetItemEntity) {
-			world.set(targetItemEntity, Components.InventoryItem, {
-				slot: draggedSlot,
-				slotType: draggedSlotType,
-			});
-		}
-
-		//----- set in profile store
-		const inventory = profile.Data.Items;
-		const draggedIndex = inventory.findIndex((i) => i.slot === draggedSlot);
-		const targetIndex = inventory.findIndex((i) => i.slot === targetSlot);
-
-		if (draggedIndex === -1 || targetIndex === -1) return false;
-
-		const draggedItem: ItemData = inventory[draggedIndex];
-		const targetItem: ItemData = inventory[targetIndex];
-
-		if (draggedItem.name === EMPTY_ITEM_NAME) return false;
-
-		inventory[targetIndex] = {
-			...draggedItem,
-			slot: targetItem.slot,
-			slotType: targetItem.slotType,
-		};
-		inventory[draggedIndex] = {
-			...targetItem,
-			slot: draggedItem.slot,
-			slotType: draggedItem.slotType,
-		};
+		if (draggedEntity !== undefined)
+			world.set(draggedEntity, Components.InventoryItem, { slot: targetSlot, slotType: slotTypeOf(targetSlot) });
+		if (targetEntity !== undefined)
+			world.set(targetEntity, Components.InventoryItem, { slot: draggedSlot, slotType: slotTypeOf(draggedSlot) });
 
 		this.syncClientInventory(player);
-		// print(`[MoveOrSwap] Player ${player.Name} moved ${draggedSlot} to ${targetSlot}`);
 		return true;
+	}
+
+	private healInventory(player: Player) {
+		const profile = this.getProfile(player);
+		const pe = ref.find(player);
+		const inv = pe !== undefined ? world.get(pe, Components.Inventory) : undefined;
+		if (!profile || pe === undefined || inv === undefined) return;
+
+		const seen = new Set<string>();
+		const keep: Entity[] = [];
+		let changed = false;
+		for (const e of inv) {
+			const slot = world.get(e, Components.InventoryItem)?.slot;
+			const item = slot !== undefined ? profile.Data.Items.find((i) => i.slot === slot) : undefined;
+			if (slot === undefined || item === undefined || item.name === EMPTY_ITEM_NAME || seen.has(slot)) {
+				world.delete(e); // orphan or duplicate
+				changed = true;
+				continue;
+			}
+			seen.add(slot);
+			keep.push(e);
+		}
+		if (changed) world.set(pe, Components.Inventory, keep);
 	}
 
 	public removeItemFromProfile(player: Player, slot: string): boolean {
@@ -1069,6 +1055,7 @@ export class InventoryService implements OnStart {
 		const profile = this.getProfile(player);
 		if (!profile) return;
 		for (const t of AMMO_TYPES) player.SetAttribute(ammoAttribute(t), profile.Data.Ammo[t] ?? 0);
+		for (const c of ALL_CHIPS) player.SetAttribute(`Spare_${c}`, profile.Data.Chips[c] ?? 0);
 	}
 
 	public setReserve(player: Player, ammoType: AmmoType, amount: number) {
@@ -1237,7 +1224,8 @@ export class InventoryService implements OnStart {
 		if (!isChip(item.name) && AMMO_BY_ITEM[item.name] === undefined) return;
 		const n = item.amount ?? 1;
 		const name = item.name;
-		this.removeItemFromProfile(player, slot); // deletes entity, empties slot, syncs
+		// this.removeItemFromProfile(player, slot); // deletes entity, empties slot, syncs
+		if (!this.removeItemFromProfile(player, slot)) return;
 		this.setSpare(player, name, this.getSpare(player, name) + n);
 	}
 }

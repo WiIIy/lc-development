@@ -24,6 +24,8 @@ import { setupFriendlyWilly } from "client/clientutils/clientSetupFriendlyWilly"
 import { predictSlot } from "client/clientutils/heldItem";
 import { ref } from "@willy/jecs-utils";
 import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
+import { assistantSay } from "client/clientutils/assistants/assistantSay";
+import { Assistant_Lines } from "shared/data/assistants/assistantLines";
 
 @Controller({})
 export class StartUpController implements OnStart {
@@ -183,6 +185,16 @@ export class StartUpController implements OnStart {
 
 		setupEvilWilly();
 		setupFriendlyWilly();
+
+		task.delay(5, () => {
+			print("say")
+			assistantSay(Assistant_Lines.random.tips);
+		});
+
+		task.delay(15, () => {
+			print("say")
+			assistantSay(Assistant_Lines.lore.introFirstTime);
+		});
 
 		// const hum = Players.LocalPlayer.Character?.FindFirstChild("Humanoid") as Humanoid;
 		// if (!hum) return;

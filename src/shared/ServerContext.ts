@@ -25,9 +25,12 @@ export interface IStatCounterService {
 	markDamageSource(player: Player, cause: string): void;
 }
 
+export interface IAssistantEventService {}
+
 // Export a global container
 export const ServerContext = {
 	InventoryService: undefined as IInventoryService | undefined,
 	DamageService: undefined as IDamageService | undefined,
 	StatCounterService: undefined as IStatCounterService | undefined,
+	AssistantEventService: undefined as IAssistantEventService | undefined,
 };

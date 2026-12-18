@@ -58,6 +58,7 @@ export class ThrowService implements OnStart {
 	private readonly lighting = new Map<Player, { click: () => void; light: () => void }>();
 	private readonly repeat = new Set<Entity>();
 	private readonly lighterReadyAt = new Map<Entity, number>();
+	private readonly soundOwner = new Map<Entity, Player>(); // walkman entity -> player whose inventory it's in
 
 	private readonly owners = new Map<Entity, Player>();
 	private readonly equipped = new Set<Entity>();
@@ -114,20 +115,32 @@ export class ThrowService implements OnStart {
 				humanoid.Died.Connect(() => this.onDied(player, character));
 			});
 		};
+
+		this.inventory.registerSyncListener((player) => task.defer(() => this.refresh(player)));
+
+
+		CollectionService.GetTagged("OilPuddle").forEach((p) => this.watchPuddle(p));
+		CollectionService.GetInstanceAddedSignal("OilPuddle").Connect((p) => this.watchPuddle(p));
+
+
 		Players.PlayerAdded.Connect(watch);
 		Players.GetPlayers().forEach(watch);
+		
 		Players.PlayerRemoving.Connect((player) => {
 			this.charges.delete(player);
 			this.busy.delete(player);
 			this.lighting.delete(player);
+			for (const [e, o] of this.soundOwner) {
+				if (o === player) { this.soundOwner.delete(e); this.stopMusic(e); }
+			}
 		});
 
-		RunService.Heartbeat.Connect((dt) => {
-			this.elapsed += dt;
-			if (this.elapsed < UPDATE_INTERVAL) return;
-			this.elapsed = 0;
-			this.update();
-		});
+		// RunService.Heartbeat.Connect((dt) => {
+		// 	this.elapsed += dt;
+		// 	if (this.elapsed < UPDATE_INTERVAL) return;
+		// 	this.elapsed = 0;
+		// 	this.update();
+		// });
 	}
 
 	// ------------------------------- queries -------------------------------
@@ -239,6 +252,12 @@ export class ThrowService implements OnStart {
 				if (lit) {
 					world.add(entity, Components.Lit);
 					this.litWorld.set(entity, attacker);
+					const m = this.worldModels.get(entity);
+					if (m !== undefined) {
+						this.showEffects(m, true);
+						if (item.name === "Lighter") setLighterCap(m, true, false);
+						this.igniteOil(attacker, position);
+					}
 				}
 			},
 		});
@@ -329,6 +348,13 @@ export class ThrowService implements OnStart {
 		world.add(entity, Components.WorldItem);
 		world.set(entity, Components.Transform, model.GetPivot());
 		this.worldModels.set(entity, model);
+
+		model.Destroying.Connect(() => {
+			this.worldModels.delete(entity);
+			this.litWorld.delete(entity);
+			this.shownEffects.delete(model);
+		});
+		this.repinCarrier(entity, model);
 	}
 
 	// ------------------------------- lighter / molotov -------------------------------
@@ -346,7 +372,7 @@ export class ThrowService implements OnStart {
 
 			if (world.has(item.entity, Components.Lit)) world.remove(item.entity, Components.Lit);
 			else world.add(item.entity, Components.Lit);
-			this.publish(player);
+			this.refresh(player);
 		} else if (item?.name === "Molotov" && !world.has(item.entity, Components.Lit) && this.hasLighter(player)) {
 			this.lightMolotov(player, item);
 		}
@@ -398,7 +424,7 @@ export class ThrowService implements OnStart {
 			click(); // never light the molotov without the lighter flame
 			if (!world.contains(item.entity) || player.Character !== character) return;
 			world.add(item.entity, Components.Lit);
-			this.publish(player);
+			this.refresh(player);
 		};
 		this.lighting.set(player, { click, light });
 
@@ -534,6 +560,7 @@ export class ThrowService implements OnStart {
 		created.Ended.Connect(() => this.stopMusic(item.entity, created));
 		created.Play();
 		this.sounds.set(item.entity, created);
+		this.soundOwner.set(item.entity, player);
 		this.publish(player);
 	}
 
@@ -596,10 +623,14 @@ export class ThrowService implements OnStart {
 
 	private moveSound(entity: Entity, parent: Instance) {
 		const sound = this.sounds.get(entity);
-		if (sound === undefined || sound.Parent === parent) return;
-		const time = sound.TimePosition;
-		sound.Parent = parent;
-		sound.TimePosition = time;
+		if (sound === undefined) return;
+		if (sound.Parent !== parent) {
+			const time = sound.TimePosition;
+			sound.Parent = parent;
+			sound.TimePosition = time;
+		}
+		const c = this.carriers.get(entity);
+		if (c !== undefined && c !== parent) { c.Destroy(); this.carriers.delete(entity); }
 	}
 
 	// ------------------------------- per frame -------------------------------
@@ -610,81 +641,105 @@ export class ThrowService implements OnStart {
 		setEffects(model, lit);
 	}
 
-	private update() {
-		const owners = this.owners;
-		const equipped = this.equipped;
-		owners.clear();
-		equipped.clear();
+	private refresh(player: Player) {
+		this.reconcile(player);
+		this.publish(player);
+	}
 
-		for (const player of Players.GetPlayers()) {
-			const playerEntity = ref.find(player);
-			if (playerEntity === undefined) continue;
-			for (const e of world.get(playerEntity, Components.Inventory) ?? []) owners.set(e, player);
+	/** Everything the old update() did, but only for ONE player and only when something changed. */
+	private reconcile(player: Player) {
+		const pe = ref.find(player);
+		if (pe === undefined) return;
+		const inv = world.get(pe, Components.Inventory) ?? [];
+		const inInv = new Set<Entity>(inv);
+		const root = player.Character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
 
-			for (const relation of [Components.CurrentlyEquipped, Components.OffhandEquipped]) {
-				const e = world.target(playerEntity, relation);
-				if (e === undefined) continue;
-				equipped.add(e);
-				const model = world.get(e, Components.ItemModel);
-				if (model === undefined) continue;
-				const lit = world.has(e, Components.Lit);
-				this.showEffects(model, lit);
-				if (lit && world.get(e, Name) === "Lighter") this.igniteOil(playerEntity, model.GetPivot().Position);
-			}
+		const equipped = new Set<Entity>();
+		for (const relation of [Components.CurrentlyEquipped, Components.OffhandEquipped]) {
+			const e = world.target(pe, relation);
+			if (e === undefined) continue;
+			equipped.add(e);
+			const model = world.get(e, Components.ItemModel);
+			if (model === undefined) continue;
+			const lit = world.has(e, Components.Lit);
+			this.showEffects(model, lit);
+			if (lit && world.get(e, Name) === "Lighter") this.igniteOil(pe, model.GetPivot().Position);
 		}
 
-		// a lighter that is put away goes out. Collect first: don't change components mid-query
-		const putAway: Entity[] = [];
-		for (const [e] of litQuery) {
-			if (owners.has(e) && !equipped.has(e)) putAway.push(e);
-		}
-		for (const e of putAway) world.remove(e, Components.Lit);
+		for (const e of inv) {
+			this.litWorld.delete(e); // picked up
+			if (!equipped.has(e) && world.has(e, Components.Lit)) world.remove(e, Components.Lit); // put away -> goes out
 
-		for (const [e, attacker] of this.litWorld) {
-			const model = this.worldModels.get(e);
-			if (!world.contains(e) || owners.has(e) || model === undefined || model.Parent === undefined) {
-				this.litWorld.delete(e);
-				continue;
+			const sound = this.sounds.get(e);
+			if (sound === undefined) continue;
+			this.soundOwner.set(e, player);
+			if ((world.get(e, Components.InventoryItem)?.slot ?? "").sub(1, 1) === "B") {
+				this.setMuffled(sound, true); // moved into backpack: keeps playing, quiet
+			} else {
+				if (sound.GetAttribute("Muffled") === true && sound.IsPlaying) this.silenceOthers(player, e);
+				this.setMuffled(sound, false);
 			}
-			if (this.shownEffects.get(model) !== true) {
-				this.showEffects(model, true);
-				if (model.Name === "Lighter") setLighterCap(model, true, false);
-			}
-			this.igniteOil(attacker, model.GetPivot().Position);
+			if (root !== undefined) this.moveSound(e, root);
 		}
 
-		for (const [e, sound] of this.sounds) {
-			if (!world.contains(e)) {
-				this.stopMusic(e);
-				continue;
-			}
-			const owner = owners.get(e);
-			if (owner !== undefined) {
-				const slot = world.get(e, Components.InventoryItem)?.slot ?? "";
-				if (slot.sub(1, 1) === "B") {
-					this.setMuffled(sound, true); // keeps playing, quiet
-				} else {
-					// pulled back out of the backpack while playing: it takes over from any other hotbar walkman
-					if (sound.GetAttribute("Muffled") === true && sound.IsPlaying) this.silenceOthers(owner, e);
-					this.setMuffled(sound, false);
-				}
-				const root = owner.Character?.FindFirstChild("HumanoidRootPart");
-				if (root !== undefined) this.moveSound(e, root);
-				continue;
-			}
+		// walkmans this player owned that are no longer in the inventory (dropped, thrown, deleted, respawned)
+		for (const [e, owner] of this.soundOwner) {
+			if (owner !== player || inInv.has(e)) continue;
+			this.soundOwner.delete(e);
+			const sound = this.sounds.get(e);
+			if (sound === undefined || !world.contains(e)) { this.stopMusic(e); continue; }
 			this.setMuffled(sound, false);
 			const model = this.worldModels.get(e);
-			if (model !== undefined && model.Parent !== undefined) {
-				const position = model.GetPivot().Position;
-				this.carrierFor(e, position).Position = position;
-			}
+			const at = model !== undefined && model.Parent !== undefined ? model.GetPivot().Position : root?.Position;
+			if (at !== undefined) this.carrierFor(e, at);
 		}
 
-		for (const [model] of this.shownEffects) if (model.Parent === undefined) this.shownEffects.delete(model);
-		for (const [e, model] of this.worldModels) if (model.Parent === undefined) this.worldModels.delete(e);
+		this.prune();
+	}
 
-		// these two were never cleared, so they grew for the life of the server
+	private prune() {
 		for (const e of this.repeat) if (!world.contains(e)) this.repeat.delete(e);
 		for (const [e] of this.lighterReadyAt) if (!world.contains(e)) this.lighterReadyAt.delete(e);
 	}
+
+	/** Oil ignites when a lit source is near it. Checked when the puddle appears and when something touches it. */
+	private watchPuddle(part: Instance) {
+		if (!part.IsA("BasePart")) return;
+		part.CanTouch = true;
+		part.Touched.Connect((other) => {
+			const m = humanoidModelOf(other);
+			const p = m !== undefined ? Players.GetPlayerFromCharacter(m) : undefined;
+			const pe = p !== undefined ? ref.find(p) : undefined;
+			if (p !== undefined && pe !== undefined && this.litLighters(p).size() > 0) this.igniteOil(pe, part.Position);
+		});
+		// lit sources that were already nearby when the puddle spawned
+		for (const [e, attacker] of this.litWorld) {
+			const m = this.worldModels.get(e);
+			if (m !== undefined && m.Parent !== undefined && m.GetPivot().Position.sub(part.Position).Magnitude <= 10) {
+				this.igniteOil(attacker, part.Position);
+				return;
+			}
+		}
+		for (const p of Players.GetPlayers()) {
+			const pe = ref.find(p);
+			if (pe === undefined) continue;
+			for (const l of this.litLighters(p)) {
+				const m = world.get(l.entity, Components.ItemModel);
+				if (m !== undefined && m.GetPivot().Position.sub(part.Position).Magnitude <= 10) {
+					this.igniteOil(pe, part.Position);
+					return;
+				}
+			}
+		}
+	}
+
+	/** A thrown item's sound carrier follows the flight (onStep), then gets pinned where it landed. */
+	private repinCarrier(entity: Entity, model: Model) {
+		const c = this.carriers.get(entity);
+		if (c === undefined) return;
+		c.Position = model.GetPivot().Position;
+		task.delay(1.5, () => { // after the bounce settles
+			if (model.Parent !== undefined && this.carriers.get(entity) === c) c.Position = model.GetPivot().Position;
+		});
+}
 }
