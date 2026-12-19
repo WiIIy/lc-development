@@ -102,6 +102,7 @@ export function toggleHand() {
 function hideServerCopy(model: Model) {
 	if (ItemAssets[model.Name] === undefined) return;
 	if (model.GetAttribute(CLIENT_CLONE_ATTRIBUTE) === true) return;
+	if (model.GetAttribute("MedicalProp") === true) return; // medical tool in the dragging hand, meant to be seen
 	// if (model.GetAttribute("OffhandModel") === true) return;
 	const hide = (d: Instance) => {
 		if (d.IsA("BasePart") || d.IsA("ParticleEmitter")) d.LocalTransparencyModifier = 1;

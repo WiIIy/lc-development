@@ -27,6 +27,7 @@ import { RemoteEvents } from "client/network";
 import { Entity, Wildcard, pair } from "@rbxts/jecs";
 import { refreshColors } from "client/clientutils/clientSetupFriendlyWilly";
 import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
+import { getHighlightColor } from "shared/data/settings/clientSettings";
 // import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
 
 type StateKey = keyof PlayerBehaviorState;
@@ -53,11 +54,6 @@ function playerListEqual(a: PlayerListData[], b: PlayerListData[]): boolean {
 		}
 	}
 	return true;
-}
-
-// TODO: replace with a real source (dossier color, etc.)
-function getHighlightColor(plr: Player): Color3 {
-	return new Color3(0, 1, 0);
 }
 
 @Controller({})

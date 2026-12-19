@@ -11,6 +11,7 @@ import {
 	medicalResetNonce,
 	bandageSpinAtom,
 	medicalDragItem,
+	interventionPatient,
 } from "client/clientAtoms";
 import { medicalCam, handReleaseListeners, getMedicalDefaultPitch } from "client/clientutils/medicalViewState";
 import { predictEquip, predictSlot } from "client/clientutils/heldItem";
@@ -23,6 +24,9 @@ import { woundLocal } from "shared/data/medical/woundData";
 import { isArmDisabled } from "shared/utils/medical/armState";
 import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
 import { getOriginalJointC0s } from "../visual/HeadMovementController";
+import world from "shared/world";
+import Components from "shared/components";
+import { Entity } from "@rbxts/jecs";
 
 // ---- camera tuning ----
 const CAM_OFFSET = new Vector3(0, 1, -1);
@@ -54,6 +58,14 @@ const LEG_JOINTS: Record<string, string> = { "Right Leg": "Right Hip", "Left Leg
 // (0 = level, ~0.4 = about 22 degrees down). Raise either to uncover more of the screen.
 const SHOULDER_DROP = 0.5;
 const ARM_TILT = 0.3;
+
+const JOINT_OF: Record<string, string> = {
+	"Right Arm": "Right Shoulder", "Left Arm": "Left Shoulder",
+	"Right Leg": "Right Hip", "Left Leg": "Left Hip",
+};
+
+const NO_EFFECTS: StatusEffect[] = []; // one shared table, so the "changed?" check below doesn't fire every frame
+
 
 // ---- wounds / bandage ----
 const FACING_MIN = 0.15; // marker hidden when its face turns away from the camera
@@ -93,9 +105,12 @@ type Marker = {
 	label: TextLabel;
 	screen: Vector2;
 	visible: boolean;
+	joint?: Motor6D;
 };
 
 type Spin = { key: string; item: string; total: number; last?: number };
+const BANDAGE_TARGETS = new Set<string>(["Bleeding", "ProfuseBleeding", "Laceration"]);
+const EXTRACT_TARGETS = new Set<string>(["Bullet", "Shrapnel"]);
 
 @Controller({})
 export class MedicalViewController implements OnStart, OnRender {
@@ -128,15 +143,22 @@ export class MedicalViewController implements OnStart, OnRender {
 	private legStep = new Map<string, number>();
 	private legAngle = new Map<string, number>();
 
+	private patient?: Model;
+	private lastEffects?: StatusEffect[];
+
+	private prop?: Model;
+	private propItem?: string;
+
+	private patientEnt?: Entity;
+
 	onStart(): void {
 		subscribe(medicalViewActive, (active) => (active ? this.enter() : this.exit()));
-		subscribe(medicalSitting, () => {
-			if (medicalViewActive()) this.playPose();
-		});
+		subscribe(medicalSitting, () => { if (medicalViewActive()) this.playPose(); });
 		subscribe(medicalResetNonce, () => this.resetArms());
 		subscribe(activeStatusEffectsAtom, () => {
-			if (medicalViewActive()) this.syncWounds();
+			if (medicalViewActive() && this.patient === undefined) this.syncWounds(); // patient effects are polled in onRender
 		});
+		subscribe(medicalDragItem, () => this.refreshProp());
 		Players.LocalPlayer.CharacterRemoving.Connect(() => medicalViewActive(false));
 	}
 
@@ -179,6 +201,10 @@ export class MedicalViewController implements OnStart, OnRender {
 
 	// ---------- enter / exit ----------
 	private enter() {
+		this.patient = interventionPatient();
+		// print("medical enter, patient =", this.patient);
+		if (this.patient !== undefined) return this.enterPatient();
+
 		const char = Players.LocalPlayer.Character;
 		const root = char?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
 		const torso = char?.FindFirstChild("Torso") as BasePart | undefined;
@@ -245,49 +271,24 @@ export class MedicalViewController implements OnStart, OnRender {
 		this.makeHandle("Left", char.FindFirstChild("Left Arm") as BasePart);
 		this.syncWounds();
 
-		this.connections.push(
-			// clicks that the UI didn't eat: LMB selects a limb, RMB rotates it (or cancels the bandage)
-			UserInputService.InputBegan.Connect((inp, gp) => {
-				if (gp) return;
-				if (inp.UserInputType === Enum.UserInputType.MouseButton1) this.selectAtMouse();
-				else if (inp.UserInputType === Enum.UserInputType.MouseButton2) {
-					if (this.spin !== undefined) this.cancelSpin();
-					else this.rotateSelected();
-				}
-			}),
-			UserInputService.InputEnded.Connect((inp) => {
-				if (inp.UserInputType !== Enum.UserInputType.MouseButton1) return;
-				const pos = UserInputService.GetMouseLocation();
-				const hand = this.pressHand;
-				if (hand !== undefined) {
-					if (this.activeHand !== undefined) {
-						for (const l of handReleaseListeners) l(hand, pos);
-					} else {
-						this.promote(hand); // plain click on the circle
-					}
-					this.endHandDrag();
-				}
-				if (medicalDragItem() !== undefined) this.dropItem(pos);
-			}),
-		);
-
+		this.bindClicks();
 		RemoteEvents.setMedicalView.fire(true, medicalSitting());
 	}
 
 	private exit() {
-		for (const [, lj] of this.legJoints) lj.joint.C1 = lj.origC1;
+		this.patientEnt = undefined;
+		const mine = this.patient === undefined; // set in enter(), so it's still valid even if interventionPatient() was cleared first
+
+		for (const [, lj] of this.legJoints) lj.joint.C1 = lj.origC1; // always, own legs or the patient's limbs
+		if (mine) { this.track?.Stop(0.2); this.track = undefined; this.joints = undefined; }
+
 		this.legJoints.clear();
 		this.legStep.clear();
 		this.legAngle.clear();
-		this.track?.Stop(0.2);
-		this.track = undefined;
-		this.joints = undefined;
+
 		for (const c of this.connections) c.Disconnect();
 		this.connections.clear();
-		for (const [, h] of this.handles) {
-			h.gui.Destroy();
-			h.tip.Destroy();
-		}
+		for (const [, h] of this.handles) { h.gui.Destroy(); h.tip.Destroy(); }
 		this.handles.clear();
 		this.clearMarkers();
 		this.highlight?.Destroy();
@@ -302,14 +303,13 @@ export class MedicalViewController implements OnStart, OnRender {
 		this.pressHand = undefined;
 		this.activeHand = undefined;
 
-		const hum = Players.LocalPlayer.Character?.FindFirstChildOfClass("Humanoid");
-		if (hum) {
-			hum.UseJumpPower = this.prevUseJumpPower;
-			hum.JumpPower = this.prevJumpPower;
+		if (mine) {
+			const char = Players.LocalPlayer.Character;
+			const hum = char?.FindFirstChildOfClass("Humanoid");
+			if (hum) { hum.UseJumpPower = this.prevUseJumpPower; hum.JumpPower = this.prevJumpPower; }
+			const root = char?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
+			if (root) root.Anchored = false;
 		}
-
-		const root = Players.LocalPlayer.Character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
-		if (root) root.Anchored = false;
 
 		ContextActionService.UnbindAction("MedicalSinkMovement");
 		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter;
@@ -317,8 +317,15 @@ export class MedicalViewController implements OnStart, OnRender {
 		const cam = Workspace.CurrentCamera;
 		if (cam) cam.FieldOfView = this.prevFov;
 
-		predictSlot(tostring(InventoryStore.getCurrentSlot()));
-		RemoteEvents.setMedicalView.fire(false, false);
+		if (mine) {
+			predictSlot(tostring(InventoryStore.getCurrentSlot()));
+			RemoteEvents.setMedicalView.fire(false, false);
+		}
+
+		this.propItem = undefined;
+		RemoteEvents.requestMedicalProp.fire(undefined, "Right"); // drop the server-side prop
+		this.patient = undefined;
+		this.lastEffects = undefined;
 	}
 
 	private stopOthers(animator: Animator) {
@@ -389,7 +396,7 @@ export class MedicalViewController implements OnStart, OnRender {
 	// ---------- limb selection ----------
 	private selectAtMouse() {
 		if (this.spin !== undefined) return;
-		const char = Players.LocalPlayer.Character;
+		const char = this.viewChar();
 		const cam = Workspace.CurrentCamera;
 		if (!char || !cam) return;
 		const mouse = UserInputService.GetMouseLocation();
@@ -414,10 +421,11 @@ export class MedicalViewController implements OnStart, OnRender {
 		this.highlight = undefined;
 		if (limb === undefined) return;
 
-		if (limb === "Right Arm") this.freeMouseFrom("Right");
-		else if (limb === "Left Arm") this.freeMouseFrom("Left");
-
-		const part = Players.LocalPlayer.Character?.FindFirstChild(limb) as BasePart | undefined;
+		if (this.patient === undefined) {
+			if (limb === "Right Arm") this.freeMouseFrom("Right");
+			else if (limb === "Left Arm") this.freeMouseFrom("Left");
+		}
+		const part = this.viewChar()?.FindFirstChild(limb) as BasePart | undefined;
 		if (!part) return;
 
 		this.highlight = Make("Highlight", {
@@ -463,10 +471,14 @@ export class MedicalViewController implements OnStart, OnRender {
 
 	private syncWounds() {
 		this.clearMarkers();
-		const char = Players.LocalPlayer.Character;
+		const char = this.viewChar();  
+		
 		if (!medicalViewActive() || !char) return;
-		for (const s of activeStatusEffectsAtom()) {
+		for (const s of this.effects()) {   
 			if (s.wound === undefined || s.bodyPart === undefined) continue;
+			const torso = char.FindFirstChild("Torso");
+			const jointName = JOINT_OF[s.bodyPart as string];
+			const joint = jointName !== undefined ? (torso?.FindFirstChild(jointName) as Motor6D | undefined) : undefined;
 			const part = char.FindFirstChild(s.bodyPart) as BasePart | undefined;
 			if (!part) continue;
 			const [position, normal] = woundLocal(s.wound);
@@ -505,7 +517,7 @@ export class MedicalViewController implements OnStart, OnRender {
 				Parent: gui,
 			});
 			this.markers.set(key, {
-				key, limb: s.bodyPart, part, effect: s, position, normal, gui, att, label,
+				key, limb: s.bodyPart, part, joint, effect: s, position, normal, gui, att, label,
 				screen: Vector2.zero, visible: false,
 			});
 		}
@@ -517,7 +529,10 @@ export class MedicalViewController implements OnStart, OnRender {
 		let hoveredDist = HOVER_RADIUS;
 
 		for (const [, m] of this.markers) {
-			const cf = m.part.CFrame;
+			const j = m.joint;
+			const cf = j !== undefined && j.Part0 !== undefined
+					? j.Part0.CFrame.mul(j.C0).mul(j.Transform).mul(j.C1.Inverse())
+					: m.part.CFrame;
 			const wp = cf.PointToWorldSpace(m.position);
 			const wn = cf.VectorToWorldSpace(m.normal);
 			const [vp, onScreen] = cam.WorldToViewportPoint(wp);
@@ -546,26 +561,26 @@ export class MedicalViewController implements OnStart, OnRender {
 		const item = medicalDragItem();
 		medicalDragItem(undefined);
 		if (item === undefined || this.spin !== undefined) return;
-		if (item !== "Bandage") return; // other items are placeholders for now
+		const targets = item === "Bandage" ? BANDAGE_TARGETS : item === "Pincers" ? EXTRACT_TARGETS : undefined;
+		if (targets === undefined) return;
 
 		let best: Marker | undefined;
 		let bestDist = DROP_RADIUS;
 		for (const [, m] of this.markers) {
-			const id = m.effect.id;
-			if (!m.visible || m.effect.treated === true) continue;
-			if (id !== "Bleeding" && id !== "ProfuseBleeding") continue;
+			if (!m.visible || m.effect.treated === true || !targets.has(m.effect.id as string)) continue;
 			const d = m.screen.sub(mouse).Magnitude;
-			if (d < bestDist) {
-				best = m;
-				bestDist = d;
-			}
+			if (d < bestDist) { best = m; bestDist = d; }
 		}
-		if (best !== undefined) this.spin = { key: best.key, item, total: 0 };
+		if (best === undefined) return;
+		if (item === "Bandage") this.spin = { key: best.key, item, total: 0 };
+		else RemoteEvents.requestTreatWound.fire(item, best.effect.id as string, best.effect.bodyPart as string);
+		this.refreshProp();
 	}
 
 	private cancelSpin() {
 		this.spin = undefined;
 		bandageSpinAtom(undefined);
+		this.refreshProp();
 	}
 
 	private stepSpin(mouse: Vector2) {
@@ -597,13 +612,15 @@ export class MedicalViewController implements OnStart, OnRender {
 
 	// ---------- per frame ----------
 	onRender(dt: number): void {
-		const j = this.joints;
-		if (!medicalViewActive() || !j) return;
+		if (!medicalViewActive()) return;
 		const cam = Workspace.CurrentCamera!;
-
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default;
-
 		const mouse = UserInputService.GetMouseLocation();
+
+		if (this.patient !== undefined) return this.renderPatient(cam, mouse, dt);
+
+		const j = this.joints;
+		if (!j) return;
 		const vp = cam.ViewportSize;
 		const nx = mouse.X / vp.X;
 		const look = medicalLookAround();
@@ -728,5 +745,125 @@ export class MedicalViewController implements OnStart, OnRender {
 		return torsoCF.Inverse().mul(armCF).mul(c1);
 	}
 
-	
+	private viewChar() { return this.patient ?? Players.LocalPlayer.Character; }
+
+	private patientEntity(): Entity | undefined {
+		const p = this.patient;
+		if (p === undefined) return undefined;
+		if (this.patientEnt !== undefined && world.contains(this.patientEnt)) return this.patientEnt;
+
+		this.patientEnt = undefined;
+		const plr = Players.GetPlayerFromCharacter(p);
+		if (plr !== undefined) {
+			for (const [e, uid] of world.query(Components.UserId)) {
+				if (uid === plr.UserId) { this.patientEnt = e; break; }
+			}
+		} else {
+			//TODO, expand ally lookup if there are more than 1 ally
+			for (const [e] of world.query(Components.Ally)) { this.patientEnt = e; break; }
+		}
+		return this.patientEnt;
+	}
+
+	private effects(): StatusEffect[] {
+		if (this.patient === undefined) return activeStatusEffectsAtom();
+		const e = this.patientEntity();
+		// if (e){
+		// 	print(e, world.get(e, Components.ActiveStatusEffects))
+		// }
+		return (e !== undefined ? world.get(e, Components.ActiveStatusEffects) : undefined) ?? NO_EFFECTS;
+	}
+
+	private refreshProp() {
+		const item = this.spin?.item ?? medicalDragItem();
+		if (item === this.propItem) return;
+		this.propItem = item;
+		RemoteEvents.requestMedicalProp.fire(item, this.getMainArm() ?? "Right");
+	}
+
+	private bindClicks() {
+		this.connections.push(
+			UserInputService.InputBegan.Connect((inp, gp) => {
+				if (gp) return;
+				if (inp.UserInputType === Enum.UserInputType.MouseButton1) this.selectAtMouse();
+				else if (inp.UserInputType === Enum.UserInputType.MouseButton2) {
+					if (this.spin !== undefined) this.cancelSpin();
+					else this.rotateSelected();
+				}
+			}),
+			UserInputService.InputEnded.Connect((inp) => {
+				if (inp.UserInputType !== Enum.UserInputType.MouseButton1) return;
+				const pos = UserInputService.GetMouseLocation();
+				const hand = this.pressHand;
+				if (hand !== undefined) {
+					if (this.activeHand !== undefined) for (const l of handReleaseListeners) l(hand, pos);
+					else this.promote(hand);
+					this.endHandDrag();
+				}
+				if (medicalDragItem() !== undefined) this.dropItem(pos);
+			}),
+		);
+	}
+
+	/** no anchoring, no pose, no joints, no setMedicalView: you stay put and keep what you're holding */
+	private enterPatient() {
+		this.patientEnt = undefined;
+		this.legJoints.clear();
+		this.legStep.clear();
+		this.legAngle.clear();
+		const pTorso = this.patient!.FindFirstChild("Torso");
+		if (pTorso !== undefined) {
+			for (const [limb, jointName] of pairs(JOINT_OF)) {
+				const joint = pTorso.FindFirstChild(jointName) as Motor6D | undefined;
+				if (joint !== undefined) this.legJoints.set(limb as string, { joint, origC1: joint.C1 });
+			}
+		}
+
+		const cam = Workspace.CurrentCamera!;
+		this.prevFov = cam.FieldOfView;
+		this.lastEffects = undefined;
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default;
+		UserInputService.MouseIconEnabled = true;
+		ContextActionService.BindActionAtPriority("MedicalSinkMovement", () => Enum.ContextActionResult.Sink, false, 3000, ...SINK_KEYS);
+		this.resetArms();
+		medicalLookAround(false);
+		medicalDragItem(undefined);
+		this.bindClicks();
+		this.syncWounds();
+	}
+
+	private renderPatient(cam: Camera, mouse: Vector2, dt: number) {
+		const patient = this.patient!;
+		const root = patient.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
+		if (root === undefined || patient.Parent === undefined) { medicalViewActive(false); return; }
+
+		const [, yaw] = root.CFrame.ToOrientation();
+		const facing = new CFrame(root.Position).mul(CFrame.Angles(0, yaw, 0));
+		const eye = facing.mul(new CFrame(0, 2.2, -4)).Position; // in front of them, a bit above chest height
+		cam.CameraType = Enum.CameraType.Scriptable;
+		cam.CFrame = CFrame.lookAt(eye, root.Position.add(new Vector3(0, 0.5, 0)));
+		cam.FieldOfView = 70;
+
+		const fx = this.effects();
+		if (fx !== this.lastEffects) { // the replicated list is a new table whenever it changes
+			this.lastEffects = fx;
+			this.syncWounds();
+		}
+
+		const alpha = 1 - math.exp(-ARM_SMOOTH * dt);
+		for (const [limb, lj] of this.legJoints) {
+			const target = ROLL_STEPS[this.legStep.get(limb) ?? 0];
+			const cur = this.legAngle.get(limb) ?? 0;
+			const Next = cur + (target - cur) * alpha;
+			this.legAngle.set(limb, Next);
+			lj.joint.C1 = CFrame.Angles(0, -Next, 0).mul(lj.origC1);
+		}
+
+		// const eye = torso.CFrame.mul(new CFrame(0, 3.2, -3.5)).Position; // above and in front of the patient
+		// cam.CameraType = Enum.CameraType.Scriptable;
+		// cam.CFrame = CFrame.lookAt(eye, torso.Position.add(new Vector3(0, 0.3, 0)));
+		// cam.FieldOfView = 70;
+		this.updateMarkers(cam, mouse);
+		this.stepSpin(mouse);
+	}
 }

@@ -26,6 +26,7 @@ import { ref } from "@willy/jecs-utils";
 import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
 import { assistantSay } from "client/clientutils/assistants/assistantSay";
 import { Assistant_Lines } from "shared/data/assistants/assistantLines";
+import { setupPersonalSettings } from "client/clientutils/clientSetupPersonalSettings";
 
 @Controller({})
 export class StartUpController implements OnStart {
@@ -185,14 +186,15 @@ export class StartUpController implements OnStart {
 
 		setupEvilWilly();
 		setupFriendlyWilly();
+		setupPersonalSettings();
 
 		task.delay(5, () => {
-			print("say")
+			print("say");
 			assistantSay(Assistant_Lines.random.tips);
 		});
 
 		task.delay(15, () => {
-			print("say")
+			print("say");
 			assistantSay(Assistant_Lines.lore.introFirstTime);
 		});
 

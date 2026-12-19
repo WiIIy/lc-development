@@ -72,7 +72,7 @@ export const DEBUFF_ICONS: Readonly<Record<string, string>> = {
 
 	Vegetative: assets["img/icons/debuff/vegetative.png"],
 	Bullet: assets["img/icons/debuff/bullet.png"],
-	Profuse: assets["img/icons/debuff/profuse_grey.png"], //need to give this red as an imagecolor since it is greyed out. how?
+	ProfuseBleeding: assets["img/icons/debuff/profuse_grey.png"], //need to give this red as an imagecolor since it is greyed out. how?
 	Shrapnel: assets["img/icons/debuff/shrapnel.png"],
 	Laceration: assets["img/icons/debuff/laceration.png"],
 };
@@ -93,6 +93,11 @@ export function getStatusEffectIcon(id: string, kind?: "buff" | "debuff"): strin
 	return DEBUFF_ICONS[id] ?? BUFF_ICONS[id] ?? PLACEHOLDER_BLTH_ICON;
 }
 
+export const DEBUFF_ICON_COLORS: Readonly<Record<string, Color3>> = {
+	ProfuseBleeding: Color3.fromRGB(200, 40, 40), // the icon is greyscale
+};
+const DEFAULT_ICON_COLOR = new Color3(1, 1, 1);
+
 function createItemIconMap(
 	items: readonly string[],
 	overrides: Readonly<Record<string, string>>,
@@ -109,5 +114,7 @@ function createItemIconMap(
 		...overrides,
 	};
 }
+
+export const getStatusEffectIconColor = (id: string): Color3 => DEBUFF_ICON_COLORS[id] ?? new Color3(1, 1, 1)
 
 export const ITEM_ICON_MAP = createItemIconMap(ALL_ITEMS, EXPLICIT_ITEM_ICONS, PLACEHOLDER_BLTH_ICON);

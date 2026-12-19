@@ -17,7 +17,7 @@ import {
 import { Blindness } from "../statuseffects/Blindness";
 import { UICONSTS } from "../Uistyle";
 import { BLOOD_VOLUME_MAX, BLOOD_VOLUME_MIN } from "shared/data/medical/medicalDefaults";
-import { getStatusEffectIcon } from "shared/data/items/icons";
+import { getStatusEffectIcon, getStatusEffectIconColor } from "shared/data/items/icons";
 
 const width = 0.2;
 const leftOffset = 0.015;
@@ -277,6 +277,7 @@ export function PlayerStats({ previewMode = false }): Element {
 								Size={UDim2.fromScale(1, 1)}
 								SizeConstraint="RelativeYY"
 								Image={getStatusEffectIcon(debuff.id)}
+								ImageColor3={getStatusEffectIconColor(debuff.id) }
 								BackgroundTransparency={1}
 							></imagelabel>
 						</imagelabel>

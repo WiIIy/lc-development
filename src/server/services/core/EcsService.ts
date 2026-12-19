@@ -9,6 +9,7 @@ import { Entity, Id, pair, TagDiscriminator } from "@rbxts/jecs";
 import { equipNpcWeapon, setupEvilWilly } from "shared/utils/ecs/setupEvilWilly";
 import { getSetting } from "shared/data/settings/serverSettings";
 import { BASE_WEAPON_IDS } from "shared/data/npcs/weaponsData";
+import { setupFriendlyWilly } from "shared/utils/ecs/setupFriendlyWilly";
 
 const DIFFICULTIES = ["easy", "normal", "hard"];
 
@@ -53,6 +54,16 @@ export class EcsService implements OnStart {
 		RemoteEvents.requestSetModelPosition.connect((_, model, position) => this.setModelPosition(model, position));
 		RemoteEvents.requestUpdateComponentValue.connect((_, model, update) => this.UpdateComponentValue(model, update));
 		RemoteEvents.requestEquipWeapon.connect((_, model, id) => this.equipWeapon(model, id));
+	
+		RemoteEvents.requestRespawnFriendlyWilly.connect(() => {
+			const old = Workspace.FindFirstChild("Characters")?.FindFirstChild("FriendlyWilly") as Model | undefined;
+			if (old !== undefined) {
+				const e = ref.find(old);
+				if (e !== undefined) world.delete(e);
+				old.Destroy();
+			}
+			setupFriendlyWilly();
+		});
 	}
 
 	private enemyEntity(model: Model) {

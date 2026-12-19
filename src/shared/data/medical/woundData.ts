@@ -6,7 +6,9 @@ const SIDES: WoundSide[] = ["Front", "Left", "Right"];
 export const WOUND_Y_MIN = -0.6; // part-local Y. Shoulder joint is ~+0.5, grip is -1, so stay clear of both
 export const WOUND_Y_MAX = 0.2;
 
-const WOUNDING = new Set<string>(["Bleeding", "ProfuseBleeding", "Fracture", "Unsalvageable"]);
+const WOUNDING = new Set<string>([
+	"Bleeding", "ProfuseBleeding", "Fracture", "Unsalvageable", "Laceration", "Bullet", "Shrapnel",
+]);
 const LIMBS = new Set<string>(["Left Arm", "Right Arm", "Left Leg", "Right Leg"]);
 
 export function makeWound(effect: string, bodyPart: string | undefined): WoundData | undefined {

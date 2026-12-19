@@ -56,3 +56,11 @@ export function resolveHeldHand(playerEntity: Entity, preferred: Hand, crutchHan
 	if (isArmDisabled(playerEntity, preferred) && !isArmDisabled(playerEntity, other)) return other;
 	return preferred;
 }
+
+export function isVegetative(e: Entity): boolean {
+	return (world.get(e, Components.ActiveStatusEffects) ?? []).some((s) => (s.id as string) === "Vegetative");
+}
+/** hands useless: can still take things into the inventory, can't use any */
+export function cannotUseItems(e: Entity): boolean {
+	return isVegetative(e) || (isArmDisabled(e, "Right") && isArmDisabled(e, "Left"));
+}

@@ -79,7 +79,12 @@ export class HeadMovementController implements OnStart, OnRender {
 			const flatLook = new Vector3(cameraLook.X, 0, cameraLook.Z);
 
 			// Rotate entire character body horizontally to match camera direction
-			if (!humanoid.Sit && !humanoid.SeatPart && flatLook.Magnitude > 0.001) {
+			if (
+				!humanoid.Sit &&
+				!humanoid.SeatPart &&
+				flatLook.Magnitude > 0.001 &&
+				character.GetAttribute("Vegetative") !== true
+			) {
 				humanoid.AutoRotate = false;
 				const targetBodyRot = new CFrame(rootPart.Position, rootPart.Position.add(flatLook));
 				rootPart.CFrame = rootPart.CFrame.Lerp(targetBodyRot, SMOOTHNESS);

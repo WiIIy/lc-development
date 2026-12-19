@@ -1,5 +1,6 @@
 import { createEmptyItem } from "shared/utils/profile/createEmptyItem";
 import { defaultDossierData } from "./defaultDossierData";
+import { CLIENT_SETTING_DEFAULTS } from "../settings/clientSettings";
 
 export const defaultProfileData: ProfileData = {
 	Scrips: 0,
@@ -29,5 +30,6 @@ export const defaultProfileData: ProfileData = {
 
 	Ammo: { "45": 30, "7.62": 30 },
 	Deaths: { total: 0, keybind: 0, causes: {} },
-	Chips: {}
+	Chips: {},
+	ClientSettings: { ...CLIENT_SETTING_DEFAULTS },
 };

@@ -39,9 +39,13 @@ export const EnvironmentInteractionHandlers: Partial<
 		handleDoorInteraction(target, false); // F = Pull
 	},
 	[Action.CharacterInteract]: (char, input, active) => {
-		// Character interact logic...
+		if (!active) return;
+		const model = pointedInstance()?.FindFirstAncestorOfClass("Model");
+		if (model === undefined || model === Players.LocalPlayer.Character || model.GetAttribute("Vegetative") !== true)
+			return;
+		const mine = model.GetAttribute("GuidedBy") === Players.LocalPlayer.UserId;
+		RemoteEvents.requestGuide.fire(model, !mine);
 	},
-	//this shit messes with walkspeed so its commmented out
 	// [Action.DragCarryRagdoll]: (char, input, active) => {
 	// 	if (!active) return;
 

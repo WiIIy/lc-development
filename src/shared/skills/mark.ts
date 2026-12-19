@@ -1,5 +1,6 @@
 import { Players, ReplicatedStorage, Workspace } from "@rbxts/services";
 import { Message, Skill, SkillDecorator } from "@rbxts/wcs";
+import { getHighlightColor } from "shared/data/settings/clientSettings";
 import { ServerContext } from "shared/ServerContext";
 import { mouseRaycast } from "shared/utils/input/mouseRaycast";
 import { deserializeColor3 } from "shared/utils/profile/colorSerdes";
@@ -56,13 +57,13 @@ export class Mark extends Skill {
 	}
 
 	private createMarkInstance(position: Vector3): Part {
-		let markColor = new Color3(1, 1, 1);
-		const inventoryService = ServerContext.InventoryService;
+		const markColor = getHighlightColor(this.Player!); // from shared/data/settings/clientSettings
+		// const inventoryService = ServerContext.InventoryService;
 
-		if (inventoryService) {
-			const profile = inventoryService.getProfile(this.Player!);
-			if (profile) markColor = deserializeColor3(profile.Data.equippedDossier.avatar.highlight);
-		}
+		// if (inventoryService) {
+		// 	const profile = inventoryService.getProfile(this.Player!);
+		// 	if (profile) markColor = deserializeColor3(profile.Data.equippedDossier.avatar.highlight);
+		// }
 
 		const markPart = new Instance("Part");
 		markPart.Name = `Ping_${this.Player!.Name}`;

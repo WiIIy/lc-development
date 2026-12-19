@@ -17,7 +17,13 @@ export const SATURATION_REGEN_MAX = 2; // regen factor at saturation 1
 export const REGEN_BLOCKING_DEBUFFS: DebuffId[] = ["ProfuseBleeding"]; // no regen while any of these is active
 
 // --- bleeding ---
-export const BLEED_DRAIN: Partial<Record<DebuffId, number>> = { Bleeding: 0.012, ProfuseBleeding: 0.05 }; // liters/s
+export const BLEED_DRAIN: Partial<Record<DebuffId, number>> = {
+	Bleeding: 0.012,
+	ProfuseBleeding: 0.05,
+	Laceration: 0.004,
+	Bullet: 0.02,
+	Shrapnel: 0.006,
+};
 export const BLOOD_DRAIN_TICK = 0.5; // seconds between drain writes
 export const BLOOD_LOSS_DAMAGE = 1; // HP/s while blood volume is at or below BLOOD_VOLUME_MIN
 export const TREATED_DURATION = 20; // seconds a bandaged wound lingers before it and the bandage go away

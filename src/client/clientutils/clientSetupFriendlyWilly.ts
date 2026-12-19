@@ -16,6 +16,14 @@ const setLabel = (button: LabelButton, text: string) => {
 	button.SurfaceGui.Frame.TextLabel.Text = text;
 };
 
+const GREEN = Color3.fromRGB(60, 160, 70);
+const RED = Color3.fromRGB(170, 55, 55);
+
+const isActive = (list: StatusEffect[], effect: DebuffId, part: string) => {
+	const has = (p: string) => list.some((s) => (s.id as string) === effect && (s.bodyPart as string) === p);
+	return part === "Both Eyes" ? has("Left Eye") && has("Right Eye") : has(part);
+};
+
 const refreshers: (() => void)[] = [];
 export const refreshColors = () => refreshers.forEach((r) => r());
 
@@ -79,6 +87,17 @@ export function setupFriendlyWilly() {
 		});
 	};
 
+	debuff.Respawn.ClickDetector.MouseClick.Connect(() => RemoteEvents.requestRespawnFriendlyWilly.fire());
+
+	const veg = buttons.Effects.Vegetative;
+	const paintVeg = () => (veg.Color = isActive(getEffects(target), "Vegetative", "Torso") ? GREEN : RED);
+	refreshers.push(paintVeg);
+	veg.ClickDetector.MouseClick.Connect(() => {
+		const active = isActive(getEffects(target), "Vegetative", "Torso");
+		send({ kind: active ? "remove" : "inflict", target, effect: "Vegetative", bodyPart: "Torso" });
+	});
+	paintVeg();
+
 	// --- each debuff: a body part cycler + an inflict button ---
 	const rows: { effect: DebuffId; cycler: LabelButton; inflict: LabelButton }[] = [
 		{ effect: "Bleeding", cycler: debuff.BleedPart, inflict: debuff["Inflict Bleed"] },
@@ -86,17 +105,11 @@ export function setupFriendlyWilly() {
 		{ effect: "Fracture", cycler: debuff.FracturePart, inflict: debuff["Inflict Fracture"] },
 		{ effect: "Blindness", cycler: debuff.Eye, inflict: debuff["Inflict Blind"] },
 		{ effect: "Unsalvageable", cycler: debuff.UnsalvageablePart, inflict: debuff["Practice Amputate"] },
+
+		{ effect: "Laceration", cycler: debuff.LacerationPart, inflict: debuff["Inflict Laceration"] },
+		{ effect: "Bullet", cycler: debuff.BulletPart, inflict: debuff["Inflict Bullet"] },
+		{ effect: "Shrapnel", cycler: debuff.ShrapnelPart, inflict: debuff["Inflict Shrapnel"] },
 	];
-
-	const GREEN = Color3.fromRGB(60, 160, 70);
-	const RED = Color3.fromRGB(170, 55, 55);
-
-	const isActive = (list: StatusEffect[], effect: DebuffId, part: string) => {
-		const has = (p: string) => list.some((s) => (s.id as string) === effect && (s.bodyPart as string) === p);
-		return part === "Both Eyes" ? has("Left Eye") && has("Right Eye") : has(part);
-	};
-
-	const pushers: (() => void)[] = [];
 
 	for (const row of rows) {
 		const parts = DEBUFF_RULES[row.effect];

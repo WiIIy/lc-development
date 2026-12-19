@@ -13,6 +13,9 @@ import { useAtomValue } from "./hooks/useAtomValue";
 import { MedicalMenu } from "./medical/MedicalMenu";
 import { RightColumn } from "./rightcolumn/RightColumn";
 import { AssistantSubtitle } from "./assistant/AssistantSubtitle";
+import { InterventionPrompt } from "./medical/InverventionPrompt";
+import { InterventionHint } from "./medical/InterventionHint";
+import { InterventionStatus } from "./medical/InterventionStatus";
 
 interface GameAppProps {
 	previewMode?: boolean;
@@ -33,7 +36,12 @@ export function GameApp({ previewMode = false }: GameAppProps): Element {
 			{!medical && <PlayerStats previewMode={previewMode} />}
 			<Monologue />
 			<AssistantSubtitle />
+
 			<RightColumn />
+			<InterventionPrompt />
+			{!medical && <InterventionStatus />}
+			{!medical && <InterventionHint />}
+
 			{!medical && <Crosshair />}
 			{medical && <MedicalMenu />}
 			{/* <ItemStatDisplay /> */}

@@ -107,6 +107,16 @@ interface ClientToServerEvents {
 	requestToggleCrutch(slot: string): void;
 	requestSpareToSlot(name: string, amount: number, slot: string): void;
 	requestSlotToSpare(slot: string): void;
+
+	requestSetClientSettings(s: Partial<ClientSettingsData>): void;
+
+	requestRespawnFriendlyWilly(): void;
+	requestSetClientSettings(s: Partial<ClientSettingsData>): void;
+	requestMedicalIntervention(target: Model): void;
+	respondMedicalIntervention(healer: Player, accept: boolean): void;
+	requestEndIntervention(): void;
+	requestMedicalProp(item: string | undefined, hand: Hand): void;
+	requestGuide(model: Model, on: boolean): void;
 }
 
 interface ServerToClientEvents {
@@ -145,6 +155,14 @@ interface ServerToClientEvents {
 	screenStain(): void;
 
 	assistantEvent(kind: string, count?: number): void;
+
+	medicalInterventionPrompt(healer: Player): void;
+	medicalInterventionStarted(patient: Model, healer: Player): void;
+	medicalInterventionEnded(): void;
+
+	//requester feedback
+	medicalInterventionStatus(status: "pending" | "denied" | "timeout"): void;
+	medicalInterventionPromptClosed(): void; // dismisses the patient's prompt when it times out
 }
 
 interface ClientToServerFunctions {

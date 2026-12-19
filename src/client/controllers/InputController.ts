@@ -207,6 +207,18 @@ const ActionHandlers = {
 
 } as Record<Action, (char: Character, input: InputObject, active: boolean) => void>;
 
+const ITEM_USE = new Set<Action>([
+	Action.LightAttack, Action.HeavyAttack, Action.ShiftClick, Action.Shove, Action.Parry,
+	Action.FireGun, Action.AimGun, Action.QuickReload, Action.TakeoutMagezine, Action.CockGun,
+	Action.Grenade, Action.ThrowMode, Action.ThrowItem, Action.Chainsaw, Action.LightMolotov,
+	Action.ThrowMolotov, Action.PourOil, Action.LightLighter, Action.WalkmanPlayStop,
+	Action.WalkmanChangeMode, Action.WalkmanChangeSongs, Action.WalkmanThrow, Action.NeedlegunCrossbow,
+	Action.NeedlegunAdministerTeam, Action.NeedlegunAdministerEnemy, Action.DroneTurnOnCloseUp,
+	Action.DroneDeployPickUp, Action.LeftHandUse, Action.RightHandUse, Action.DualAimMiddle,
+	Action.AimMiddle, Action.DualEjectEmptiest, Action.DualEjectBoth, Action.ItemUse,
+]);
+
+
 // ----------------- Input Listener -----------------
 function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: boolean) {
 	// print(input.KeyCode, input.UserInputState, input.UserInputType)
@@ -284,6 +296,10 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 		if (action === Action.DropItem && hasLitMolotov()) continue;
 		if (action === Action.QuickReload && !anyMagOut()) continue; // R only loads a round while the mag is out
 
+		//disable item use if vegetative or two broken arms
+		const ch = Players.LocalPlayer.Character;
+		if (ch?.GetAttribute("CannotUseItems") === true && ITEM_USE.has(action)) continue;
+		if (ch?.GetAttribute("Vegetative") === true && (action === Action.Dash || action === Action.ToggleSprint)) continue;
 
 		if (medicalViewActive() && !MEDICAL_ALLOWED.has(action)) continue;
 		if (!isActionAllowedInMode(action, mode)) continue;

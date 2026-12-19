@@ -10,10 +10,24 @@ import { Entity, Id, Name, pair, TagDiscriminator } from "@rbxts/jecs";
 import { ragdollCharacter } from "../npc/interaction/ragdollCharacter";
 
 export const FRIENDLY_WILLY_NAME = "FriendlyWilly";
+let template: Model | undefined; // pristine copy, taken before anything mutates/destroys it
 
 /** Server-side. Mirrors setupEvilWilly's base components, then adds the medical set. No combat/ai components. */
 export function setupFriendlyWilly(overrides: MedicalOverrides = {}): Model | undefined {
-	const model = Workspace.Characters.FriendlyWilly;
+	let model: Model | undefined;
+	if (template === undefined) {
+		model = Workspace.Characters.FindFirstChild(FRIENDLY_WILLY_NAME) as Model | undefined;
+		if (model === undefined) {
+			warn(`[setupFriendlyWilly] Workspace.Characters.${FRIENDLY_WILLY_NAME} not found, medical dummy disabled`);
+			return undefined;
+		}
+		template = model.Clone();
+	} else {
+		model = template.Clone();
+		model.Name = FRIENDLY_WILLY_NAME;
+		model.Parent = Workspace.Characters;
+	}
+
 	if (model === undefined) {
 		warn(
 			`[setupFriendlyWilly] Workspace.Characters.${FRIENDLY_WILLY_NAME} not found after 10s, medical dummy disabled`,
@@ -21,6 +35,7 @@ export function setupFriendlyWilly(overrides: MedicalOverrides = {}): Model | un
 		return undefined;
 	}
 	const hrp = model.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
+	model.PrimaryPart = hrp;
 	const humanoid = model.FindFirstChildOfClass("Humanoid");
 	if (hrp === undefined || humanoid === undefined) {
 		warn(`[setupFriendlyWilly] ${model.GetFullName()} needs a HumanoidRootPart and a Humanoid`);

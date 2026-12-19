@@ -93,3 +93,10 @@ export const medicalLookAround = atom<boolean>(false);
 export const medicalResetNonce = atom<number>(0);
 export const medicalDragItem = atom<string | undefined>(undefined);
 export const bandageSpinAtom = atom<{ x: number; y: number; laps: number; goal: number } | undefined>(undefined);
+
+export const interventionPatient = atom<Model | undefined>(undefined); // healer side
+export const beingTreatedBy = atom<Player | undefined>(undefined); // patient side
+export const interventionRequestFrom = atom<Player | undefined>(undefined); // patient prompt
+export const interventionHold = atom(0); // 0..1 for a hold ring
+export const interventionCandidate = atom<Model | undefined>(undefined);
+export const interventionStatus = atom<"pending" | "denied" | "timeout" | undefined>(undefined); //healer prompt

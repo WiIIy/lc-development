@@ -1,9 +1,17 @@
 //src/client/inputhandlers/UIHandler.ts
 import { Players, UserInputService, Workspace } from "@rbxts/services";
 import { Character } from "@rbxts/wcs";
-import { medicalViewActive, medicalSitting, hideViewmodel, isThirdPerson } from "client/clientAtoms";
+import {
+	medicalViewActive,
+	medicalSitting,
+	hideViewmodel,
+	isThirdPerson,
+	interventionRequestFrom,
+	interventionCandidate,
+} from "client/clientAtoms";
 import { predictEquip, updateHeldItem } from "client/clientutils/heldItem";
 import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
+import { isBeingTreated, getInterventionCandidate } from "client/controllers/ui/InterventionController";
 import { RemoteEvents } from "client/network";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { ClientContext } from "shared/ClientContext";
@@ -36,7 +44,12 @@ export const UIHandlers: Partial<Record<Action, (char: Character, input: InputOb
 		predictEquip(undefined);
 	},
 	[Action.MedicalView]: (char, input, active) => {
+		// print("y pressed");
 		if (!active) return; // toggle on press only
+		// print(isBeingTreated(), interventionRequestFrom(), interventionCandidate());
+		if (isBeingTreated() || interventionRequestFrom() !== undefined || interventionCandidate() !== undefined)
+			return; // InterventionController owns Y here
+		// print(medicalViewActive(), medicalSitting());
 		if (!medicalViewActive()) medicalSitting(false); // standing by default
 		medicalViewActive(!medicalViewActive());
 	},
