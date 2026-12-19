@@ -17,6 +17,7 @@ import {
 import { Blindness } from "../statuseffects/Blindness";
 import { UICONSTS } from "../Uistyle";
 import { BLOOD_VOLUME_MAX, BLOOD_VOLUME_MIN } from "shared/data/medical/medicalDefaults";
+import { getStatusEffectIcon } from "shared/data/items/icons";
 
 const width = 0.2;
 const leftOffset = 0.015;
@@ -64,17 +65,17 @@ const tooltipProps = {
 	ZIndex: 10,
 };
 
-export function getStatusEffectIcon(id: string): string {
-	const icons: Record<string, string> = {
-		//debuffs
-		Bleeding: "rbxassetid://103603483427971",
-		Fracture: "rbxassetid://138707887229931",
-		Blindness: "rbxassetid://137193678752191",
-		SeeingThings: "rbxassetid://94205999656746",
-		default: "rbxassetid://140024170331628", //placeholder
-	};
-	return icons[id] || icons["default"];
-}
+// export function getStatusEffectIcon(id: string): string {
+// 	const icons: Record<string, string> = {
+// 		//debuffs
+// 		Bleeding: "rbxassetid://103603483427971",
+// 		Fracture: "rbxassetid://138707887229931",
+// 		Blindness: "rbxassetid://137193678752191",
+// 		SeeingThings: "rbxassetid://94205999656746",
+// 		default: "rbxassetid://140024170331628", //placeholder
+// 	};
+// 	return icons[id] || icons["default"];
+// }
 
 //consider just making the color one with the image. i think thas the way to go. can make icon shake if its severe or newly got too
 function getStatusEffectBackgroundColor(id: string): string {

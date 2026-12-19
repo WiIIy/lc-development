@@ -41,17 +41,18 @@ function MedicalItemButton({ name, order }: { name: string; order: number }): El
 			LayoutOrder={order}
 			Image={icon}
 			AutoButtonColor={false}
-			BackgroundColor3={UICONSTS.color.custom_color_mid}
+			BackgroundColor3={UICONSTS.color.darkgray}
 			Event={{
 				MouseEnter: () => setHovered(true),
 				MouseLeave: () => setHovered(false),
 				MouseButton1Down: startDrag,
 			}}
 		>
+			<uiaspectratioconstraint AspectRatio={1}/>
 			<uicorner CornerRadius={new UDim(0, 4)} />
 			{hovered && (
 				<textlabel
-					Size={UDim2.fromScale(1, 0.35)}
+					Size={UDim2.fromScale(1, 0.15)}
 					AnchorPoint={new Vector2(0.5, 1)}
 					Position={UDim2.fromScale(0.5, 1)}
 					BackgroundColor3={UICONSTS.color.black}
@@ -112,7 +113,7 @@ function KeybindList(): Element {
 					RichText
 					Text={`<b>${key}</b>  ${text}`}
 					TextColor3={new Color3(1, 1, 1)}
-					TextSize={14}
+					TextSize={10}
 					TextXAlignment={Enum.TextXAlignment.Left}
 				/>
 			))}
@@ -206,7 +207,7 @@ export function MedicalMenu(): Element {
 					ScrollBarThickness={4}
 					ScrollingDirection={Enum.ScrollingDirection.Y}
 				>
-					<uigridlayout CellSize={UDim2.fromOffset(ICON_SIZE, ICON_SIZE)} CellPadding={UDim2.fromOffset(8, 8)} SortOrder={Enum.SortOrder.LayoutOrder} HorizontalAlignment={"Center"} />
+					<uigridlayout FillDirectionMaxCells={2} FillDirection={"Horizontal"} CellPadding={UDim2.fromOffset(8, 8)} SortOrder={Enum.SortOrder.LayoutOrder} HorizontalAlignment={"Center"} />
 					{MEDICAL_ICONS.map((name, i) => (
 						<MedicalItemButton name={name} order={i} />
 					))}

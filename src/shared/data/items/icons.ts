@@ -1,3 +1,4 @@
+import assets from "shared/assets";
 import { ALL_ITEMS } from "./all";
 
 export const PLACEHOLDER_BLTH_ICON = "rbxassetid://140024170331628";
@@ -34,7 +35,63 @@ const EXPLICIT_ITEM_ICONS: Readonly<Record<string, string>> = {
 	Gauntlet: "rbxassetid://88661322005904",
 	Detonator: PLACEHOLDER_BLTH_ICON,
 	Breach: PLACEHOLDER_BLTH_ICON,
+
+	//Medical
+
+	Tourniquet: assets["img/icons/medical/tourniquet.png"],
+	Bandage: assets["img/icons/medical/bandage.png"],
+	Splint: assets["img/icons/medical/splint.png"],
+	Bonesaw: assets["img/icons/medical/bonesaw.png"],
+	Suture: assets["img/icons/medical/suture.png"],
+	Pincers: assets["img/icons/medical/pincer.png"],
+
+	Cs: assets["img/icons/medical/ampoule.png"],
+	Stem: assets["img/icons/medical/ampoule.png"],
+	Hcl: assets["img/icons/medical/ampoule.png"],
+	Tar: assets["img/icons/medical/ampoule.png"],
+	15: assets["img/icons/medical/ampoule.png"],
+	Abx: assets["img/icons/medical/ampoule.png"],
+	Tpn: assets["img/icons/medical/ampoule.png"],
+	Cyn: assets["img/icons/medical/ampoule.png"],
+	G: assets["img/icons/medical/ampoule.png"],
+
+	//chips
+	coll: assets["img/icons/chips/coll.png"],
+	pav: assets["img/icons/chips/pav.png"],
+	cure: assets["img/icons/chips/cure.png"],
+	igw: assets["img/icons/chips/igw.png"],
+	stag: assets["img/icons/chips/stag.png"],
+	en: assets["img/icons/chips/en.png"],
 };
+
+export const DEBUFF_ICONS: Readonly<Record<string, string>> = {
+	Bleeding: "rbxassetid://103603483427971",
+	Fracture: "rbxassetid://138707887229931",
+	Blindness: assets["img/icons/debuff/blindness.png"],
+	SeeingThings: "rbxassetid://94205999656746",
+
+	Vegetative: assets["img/icons/debuff/vegetative.png"],
+	Bullet: assets["img/icons/debuff/bullet.png"],
+	Profuse: assets["img/icons/debuff/profuse_grey.png"], //need to give this red as an imagecolor since it is greyed out. how?
+	Shrapnel: assets["img/icons/debuff/shrapnel.png"],
+	Laceration: assets["img/icons/debuff/laceration.png"],
+};
+
+export const BUFF_ICONS: Readonly<Record<string, string>> = {
+	// add buffs here
+};
+
+export const STATUS_BACKGROUNDS = {
+	debuff: "rbxassetid://88850639803220",
+	buff: "rbxassetid://88850639803220",  //todo change
+	default: "rbxassetid://88850639803220" //todo change,
+} as const;
+
+export function getStatusEffectIcon(id: string, kind?: "buff" | "debuff"): string {
+	if (kind === "buff") return BUFF_ICONS[id] ?? DEBUFF_ICONS[id] ?? PLACEHOLDER_BLTH_ICON;
+	if (kind === "debuff") return DEBUFF_ICONS[id] ?? BUFF_ICONS[id] ?? PLACEHOLDER_BLTH_ICON;
+	return DEBUFF_ICONS[id] ?? BUFF_ICONS[id] ?? PLACEHOLDER_BLTH_ICON;
+}
 
 function createItemIconMap(
 	items: readonly string[],

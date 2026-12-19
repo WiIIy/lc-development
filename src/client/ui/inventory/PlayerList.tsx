@@ -1,8 +1,9 @@
 import React, { Element, useState } from "@rbxts/react";
 import { UICONSTS } from "../Uistyle";
-import { formatDebuffName, getStatusEffectIcon } from "../playerstats/PlayerStats";
+import { formatDebuffName } from "../playerstats/PlayerStats";
 import { useAtom } from "@rbxts/react-charm";
 import { playerListAtom } from "client/clientAtoms";
+import { getStatusEffectIcon } from "shared/data/items/icons";
 
 const leftOffset = 0.015;
 

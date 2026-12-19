@@ -1,3 +1,4 @@
+//src/shared/data/settings/serverSettings.ts
 import { ReplicatedStorage } from "@rbxts/services";
 
 export type Difficulty = "easy" | "normal" | "hard";

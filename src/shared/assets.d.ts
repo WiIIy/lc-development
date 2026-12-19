@@ -82,6 +82,25 @@ declare const assets: {
 	"img/assistants/STAG/venison.png": string
 	"img/dog.png": string
 	"img/hikari.png": string
+	"img/icons/chips/coll.png": string
+	"img/icons/chips/cure.png": string
+	"img/icons/chips/en.png": string
+	"img/icons/chips/igw.png": string
+	"img/icons/chips/pav.png": string
+	"img/icons/chips/stag.png": string
+	"img/icons/debuff/blindness.png": string
+	"img/icons/debuff/bullet.png": string
+	"img/icons/debuff/laceration.png": string
+	"img/icons/debuff/profuse_grey.png": string
+	"img/icons/debuff/shrapnel.png": string
+	"img/icons/debuff/vegetative.png": string
+	"img/icons/medical/ampoule.png": string
+	"img/icons/medical/bandage.png": string
+	"img/icons/medical/bonesaw.png": string
+	"img/icons/medical/pincer.png": string
+	"img/icons/medical/splint.png": string
+	"img/icons/medical/suture.png": string
+	"img/icons/medical/tourniquet.png": string
 	"sounds/items/firearms/vag73/fire.rbxm": string
 	"sounds/items/firearms/vag73/reload.rbxm": string
 }
