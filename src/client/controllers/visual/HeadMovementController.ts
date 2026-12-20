@@ -1,6 +1,7 @@
 import { Controller, OnRender, OnStart } from "@flamework/core";
 import { Players, Workspace } from "@rbxts/services";
 import { beingTreatedBy, medicalViewActive } from "client/clientAtoms";
+import { getArmPull, getArmTilt, stepWallPush } from "client/clientutils/wallPush";
 import { RemoteEvents } from "client/network";
 import { isAiming } from "shared/sharedAtoms";
 
@@ -73,6 +74,7 @@ export class HeadMovementController implements OnStart, OnRender {
 				originalLeftShoulderC0 = leftShoulder.C0;
 				leftShoulderPitchAxis = originalLeftShoulderC0.VectorToObjectSpace(Vector3.xAxis);
 			}
+			stepWallPush(dt);
 
 			if (beingTreatedBy() !== undefined) {
 				// being treated: body stays put, only the head follows the orbit camera
@@ -125,11 +127,13 @@ export class HeadMovementController implements OnStart, OnRender {
 				armPitch = clampedPitch < 0 ? math.max(clampedPitch, -90) : 0;
 			}
 
-			const rightRotation = CFrame.fromAxisAngle(rightShoulderPitchAxis!, armPitch);
-			const leftRotation = CFrame.fromAxisAngle(leftShoulderPitchAxis!, armPitch);
+			const rightRotation = CFrame.fromAxisAngle(rightShoulderPitchAxis!, armPitch + getArmTilt("Right"));
+			const leftRotation = CFrame.fromAxisAngle(leftShoulderPitchAxis!, armPitch + getArmTilt("Left"));
 
-			const targetRightC0 = originalRightShoulderC0!.mul(rightRotation);
-			const targetLeftC0 = originalLeftShoulderC0!.mul(leftRotation);
+			const targetRightC0 = new CFrame(0, 0, getArmPull("Right")).mul(
+				originalRightShoulderC0!.mul(rightRotation),
+			);
+			const targetLeftC0 = new CFrame(0, 0, getArmPull("Left")).mul(originalLeftShoulderC0!.mul(leftRotation));
 
 			rightShoulder.C0 = rightShoulder.C0.Lerp(targetRightC0, SMOOTHNESS);
 			leftShoulder.C0 = leftShoulder.C0.Lerp(targetLeftC0, SMOOTHNESS);

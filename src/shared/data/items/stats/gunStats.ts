@@ -17,6 +17,7 @@ if (RunService.IsServer()) {
 export type BulletType = "7.62" | ".45 ACP" | "Fuel";
 export type FireMode = "SEMI" | "AUTO";
 
+//A LOT OF THESE ARENT IN USE ANYMORE AND COME FROM THE OLD CODE. THE ONLY PROPER GUNS RIHT NOW ARE R50 AND VAG73
 // export const tracerFolder = ReplicatedStorage.CAAssets.tracers;
 // export const casingFolder = ReplicatedStorage.CAAssets.casings;
 export const RANDOM_CASING_DIRECTION = new Vector3(math.random(10, 20), math.random(10, 20), math.random(10, 20));

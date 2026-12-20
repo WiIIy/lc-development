@@ -151,7 +151,7 @@ export function updateHeldItem() {
 	syncHeldModel(character, desired, effectiveHand);
 	syncOffhandModel(character, effectiveHand);
 
-	print(medicalViewActive(), beingTreatedBy())
+	// print(medicalViewActive(), beingTreatedBy())
 	if (medicalViewActive() || beingTreatedBy() !== undefined) {
 		stopIdleTrack(character, IDLE);
 		stopIdleTrack(character, IDLE_OFF);
@@ -289,6 +289,14 @@ export function resumeIdle() {
 	}
 	updateHeldItem();
 }
+
+export const getHeldItems = (): readonly HeldGun[] => {
+	const out: HeldGun[] = [];
+	if (held !== undefined) out.push(held);
+	if (heldOff !== undefined && Players.LocalPlayer.Character?.GetAttribute("OffhandRole") === "Akimbo")
+		out.push(heldOff);
+	return out;
+};
 
 // export function getHeldGuns(): { hand: Hand; model: Model; name: string }[] {
 // 	const out: { hand: Hand; model: Model; name: string }[] = [];

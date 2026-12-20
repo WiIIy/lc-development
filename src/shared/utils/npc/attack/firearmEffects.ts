@@ -81,6 +81,7 @@ function spawnWelded(template: BasePart, handle: BasePart, cf: CFrame, lifetime:
 	part.CanTouch = false;
 	part.Massless = true;
 	part.CFrame = cf;
+	tagOwner(part);
 	part.Parent = BULLET_CONTAINER;
 	const weld = new Instance("WeldConstraint");
 	weld.Part0 = part;
@@ -118,6 +119,7 @@ export function ejectCasing(handle: BasePart, cosmetics?: FirearmCosmetics) {
 	casing.Anchored = false;
 	casing.CanCollide = true;
 	casing.CFrame = ejectCF;
+	tagOwner(casing);
 	casing.Parent = BULLET_CONTAINER;
 	const force = cosmetics.casingForce ?? DEFAULT_CASING_FORCE;
 	casing.AssemblyLinearVelocity = ejectCF.LookVector.mul(force).add(new Vector3(0, force * 0.3, 0));
@@ -139,6 +141,7 @@ export function createBulletVisual(origin: Vector3, direction: Vector3, cosmetic
 	bullet.CanQuery = false;
 	bullet.CanTouch = false;
 	bullet.CFrame = CFrame.lookAt(origin, origin.add(direction)).mul(cosmetics?.bulletProjectileRotationOffset ?? new CFrame());
+	tagOwner(bullet);
 	bullet.Parent = BULLET_CONTAINER;
 
 	// tracer: parented under the bullet so it dies with it
@@ -212,4 +215,16 @@ export function asShotOwner(owner: number | undefined, fn: () => void) {
 }
 function tagOwner(i: Instance) {
 	if (activeOwner !== undefined) i.SetAttribute(SHOT_OWNER_ATTRIBUTE, activeOwner);
+}
+
+/** If the muzzle is inside geometry, pull the visual origin back to the surface between head and muzzle. */
+export function clipToView(head: Vector3, tip: Vector3, ignore: Instance[]): Vector3 {
+	const params = new RaycastParams();
+	params.FilterType = Enum.RaycastFilterType.Exclude;
+	params.FilterDescendantsInstances = [...ignore, BULLET_CONTAINER];
+	params.RespectCanCollide = true;
+	const delta = tip.sub(head);
+	const hit = Workspace.Raycast(head, delta, params);
+	if (hit === undefined) return tip;
+	return hit.Position.sub(delta.Unit.mul(0.05));
 }

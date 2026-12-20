@@ -4,7 +4,7 @@ import { Character } from "@rbxts/wcs";
 import { Akimbo } from "shared/skills/gun/akimbo";
 import { getFireStats, getHandle } from "shared/utils/akimbo/akimboHands";
 import { PLAYER_FIREARM_COSMETICS } from "shared/data/items/stats/playerFirearmCosmetics";
-import { ejectCasing, findAnchor, installFirearmSounds, playFirearmSound, spawnMuzzleEffects } from "shared/utils/npc/attack/firearmEffects";
+import { clipToView, ejectCasing, findAnchor, installFirearmSounds, playFirearmSound, spawnMuzzleEffects } from "shared/utils/npc/attack/firearmEffects";
 import { launchVisualBullet } from "shared/utils/akimbo/shotFx";
 import { getHeldGuns } from "../heldItem";
 import { pulseStance } from "./aimState";
@@ -33,10 +33,12 @@ function playLocalFx(char: Model, handle: BasePart, name: string, target: Vector
 	if (handle.FindFirstChild("FirearmSounds") === undefined) installFirearmSounds(handle, cosmetics);
 	playFirearmSound(handle, "fire");
 	const muzzleCF = findAnchor(handle, "muzzle") ?? handle.CFrame;
+	const head = char.FindFirstChild("Head") as BasePart;
+	const muzzlePos = clipToView(head.Position, muzzleCF.Position, [char]);
 	spawnMuzzleEffects(handle, muzzleCF, cosmetics);
 	ejectCasing(handle, cosmetics);
 	launchVisualBullet({
-		character: char, muzzle: muzzleCF.Position, target, cosmetics,
+		character: char, muzzle: muzzlePos, target, cosmetics,
 		velocity: stats.velocity, maxDistance: stats.range, gravity: stats.gravity,
 	});
 }

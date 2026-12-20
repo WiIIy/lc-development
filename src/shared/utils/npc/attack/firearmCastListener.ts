@@ -20,11 +20,10 @@ FirearmCaster.LengthChanged.Connect((cast, lastPoint, rayDir, displacement) => {
 	data.projectile.PivotTo(CFrame.lookAt(newPos, newPos.add(rayDir)).mul(offset));
 });
 
-FirearmCaster.RayHit.Connect((cast, result) => {
+FirearmCaster.RayHit.Connect((cast) => {
 	const data = cast.UserData as BulletData;
 	if (data.visualOnly !== true) return;
-	asShotOwner(data.owner, () => createBulletHole(result, data.cosmetics));
-	data.projectile?.Destroy();
+	data.projectile?.Destroy(); // hole now comes from the hitscan
 });
 
 FirearmCaster.CastTerminating.Connect((cast) => {
