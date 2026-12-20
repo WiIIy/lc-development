@@ -9,7 +9,6 @@ import world from "shared/world";
 import { DEBUFF_DURATION, DEBUFF_IDS, DEBUFF_RULES, canAffect } from "shared/data/medical/debuffRules";
 import { reconcileArms } from "server/systems/medical/DisableArm";
 import { BLOOD_VOLUME_MAX, TREATED_DURATION } from "shared/data/medical/medicalDefaults";
-import { ServerContext } from "shared/ServerContext";
 import { OFFHAND_SLOT, EMPTY_ITEM_NAME, ALL_ITEMS } from "shared/data/items/all";
 import { canBeCrutch } from "shared/data/items/itemRegistry";
 import { cannotUseItems, getBrokenLegSide, isArmDisabled, isVegetative } from "shared/utils/medical/armState";
@@ -19,6 +18,7 @@ import { MedicalInterventionService } from "./MedicalInterventionService";
 import { ItemAssets } from "shared/data/items/modelassets";
 import { prepareItemModel, weldItemToHand } from "shared/data/items/weldItems";
 import { EQUIPPED_CLONE_ATTRIBUTE } from "shared/utils/npc/attack/npcHeldWeapon";
+import { InventoryService } from "../inventory/InventoryService";
 
 const LOG_MAX = 50;
 const POLL = 0.25;
@@ -70,7 +70,7 @@ export class MedicalService implements OnStart, OnTick {
 	private guided = new Set<Model>();
 	private guideAccum = 0;
 
-	constructor(private readonly intervention: MedicalInterventionService) {}
+	constructor(private readonly intervention: MedicalInterventionService,private readonly inventoryService: InventoryService) {}
 
 
 	onStart(): void {
@@ -371,24 +371,24 @@ export class MedicalService implements OnStart, OnTick {
 
 	public toggleCrutch(player: Player, slot: string) {
 		if (!typeIs(slot, "string")) return;
-		const profile = ServerContext.InventoryService?.getProfile(player);
+		const profile = this.inventoryService.getProfile(player);
 		const pe = ref.find(player);
 		if (!profile || pe === undefined) return;
 
 		if (slot === OFFHAND_SLOT) { // unequip -> first free hotbar/backpack slot
 			const free = profile.Data.Items.find((i) => i.name === EMPTY_ITEM_NAME && i.slot !== OFFHAND_SLOT);
-			if (free) ServerContext.InventoryService?.moveOrSwapItemInProfile(player, OFFHAND_SLOT, free.slot);
+			if (free) this.inventoryService.moveOrSwapItemInProfile(player, OFFHAND_SLOT, free.slot);
 			return;
 		}
 		const item = profile.Data.Items.find((i) => i.slot === slot);
 		if (!item || item.name === EMPTY_ITEM_NAME || !canBeCrutch(item.name)) return;
 		if (getBrokenLegSide(pe) === undefined) return; // nothing to support
-		ServerContext.InventoryService?.moveOrSwapItemInProfile(player, slot, OFFHAND_SLOT);
+		this.inventoryService.moveOrSwapItemInProfile(player, slot, OFFHAND_SLOT);
 	}
 
 	private afterEffectsChanged(e: Entity) {
 		const plr = world.get(e, Components.Player);
-		const inv = ServerContext.InventoryService;
+		const inv = this.inventoryService;
 
 		const model = world.get(e, Components.Humanoid)?.Parent as Model | undefined;
 		model?.SetAttribute("Vegetative", isVegetative(e));

@@ -171,11 +171,13 @@ export class Akimbo extends Skill {
 	/** loads ONE round. Multi ammo guns take the first type in the player's priority list that they still have */
 	private addRound(c: NonNullable<ReturnType<Akimbo["resolve"]>>): boolean {
 		const inv = ServerContext.InventoryService;
-		if (inv === undefined) return false;
+		const reserves = ServerContext.AmmoReserveService;
+		const guns = ServerContext.GunInventoryService;
+		if (inv === undefined || reserves === undefined || guns === undefined) return false;
 		const have = (world.get(c.gun.entity, Components.ChamberedAmmo) as number | undefined) ?? 0;
 		if (have >= c.capacity) return false;
-		const Type = inv.pickAmmoType(c.player, c.gun.name);
-		if (Type === undefined || inv.takeReserve(c.player, Type, 1) < 1) return false;
+		const Type = guns.pickAmmoType(c.player, c.gun.name);
+		if (Type === undefined || reserves.takeReserve(c.player, Type, 1) < 1) return false;
 		if (isMultiAmmo(c.gun.name)) {
 			const mag = getMag(c.gun.entity);
 			normalizeLoaded(mag, have, DEFAULT_SHELL);

@@ -1,8 +1,6 @@
-import { ReplicatedStorage } from "@rbxts/services";
 import { Profile } from "@rbxts/profile-store";
 import { Entity } from "@rbxts/jecs";
 
-// shared interface for server stuff
 export interface IInventoryService {
 	syncClientInventory(player: Player): void;
 	updateClientInventory(player: Player): void;
@@ -12,9 +10,16 @@ export interface IInventoryService {
 	removeItemFromProfile(player: Player, slot: string): boolean;
 	getCurrentHotbarSlot(player: Player): string | undefined;
 	getProfile(player: Player): Profile<ProfileData> | undefined;
-	takeReserve(player: Player, type: AmmoType, wanted: number): number;
-	getProfile(player: Player): Profile<ProfileData> | undefined;
 	dropHeldOnArmBreak(player: Player, hand: Hand): void;
+	// takeReserve / pickAmmoType removed: they moved to the services below
+}
+
+export interface IAmmoReserveService {
+	getReserve(player: Player, type: AmmoType): number;
+	takeReserve(player: Player, type: AmmoType, wanted: number): number;
+}
+
+export interface IGunInventoryService {
 	pickAmmoType(player: Player, gunName: string): AmmoType | undefined;
 }
 
@@ -28,9 +33,10 @@ export interface IStatCounterService {
 
 export interface IAssistantEventService {}
 
-// Export a global container
 export const ServerContext = {
 	InventoryService: undefined as IInventoryService | undefined,
+	AmmoReserveService: undefined as IAmmoReserveService | undefined,
+	GunInventoryService: undefined as IGunInventoryService | undefined,
 	DamageService: undefined as IDamageService | undefined,
 	StatCounterService: undefined as IStatCounterService | undefined,
 	AssistantEventService: undefined as IAssistantEventService | undefined,

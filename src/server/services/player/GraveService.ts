@@ -3,7 +3,7 @@ import { Workspace } from "@rbxts/services";
 import world from "shared/world";
 import { ALL_STACKABLE_ITEMS } from "shared/data/items/all";
 import { getSetting } from "shared/data/settings/serverSettings";
-import { InventoryService } from "./InventoryService";
+import { InventoryService } from "../inventory/InventoryService";
 import { recordDeathDrop } from "shared/utils/world/dropOwnership";
 
 interface Grave {
@@ -15,9 +15,9 @@ interface Grave {
 export class GraveService implements OnStart {
 	private readonly graves = new Map<Part, Grave>();
 
-	constructor(private readonly inventoryService: InventoryService) {}
+	constructor(private readonly inventoryService: InventoryService) { }
 
-	onStart(): void {}
+	onStart(): void { }
 
 	/** the single entry point for "this player died / killbound" */
 	public handleDeath(player: Player) {

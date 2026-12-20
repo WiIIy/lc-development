@@ -21,7 +21,7 @@ import { setupEvilWilly } from "shared/utils/ecs/setupEvilWilly";
 import { setupFriendlyWilly } from "shared/utils/ecs/setupFriendlyWilly";
 import { initMedicalStats } from "shared/utils/medical/medicalStats";
 import { Dash, Mark } from "shared/skills";
-import { InventoryService } from "./player/InventoryService";
+import { InventoryService } from "./inventory/InventoryService";
 import { Sprint } from "shared/skills/base/sprint";
 import { reconcileArms } from "server/systems/medical/DisableArm";
 
@@ -41,7 +41,7 @@ interface AnimateScript extends LocalScript {
 
 @Service({})
 class StartUpService implements OnStart {
-	constructor(private readonly inventoryService: InventoryService) {}
+	constructor(private readonly inventoryService: InventoryService) { }
 
 	onStart() {
 		setupJabby();

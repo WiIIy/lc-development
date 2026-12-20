@@ -12,7 +12,8 @@ import { AUDIO_PATH } from "shared/data/paths";
 import { findItemBySlot } from "shared/utils/profile/findInventoryItem";
 import { setDescendantCollisionGroup } from "shared/utils/world/setDescendant";
 import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";
-import { InventoryService } from "../player/InventoryService";
+import { InventoryService } from "../inventory/InventoryService";
+import { EquipmentService } from "../inventory/EquipmentService";
 
 /**
  * Handles carried props (items that are never stored in the inventory).
@@ -20,7 +21,7 @@ import { InventoryService } from "../player/InventoryService";
  */
 @Service({})
 export class PropService implements OnStart {
-	constructor(private readonly inventoryService: InventoryService) {}
+	constructor(private readonly inventoryService: InventoryService, private readonly equipment: EquipmentService) {}
 
 	onStart() {
 		// If the player is carrying a prop, a "drop" request drops the prop instead of the hotbar item.
@@ -53,8 +54,8 @@ export class PropService implements OnStart {
 		world.add(propEntity, Components.Prop);
 
 		world.set(playerEntity, Components.CarriedProp, propEntity);
-		this.inventoryService.clearEquipped(playerEntity);
-		this.inventoryService.equipModel(player, playerEntity, propEntity, propName);
+		this.equipment.clearEquipped(playerEntity);
+		this.equipment.equipModel(player, playerEntity, propEntity, propName);
 
 		// Assign model and equip (similar to regular items)
 		const assetModel = ItemAssets[propName];

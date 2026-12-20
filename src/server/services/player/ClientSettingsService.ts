@@ -1,21 +1,20 @@
 import { Service, OnStart } from "@flamework/core";
 import { RemoteEvents } from "server/network";
-import { ServerContext } from "shared/ServerContext";
 import { CLIENT_SETTING_DEFAULTS, SETTING_ATTR } from "shared/data/settings/clientSettings";
-import { InventoryService } from "./InventoryService";
+import { InventoryService } from "../inventory/InventoryService";
 
 const isHex = (s: unknown): s is string => typeIs(s, "string") && s.match("^%x%x%x%x%x%x$")[0] !== undefined;
 
 @Service({})
 export class ClientSettingsService implements OnStart {
-	constructor(private readonly inventoryService: InventoryService){}
+	constructor(private readonly inventoryService: InventoryService) {}
 	onStart() {
 		this.inventoryService.registerProfileLoadedListener((player, profile) => {
 			this.publish(player, profile.Data.ClientSettings ?? CLIENT_SETTING_DEFAULTS);
 		});
 
 		RemoteEvents.requestSetClientSettings.connect((player, req) => {
-			const profile = ServerContext.InventoryService?.getProfile(player);
+			const profile = this.inventoryService.getProfile(player);
 			if (!profile || !typeIs(req, "table")) return;
 			const cur = profile.Data.ClientSettings;
 			if (req.medicalIntervention === "ask" || req.medicalIntervention === "given")

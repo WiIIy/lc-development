@@ -14,7 +14,7 @@ import { getProjectileFolder, setEffects, simulate, throwVelocity } from "shared
 import { canDamage } from "shared/data/settings/settingRules";
 import { damageNpc, rollStatusEffects, showDamageNumber } from "shared/utils/combat/damage";
 import { applyNpcDamage } from "shared/utils/npc/attack/damagePlayerTarget";
-import { InventoryService } from "../player/InventoryService";
+import { InventoryService } from "../inventory/InventoryService";
 import { WorldItemService } from "../environment/WorldItemService";
 import { OFFHAND_SLOT } from "shared/data/items/all";
 import { setLighterCap } from "shared/utils/throwable/lighterCap";
@@ -64,7 +64,7 @@ export class ThrowService implements OnStart {
 	private readonly equipped = new Set<Entity>();
 	private elapsed = 0;
 
-	constructor(private readonly inventory: InventoryService, private readonly worldItemService: WorldItemService,) {}
+	constructor(private readonly inventory: InventoryService, private readonly worldItemService: WorldItemService,) { }
 
 	onStart() {
 		// RemoteEvents.throwStart.connect((player) => this.startCharge(player));
@@ -125,7 +125,7 @@ export class ThrowService implements OnStart {
 
 		Players.PlayerAdded.Connect(watch);
 		Players.GetPlayers().forEach(watch);
-		
+
 		Players.PlayerRemoving.Connect((player) => {
 			this.charges.delete(player);
 			this.busy.delete(player);
@@ -463,8 +463,8 @@ export class ThrowService implements OnStart {
 		pool.CanQuery = false;
 		pool.CFrame = CFrame.lookAt(position, position.add(normal)).mul(CFrame.Angles(math.rad(-90), 0, 0));
 		pool.Parent = getProjectileFolder();
-		(pool.FindFirstChild("fire") as Sound|undefined)?.Play();
-		(pool.FindFirstChild("glass") as Sound|undefined)?.Play();
+		(pool.FindFirstChild("fire") as Sound | undefined)?.Play();
+		(pool.FindFirstChild("glass") as Sound | undefined)?.Play();
 
 
 		const burning = new Map<Model, number>(); // model -> burn end time
@@ -741,5 +741,5 @@ export class ThrowService implements OnStart {
 		task.delay(1.5, () => { // after the bounce settles
 			if (model.Parent !== undefined && this.carriers.get(entity) === c) c.Position = model.GetPivot().Position;
 		});
-}
+	}
 }

@@ -26,7 +26,7 @@ import {
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { defaultDossierData } from "shared/data/profile/defaultDossierData";
-import { InventoryService } from "./InventoryService";
+import { InventoryService } from "../inventory/InventoryService";
 import { AccessoryService } from "./AccessoryService";
 // import { MeleeWeapon } from "shared/skills";
 // import { Parry } from "shared/skills/parry";

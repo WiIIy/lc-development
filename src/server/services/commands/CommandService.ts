@@ -7,7 +7,7 @@ import { ALL_ITEMS, ItemAliases } from "shared/data/items/all";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { BASE_WEAPON_IDS } from "shared/data/npcs/weaponsData";
 import { getSetting } from "shared/data/settings/serverSettings";
-import { ADMIN_ATTRIBUTE, COMMANDS, DEFAULT_ADMINS} from "shared/data/commands";
+import { ADMIN_ATTRIBUTE, COMMANDS, DEFAULT_ADMINS } from "shared/data/commands";
 import {
 	deleteNpc,
 	getEnemyContainer,
@@ -16,10 +16,11 @@ import {
 	NPC_WEAPON_ATTRIBUTE,
 	spawnNpc,
 } from "shared/utils/ecs/spawnNpc";
-import { InventoryService } from "../player/InventoryService";
+import { InventoryService } from "../inventory/InventoryService";
 import { parseDuration, resolvePlayers, tokenize } from "./commandParsing";
 import { Effect, releaseTimeout, setEffect, startCharacterEffects, timeout } from "./characterEffects";
 import { KEYBIND_CAUSE, StatCounterService } from "../player/StatCounterService";
+import { AmmoReserveService } from "../inventory/AmmoReserveService";
 
 const DIFFICULTIES = ["easy", "normal", "hard"];
 const MAX_SPAWN = 300;
@@ -36,8 +37,9 @@ export class CommandService implements OnStart {
 	private readonly itemLookup = new Map<string, string>();
 
 	constructor(
-		private readonly inventoryService: InventoryService,
-		private readonly statCounterService: StatCounterService,
+	private readonly inventoryService: InventoryService,
+	private readonly statCounterService: StatCounterService,
+	private readonly ammoReserves: AmmoReserveService,
 	) {
 		for (const item of ALL_ITEMS) this.itemLookup.set(item.lower(), item);
 		for (const [alias, item] of pairs(ItemAliases)) this.itemLookup.set((alias as string).lower(), item as string);
@@ -448,7 +450,7 @@ export class CommandService implements OnStart {
 		const targets = this.targets(caller, query);
 		if (targets === undefined) return;
 		const on = !selfOff && args[1]?.lower() !== "false";
-		for (const player of targets) this.inventoryService.setInfiniteAmmo(player, on);
+		for (const player of targets) this.ammoReserves.setInfiniteAmmo(player, on);
 		const who = query?.lower() === "all" ? "everyone" : targets[0].Name;
 		this.announce(on ? `${who} has infinite ammo` : `${who} no longer has infinite ammo`);
 	}

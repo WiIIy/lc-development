@@ -1,11 +1,11 @@
 import { Service, OnStart } from "@flamework/core";
 import { RemoteEvents } from "server/network";
 import { MEDICAL_VIEW_ATTRIBUTE } from "shared/data/medical/medicalAnimations";
-import { InventoryService } from "./InventoryService";
+import { InventoryService } from "../inventory/InventoryService";
 
 @Service({})
 export class MedicalViewService implements OnStart {
-	constructor(private readonly inventoryService: InventoryService) {}
+	constructor(private readonly inventoryService: InventoryService) { }
 
 	onStart(): void {
 		// no hotbar switching (number keys, scroll) while in medical view

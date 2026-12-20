@@ -3,7 +3,7 @@ import { Service, OnStart } from "@flamework/core";
 import { Players } from "@rbxts/services";
 import { RemoteEvents } from "server/network";
 import { ServerContext } from "shared/ServerContext";
-import { InventoryService } from "./InventoryService";
+import { InventoryService } from "../inventory/InventoryService";
 import { GraveService } from "./GraveService";
 import { ref } from "@willy/jecs-utils";
 import { reportDeath } from "shared/utils/combat/killFeed";
@@ -40,7 +40,7 @@ export class StatCounterService implements OnStart {
 
 		// the client controller may start after the first server sync, so it can ask again
 		RemoteEvents.requestProfileSync.connect((player) => this.pushProfile(player));
-		
+
 		RemoteEvents.requestKeybindDeath.connect((player) => {
 			const humanoid = player.Character?.FindFirstChildOfClass("Humanoid");
 			if (humanoid === undefined || humanoid.Health <= 0) return;
@@ -59,13 +59,13 @@ export class StatCounterService implements OnStart {
 	}
 
 	public pushProfile(player: Player) {
-	const profile = this.inventoryService.getProfile(player);
-	if (profile === undefined) {
-		warn(`[StatCounterService] pushProfile: ${player.Name}'s profile isn't loaded yet`);
-		return;
+		const profile = this.inventoryService.getProfile(player);
+		if (profile === undefined) {
+			warn(`[StatCounterService] pushProfile: ${player.Name}'s profile isn't loaded yet`);
+			return;
+		}
+		RemoteEvents.profileSync.fire(player, profile.Data);
 	}
-	RemoteEvents.profileSync.fire(player, profile.Data);
-}
 
 	private track(player: Player) {
 		player.CharacterAdded.Connect((character) => this.watchCharacter(player, character));
