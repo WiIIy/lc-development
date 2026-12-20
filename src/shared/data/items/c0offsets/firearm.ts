@@ -2,8 +2,8 @@
 
 export const FIREARM_OFFSETS: Record<string, C0Offset> = {
 	A300: {
-		position: new Vector3(-0.243, -0.842, 0.393),
-		orientation: new Vector3(-5, 0, 0),
+		position: new Vector3(-0.243, -0.481, -0.355),
+		orientation: new Vector3(-90, 0, 0),
 		leftSpin: new Vector3(),
 	},
 	Taurus: {

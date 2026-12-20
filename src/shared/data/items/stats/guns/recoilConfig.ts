@@ -1,4 +1,4 @@
-import { GUN_STATS } from "../playerStats/firearm";
+import { GUN_STATS } from "../../playerStats/firearm";
 
 export interface RecoilConfig {
 	climb: number; // degrees the view rises per shot

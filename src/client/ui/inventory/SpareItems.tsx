@@ -4,6 +4,11 @@ import { UserInputService } from "@rbxts/services";
 import { RemoteEvents } from "client/network";
 import { slotAtMouse } from "./dropTarget";
 import { useItemDrag } from "../hooks/useItemDrag";
+import { moveAmmo } from "../stores/AmmoPriorityStore";
+
+// print("SPAREITEM imports", {
+// 	slotAtMouse, useItemDrag, moveAmmo
+// });
 
 export type SpareItem = {
 	category: string;
@@ -22,6 +27,7 @@ export function SpareItems(props: {
 }): Element {
 	const ammoItems = props.spareItems.filter((i) => i.category === "Ammo");
 	const materialItems = props.spareItems.filter((i) => i.category === "Material");
+	const shellItems = props.spareItems.filter((i) => i.category === "Shells");
 
 	const section = (title: string, items: SpareItem[]) => (
 		<frame AutomaticSize={"Y"} Size={UDim2.fromScale(1, 0)} BackgroundTransparency={1}>
@@ -71,6 +77,7 @@ export function SpareItems(props: {
 						{chipRows}
 					</frame>
 				)}
+				{shellItems.size() > 0 && section("Shells (top loads first)", shellItems)}
 			</scrollingframe>
 		</frame>
 	);
@@ -176,6 +183,17 @@ function SpareItemRow(props: SpareItem & { onDrop?: (t: AmmoType, amount: number
 				<uicorner CornerRadius={new UDim(0, 4)} />
 				<uiaspectratioconstraint AspectRatio={1} />
 			</imagebutton>
+
+			{props.category === "Shells" && props.ammoType !== undefined && (
+				<frame Size={UDim2.fromScale(1, 1)} BackgroundTransparency={1} ZIndex={2}>
+					<textbutton Text="▲" TextSize={9} Size={new UDim2(0, 14, 0, 14)} Position={UDim2.fromScale(0.93, 0.25)}
+						AnchorPoint={new Vector2(0.5, 0.5)} BackgroundColor3={UICONSTS.color.custom_color_mid_dark}
+						Event={{ Activated: () => moveAmmo(props.ammoType!, -1) }} />
+					<textbutton Text="▼" TextSize={9} Size={new UDim2(0, 14, 0, 14)} Position={UDim2.fromScale(0.93, 0.75)}
+						AnchorPoint={new Vector2(0.5, 0.5)} BackgroundColor3={UICONSTS.color.custom_color_mid_dark}
+						Event={{ Activated: () => moveAmmo(props.ammoType!, 1) }} />
+					</frame>
+				)}
 
 			<textlabel
 				Text={props.name}

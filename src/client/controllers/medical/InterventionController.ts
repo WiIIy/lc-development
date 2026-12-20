@@ -113,11 +113,12 @@ export class InterventionController implements OnStart, OnRender {
 			this.hl.OutlineColor = highlightColorFor(can);
 		}
 		if (can !== undefined)
-			print(
-				can.Name,
-				playerListAtom().map((p) => `${p.name}|${p.username}`),
-			);
-		if (can === interventionCandidate()) return;
+			if (can === interventionCandidate())
+				// print(
+				// 	can.Name,
+				// 	playerListAtom().map((p) => `${p.name}|${p.username}`),
+				// );
+				return;
 		interventionCandidate(can);
 		this.hl.Adornee = can;
 		this.hl.Parent = can !== undefined ? Workspace : undefined;

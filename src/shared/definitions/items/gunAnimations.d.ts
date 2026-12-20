@@ -6,4 +6,4 @@ type GunAnimations = {
 	parrying: string;
 };
 
-type AmmoType = "45" | "7.62" | ".50";
+type AmmoType = "45" | "5.56" | "7.62" | ".50" | "dragon" | "flechette" | "buck" | "bird" | "beanbag";

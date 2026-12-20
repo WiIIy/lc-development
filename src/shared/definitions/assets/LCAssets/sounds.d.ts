@@ -11,11 +11,15 @@ type sounds = Folder & {
 			R50: Folder & {
 				fire1: Sound;
 			};
+			A300: Folder & {
+				shoot: Sound;
+				equip: Sound;
+				pump: Sound;
+				empty: Sound;
+				reload: Sound;
+			};
 		};
 		Throwable: Folder & {
-			rat: Folder & {
-				equip: Sound;
-			};
 			Rat: Folder & {
 				equip: Sound;
 			};

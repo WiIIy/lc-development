@@ -5,7 +5,7 @@ import world from "shared/world";
 import Components from "shared/components";
 // import { BaseEnemySkill } from "./baseEnemySkill";
 import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";
-import { FIREARM_SETTINGS, FirearmBehavior, FirearmCaster } from "shared/data/items/stats/gunStats";
+import { FIREARM_SETTINGS, FirearmBehavior, FirearmCaster } from "shared/data/items/stats/guns/gunStats";
 import { getNPCCururentlyHeldItem } from "shared/utils/ecs/getHeldItem";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
 

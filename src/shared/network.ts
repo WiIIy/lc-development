@@ -118,6 +118,8 @@ interface ClientToServerEvents {
 	requestMedicalProp(item: string | undefined, hand: Hand): void;
 	requestGuide(model: Model, on: boolean): void;
 	requestPatientPose(limb: string | undefined): void;
+
+	requestSetAmmoPriority: (order: string[]) => void;
 }
 
 interface ServerToClientEvents {

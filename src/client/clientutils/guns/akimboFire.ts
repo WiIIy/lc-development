@@ -1,18 +1,24 @@
-//src/client/clientutils/akimboFire.ts
+//src/client/clientutils/guns/akimboFire.ts (REPLACES)
 import { Players, Workspace } from "@rbxts/services";
 import { Character } from "@rbxts/wcs";
 import { Akimbo } from "shared/skills/gun/akimbo";
 import { getFireStats, getHandle } from "shared/utils/akimbo/akimboHands";
-import { PLAYER_FIREARM_COSMETICS } from "shared/data/items/stats/playerFirearmCosmetics";
-import { clipToView, ejectCasing, findAnchor, installFirearmSounds, playFirearmSound, spawnMuzzleEffects } from "shared/utils/npc/attack/firearmEffects";
+import {
+	BULLET_CONTAINER, clipToView, createBulletHole, ejectCasing, installFirearmSounds, playFirearmSound, spawnMuzzleEffects,
+} from "shared/utils/npc/attack/firearmEffects";
 import { launchVisualBullet } from "shared/utils/akimbo/shotFx";
+import { buildPattern, ejectName, getMuzzleCount, MAX_HOLES, MAX_VISUAL_PELLETS, muzzleCF } from "shared/utils/akimbo/shotPattern";
+import { spawnBreathFx } from "shared/utils/akimbo/shotgunFire";
+import { isMultiAmmo } from "shared/data/items/stats/guns/ammoTypes";
 import { getHeldGuns } from "../heldItem";
 import { pulseStance } from "./aimState";
 import "./ownShotFilter";
-import { anyMagOut, isMagOut } from "./magOut";
+import { anyMagOut } from "./magOut";
 import { rackSlide } from "./gunSlide";
 import { addRecoil } from "./recoil";
 import { pressHandUse, releaseThrow } from "../items/throwController";
+import { PLAYER_FIREARM_COSMETICS } from "shared/data/items/stats/guns/playerFirearmCosmetics";
+import { ShellStats, getShell } from "shared/data/items/stats/guns/shellStats";
 
 const lastFire: Record<Hand, number> = { Left: 0, Right: 0 };
 const held: Record<Hand, boolean> = { Left: false, Right: false };
@@ -28,18 +34,43 @@ function crosshairTarget(char: Model): Vector3 {
 	return hit?.Position ?? cam.CFrame.Position.add(cam.CFrame.LookVector.mul(1000));
 }
 
-function playLocalFx(char: Model, handle: BasePart, name: string, target: Vector3, stats: ReturnType<typeof getFireStats>) {
+function playLocalFx(
+	char: Model, handle: BasePart, name: string, aimDir: Vector3, seed: number,
+	shell: ShellStats | undefined, rounds: number, stats: ReturnType<typeof getFireStats>,
+) {
 	const cosmetics = PLAYER_FIREARM_COSMETICS[name];
+	const head = char.FindFirstChild("Head") as BasePart;
+	const breath = shell?.pattern === "cone";
+	const range = shell?.range ?? stats.range;
+	const muzzles = getMuzzleCount(name);
+
 	if (handle.FindFirstChild("FirearmSounds") === undefined) installFirearmSounds(handle, cosmetics);
 	playFirearmSound(handle, "fire");
-	const muzzleCF = findAnchor(handle, "muzzle") ?? handle.CFrame;
-	const head = char.FindFirstChild("Head") as BasePart;
-	const muzzlePos = clipToView(head.Position, muzzleCF.Position, [char]);
-	spawnMuzzleEffects(handle, muzzleCF, cosmetics);
-	ejectCasing(handle, cosmetics);
-	launchVisualBullet({
-		character: char, muzzle: muzzlePos, target, cosmetics,
-		velocity: stats.velocity, maxDistance: stats.range, gravity: stats.gravity,
+	for (let m = 0; m < (breath ? 1 : math.min(muzzles, rounds)); m++) {
+		const cf = muzzleCF(handle, m, name);
+		if (breath) spawnBreathFx(handle, cf); // TODO particles live in spawnBreathFx
+		else {
+			spawnMuzzleEffects(handle, cf, cosmetics);
+			ejectCasing(handle, cosmetics, ejectName(m, name));
+		}
+	}
+	if (breath) return;
+
+	const params = new RaycastParams();
+	params.FilterType = Enum.RaycastFilterType.Exclude;
+	params.FilterDescendantsInstances = [char, BULLET_CONTAINER];
+	const rays = buildPattern(name, shell, aimDir, seed).filter((_, i) => i < rounds || shell !== undefined);
+	rays.forEach((ray, i) => {
+		const origin = head.Position.add(ray.originOffset);
+		const hit = Workspace.Raycast(origin, ray.dir.mul(range), params);
+		if (hit !== undefined && i < MAX_HOLES) createBulletHole(hit, cosmetics); // my own holes (server copies of mine are dropped)
+		if (i >= MAX_VISUAL_PELLETS) return;
+		const target = hit?.Position ?? origin.add(ray.dir.mul(range));
+		const muzzlePos = clipToView(head.Position, muzzleCF(handle, ray.muzzle, name).Position, [char]);
+		launchVisualBullet({
+			character: char, muzzle: muzzlePos, target, cosmetics,
+			velocity: shell?.velocity ?? stats.velocity, maxDistance: range, gravity: stats.gravity,
+		});
 	});
 }
 
@@ -49,40 +80,41 @@ function tryFire(wcs: Character, hand: Hand): Result {
 	const head = char?.FindFirstChild("Head") as BasePart | undefined;
 	if (gun === undefined || char === undefined || head === undefined) return "nogun";
 
-	if (anyMagOut()) return "dry"; // <- add: no shot, no effects, no request
+	if (anyMagOut()) return "dry";
 
 	const stats = getFireStats(gun.name);
 	const now = os.clock();
 	if (now - lastFire[hand] < stats.delay) return "cooldown";
 	const ammo = char.GetAttribute(`Ammo${hand}`);
-	if (!typeIs(ammo, "number") || ammo <= 0) return "dry";  //TODO click sound to indicate empty
+	if (!typeIs(ammo, "number") || ammo <= 0) return "dry"; //TODO click sound to indicate empty
 
 	lastFire[hand] = now;
 	const target = crosshairTarget(char);
-	wcs.GetSkillFromConstructor(Akimbo)?.fireRequest(hand, target.sub(head.Position).Unit);
+	const aim = target.sub(head.Position).Unit;
+	const seed = math.random(1, 1000000000);
+	wcs.GetSkillFromConstructor(Akimbo)?.fireRequest(hand, aim, seed);
+
+	const Next = char.GetAttribute(`Next${hand}`);
+	const shell = isMultiAmmo(gun.name) && typeIs(Next, "string") ? getShell(Next) : undefined;
+	const rounds = shell === undefined ? math.min(ammo, getMuzzleCount(gun.name)) : 1;
 
 	const handle = getHandle(gun.model);
-	if (handle !== undefined) playLocalFx(char, handle, gun.name, target, stats);
+	if (handle !== undefined) playLocalFx(char, handle, gun.name, aim, seed, shell, rounds, stats);
 	pulseStance(hand);
 	rackSlide(gun.model);
 	addRecoil(gun.name, hand);
-
 	return "fired";
 }
 
-// akimboUse is unchanged from last time
 export function akimboUse(wcs: Character, hand: Hand, active: boolean) {
 	if (!getHeldGuns().some((g) => g.hand === hand)) {
-		// not a gun: util item, melee or fists
 		if (active) pressHandUse(wcs, hand);
 		else releaseThrow(hand);
 		return;
 	}
-	// print("use")
 	held[hand] = active;
 	if (!active) return;
-	if (tryFire(wcs, hand) !== "fired") return; // "nogun" = melee hand, TODO akimboMelee (tap = light, hold = heavy)
-	if (anyMagOut()) return "dry";
+	if (tryFire(wcs, hand) !== "fired") return;
 
 	const gun = getHeldGuns().find((g) => g.hand === hand);
 	if (gun !== undefined && getFireStats(gun.name).automatic) {

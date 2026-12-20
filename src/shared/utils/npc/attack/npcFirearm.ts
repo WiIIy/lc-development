@@ -3,7 +3,7 @@ import { Entity } from "@rbxts/jecs";
 import { Players, Workspace } from "@rbxts/services";
 import world from "shared/world";
 import Components from "shared/components";
-import { FirearmBehavior, FirearmCaster } from "shared/data/items/stats/gunStats";
+import { FirearmBehavior, FirearmCaster } from "shared/data/items/stats/guns/gunStats";
 import { ref } from "@willy/jecs-utils";
 import { canDamage } from "shared/data/settings/settingRules";
 import { applyNpcDamage } from "./damagePlayerTarget";

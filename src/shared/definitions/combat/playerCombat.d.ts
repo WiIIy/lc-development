@@ -80,10 +80,16 @@ type PlayerGunWeapon = PlayerWeaponBase & {
 		bleedChance: number;
 		fractureChance: number;
 		ballistics: { velocity: number; maxDistance: number; gravity: Vector3 };
+
+		automatic?: boolean;
+		soundRadius?: number;
+		roundsToBreak?: number; // overrides the wear formula
+		muzzleLateral?: number[]; // multi barrel: studs left/right of the crosshair ray
+		baseSpreadAngle?: number; // degrees, per barrel
 	};
 	shove: PlayerAttackData; // reuses your existing type
 	defaultArms: Record<PlayerGunMove, Hand>;
 	animationsRight: GunHandAnims;
 	animationsLeft: GunHandAnims;
-	recoil?: Partial<import("shared/data/items/stats/recoilConfig").RecoilConfig>;
+	recoil?: Partial<import("shared/data/items/stats/guns/recoilConfig").RecoilConfig>;
 };

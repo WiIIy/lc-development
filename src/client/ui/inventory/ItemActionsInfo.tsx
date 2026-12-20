@@ -17,9 +17,9 @@ import { getHeldGuns } from "client/clientutils/heldItem";
 import { getHandItems, getMode } from "client/clientutils/loadoutMode";
 import { AKIMBO_ACTIONS, MAG_OUT_ACTIONS } from "shared/data/items/itemActionsConfig";
 import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
-import { FIREARM_SETTINGS } from "shared/data/items/stats/gunStats";
+import { FIREARM_SETTINGS } from "shared/data/items/stats/guns/gunStats";
 import { isMagOut } from "client/clientutils/guns/magOut";
-import { getMagConfig } from "shared/data/items/stats/magConfig";
+import { getMagConfig } from "shared/data/items/stats/guns/magConfig";
 import { cooldownLeft } from "client/controllers/medical/InterventionController";
 
 interface ActionDisplayData {

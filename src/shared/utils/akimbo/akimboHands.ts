@@ -4,7 +4,7 @@ import world from "shared/world";
 import Components from "shared/components";
 import { ALL_FIREARMS } from "shared/data/items/all";
 import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
-import { FIREARM_SETTINGS } from "shared/data/items/stats/gunStats";
+import { FIREARM_SETTINGS } from "shared/data/items/stats/guns/gunStats";
 import { isMagOutEntity, isCockingEntity } from "./magState";
 
 /** which item entity is in the Left/Right hand (main hand = HELD_HAND_ATTRIBUTE, offhand = the other) */

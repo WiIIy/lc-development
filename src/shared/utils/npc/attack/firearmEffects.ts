@@ -73,7 +73,7 @@ export function playFirearmSound(handle: BasePart, kind: SoundKind) {
 }
 
 // ---- muzzle flash / smoke / casing ----
-function spawnWelded(template: BasePart, handle: BasePart, cf: CFrame, lifetime: number) {
+export function spawnWelded(template: BasePart, handle: BasePart, cf: CFrame, lifetime: number) {
 	const part = template.Clone();
 	part.Anchored = false;
 	part.CanCollide = false;
@@ -111,9 +111,9 @@ export function spawnMuzzleEffects(handle: BasePart, muzzleCF: CFrame, cosmetics
 	}
 }
 
-export function ejectCasing(handle: BasePart, cosmetics?: FirearmCosmetics) {
+export function ejectCasing(handle: BasePart, cosmetics?: FirearmCosmetics, anchor = "eject") {
 	if (cosmetics?.casings === undefined || cosmetics.casings.size() === 0) return;
-	const ejectCF = findAnchor(handle, "eject");
+	const ejectCF = findAnchor(handle, anchor);
 	if (ejectCF === undefined) return;
 	const casing = pick(cosmetics.casings).Clone();
 	casing.Anchored = false;

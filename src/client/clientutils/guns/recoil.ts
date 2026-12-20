@@ -1,10 +1,10 @@
 //src/client/clientutils/recoil.ts
 import { Players } from "@rbxts/services";
 import { isAiming } from "shared/sharedAtoms";
-import { getRecoilConfig, RecoilConfig } from "shared/data/items/stats/recoilConfig";
 import Components from "shared/components";
 import { getLocalPlayerEntity } from "../getLocalPlayerEntity";
 import world from "shared/world";
+import { RecoilConfig, getRecoilConfig } from "shared/data/items/stats/guns/recoilConfig";
 
 const K = 120; // spring stiffness
 const C = 14;  // damping

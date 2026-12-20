@@ -2,7 +2,7 @@ type ValueOf<T> = T[keyof T];
 
 type MeleeStats = ValueOf<typeof import("../../data/items/stats/meleeStats").MELEE_SETTINGS>;
 
-type FirearmStats = ValueOf<typeof import("../../data/items/stats/gunStats").FIREARM_SETTINGS>;
+type FirearmStats = ValueOf<typeof import("../../data/items/stats/guns/gunStats").FIREARM_SETTINGS>;
 
 type ThrowableStats = ValueOf<typeof import("../../data/items/stats/throwableStats").THROWABLE_SETTINGS>;
 

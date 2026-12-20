@@ -1,7 +1,7 @@
 // client/ui/hooks/useAmmoReserves.ts (new)
 import { useEffect, useState } from "@rbxts/react";
 import { Players } from "@rbxts/services";
-import { AMMO_TYPES, ammoAttribute } from "shared/data/items/stats/ammoTypes";
+import { AMMO_TYPES, ammoAttribute } from "shared/data/items/stats/guns/ammoTypes";
 
 export function useAmmoReserves(): Record<AmmoType, number> {
 	const player = Players.LocalPlayer;

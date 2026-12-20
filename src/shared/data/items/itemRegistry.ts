@@ -74,6 +74,9 @@ const RAW_ITEMS: Record<string, RawItemConfig> = {
 
 	Jerrycan: { hasFuel: true },
 	Chainsaw: { hasFuel: true, canOverheat: true },
+
+	Serpent: { displayName: "Gilboa Snake", handRequirement: "TwoHandedRequired", canBeCrutch: true },
+	A300: { handRequirement: "TwoHandedRequired", canBeCrutch: true },
 };
 
 // Resolved registry with guaranteed defaults

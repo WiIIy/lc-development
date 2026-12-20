@@ -11,24 +11,24 @@ import { Entity, Id, Name, pair } from "@rbxts/jecs";
 import { Character, Skill } from "@rbxts/wcs";
 import { ServerContext } from "shared/ServerContext";
 import {
-CHAINSAW,
-DRONE,
-ALL_ITEMS,
-ALL_STACKABLE_ITEMS,
-ALL_FIREARMS,
-EMPTY_ITEM_NAME,
-VALID_HOTBAR_SLOTS,
-OFFHAND_SLOT,
-CHIP_SLOT,
-AMMO_BY_ITEM,
-ALL_CHIPS,
+	CHAINSAW,
+	DRONE,
+	ALL_ITEMS,
+	ALL_STACKABLE_ITEMS,
+	ALL_FIREARMS,
+	EMPTY_ITEM_NAME,
+	VALID_HOTBAR_SLOTS,
+	OFFHAND_SLOT,
+	CHIP_SLOT,
+	AMMO_BY_ITEM,
+	ALL_CHIPS,
 } from "shared/data/items/all";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { ItemAssets } from "shared/data/items/modelassets";
 import { AUDIO_PATH } from "shared/data/paths";
 import { defaultProfileData } from "shared/data/profile/defaultProfileData";
 import { findItemBySlot, findFirstEmptySlotIndex } from "shared/utils/profile/findInventoryItem";
-import { FIREARM_SETTINGS } from "shared/data/items/stats/gunStats";
+import { FIREARM_SETTINGS } from "shared/data/items/stats/guns/gunStats";
 import { createEmptyItem } from "shared/utils/profile/createEmptyItem";
 import { AccessoryService } from "./AccessoryService";
 import { HELD_HAND_ATTRIBUTE, prepareItemModel, weldItemToHand } from "shared/data/items/weldItems";
@@ -40,9 +40,10 @@ import { EQUIPPED_CLONE_ATTRIBUTE } from "shared/utils/npc/attack/npcHeldWeapon"
 import { canBeCrutch, canGoOffhand, getOffhandRole, getOffhandSkills, isChip, isTwoHanded, ITEM_METADATA } from "shared/data/items/itemRegistry";
 import { publishHandAmmo } from "shared/utils/akimbo/akimboHands";
 import { Akimbo } from "shared/skills/gun/akimbo";
-import { AMMO_LABEL, AMMO_TYPES, ammoAttribute, INFINITE_AMMO_ATTRIBUTE, INFINITE_AMMO_COUNT } from "shared/data/items/stats/ammoTypes";
-import { isInfiniteSource } from "shared/data/items/infinite";
+import { acceptedAmmo, AMMO_LABEL, AMMO_TYPES, ammoAttribute, DEFAULT_SHELL, INFINITE_AMMO_ATTRIBUTE, INFINITE_AMMO_COUNT, isMultiAmmo, isShell } from "shared/data/items/stats/guns/ammoTypes";
+import { isInfiniteSource } from "shared/data/items/stats/guns/infinite";
 import { reconcileArms } from "server/systems/medical/DisableArm";
+import { getMag, normalizeLoaded } from "shared/utils/akimbo/magState";
 
 /** Return true if handled. Used by PropService so InventoryService never imports it. */
 export type PickupInterceptor = (player: Player, playerEntity: Entity, instance: Instance) => boolean;
@@ -73,12 +74,12 @@ export type SlotSwitchGuard = (player: Player, playerEntity: Entity, slotNumber:
 /** Fires right before the currently equipped item is removed. */
 export type UnequipListener = (player: Player, playerEntity: Entity, wcsCharacter: Character | undefined) => void;
 export interface EquippedContext {
-player: Player;
-playerEntity: Entity;
-itemEntity: Entity;
-itemName: string;
-wcsCharacter: Character;
-charModel: Model;
+	player: Player;
+	playerEntity: Entity;
+	itemEntity: Entity;
+	itemName: string;
+	wcsCharacter: Character;
+	charModel: Model;
 }
 /** Fires after a real item (not fists / prop) was equipped and has a WCS character. */
 export type EquippedListener = (ctx: EquippedContext) => void;
@@ -99,6 +100,7 @@ export class InventoryService implements OnStart {
 	private readonly equippedSkills = new Map<Player, { character: Character; skills: Map<SkillClass, Skill> }>();
 	private readonly medicalHidden = new Set<Player>();
 	private readonly actionGuards: ((player: Player, slots: string[]) => boolean)[] = [];
+	private readonly ammoPriority = new Map<Player, AmmoType[]>();
 
 	public registerPickupInterceptor(fn: PickupInterceptor) {
 		this.pickupInterceptors.push(fn);
@@ -136,6 +138,7 @@ export class InventoryService implements OnStart {
 		Players.PlayerRemoving.Connect((p) => {
 			this.readyCharacters.delete(p)
 			this.heldHands.delete(p)
+			this.ammoPriority.delete(p);
 
 			const startTime = SessionStart.get(p);
 			SessionStart.delete(p);
@@ -281,7 +284,7 @@ export class InventoryService implements OnStart {
 		});
 
 		this.registerSlotSwitchGuard((player, pe) => {
-		if (getBrokenLegCount(pe) < 2) return true;
+			if (getBrokenLegCount(pe) < 2) return true;
 			const root = player.Character?.PrimaryPart;
 			return root === undefined || new Vector3(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude < 0.5;
 		});
@@ -297,13 +300,18 @@ export class InventoryService implements OnStart {
 
 		//TODO turn ammo to entity. id rather not do this interception and turn dropped ammo into an entity holding data instead. a world item with ammmo
 		this.registerDropInterceptor((player, _pe, slot) => {
-		const item = this.getProfile(player)?.Data.Items.find((i) => i.slot === slot);
-		if (!item || AMMO_BY_ITEM[item.name] === undefined) return false;
-		const n = item.amount ?? 1;
-		this.slotToSpare(player, slot);
-		this.dropAmmo(player, AMMO_BY_ITEM[item.name], n);
-		return true;
-	});
+			const item = this.getProfile(player)?.Data.Items.find((i) => i.slot === slot);
+			if (!item || AMMO_BY_ITEM[item.name] === undefined) return false;
+			const n = item.amount ?? 1;
+			this.slotToSpare(player, slot);
+			this.dropAmmo(player, AMMO_BY_ITEM[item.name], n);
+			return true;
+		});
+
+		RemoteEvents.requestSetAmmoPriority.connect((player, order) => {
+			if (!typeIs(order, "table")) return;
+			this.setAmmoPriority(player, order as string[]);
+		});
 	}
 
 	public registerActionGuard(fn: (player: Player, slots: string[]) => boolean) {
@@ -378,7 +386,13 @@ export class InventoryService implements OnStart {
 
 			//these lines reset your items
 			// profile.Data.Items = defaultProfileData.Items.map((item) => ({ ...item }));
-			profile.Data.Ammo = { "45": 30, "7.62": 30, ".50": 30 } //o yeah TODO wipe this off
+
+			// profile.Data.Ammo = { "45": 30, "7.62": 30, ".50": 30 } //o yeah TODO wipe this off
+
+			const ammo: Record<string, number> = {};
+			for (const t of AMMO_TYPES) ammo[t] = isShell(t) ? 16 : 30; // TODO wipe, test values
+			profile.Data.Ammo = ammo;
+
 			// print(profile.Data.Ammo)
 			// print(profile.Data.Chips)
 
@@ -623,7 +637,7 @@ export class InventoryService implements OnStart {
 		return false;
 	}
 
-	public setCurrentSlotInProfile(player: Player, slotNumber: string, force=false): boolean {
+	public setCurrentSlotInProfile(player: Player, slotNumber: string, force = false): boolean {
 		const profile = this.getProfile(player);
 		const playerEntity = ref.find(player);
 		if (!profile) return false;
@@ -663,7 +677,7 @@ export class InventoryService implements OnStart {
 		const items = profile.Data.Items;
 		const dragged = items.find((i) => i.slot === draggedSlot);
 		const target = items.find((i) => i.slot === targetSlot);
-		
+
 		if (!dragged || !target || dragged.name === EMPTY_ITEM_NAME) return false;
 		if (targetSlot === OFFHAND_SLOT && !canGoOffhand(dragged.name)) return false;
 		if (draggedSlot === OFFHAND_SLOT && target.name !== EMPTY_ITEM_NAME && !canGoOffhand(target.name)) return false;
@@ -1016,7 +1030,7 @@ export class InventoryService implements OnStart {
 			this.equippedSkills.set(player, entry);
 		}
 
-		
+
 		const wanted: SkillClass[] = [];
 		for (const s of [...getSkillsForItem(itemName), ...extra]) if (!wanted.includes(s)) wanted.push(s);
 
@@ -1199,6 +1213,16 @@ export class InventoryService implements OnStart {
 		if (!profile || !typeIs(name, "string") || !typeIs(amount, "number") || amount !== amount) return;
 		const chip = isChip(name);
 		if (!chip && AMMO_BY_ITEM[name] === undefined) return;
+
+		const ammoT = AMMO_BY_ITEM[name];
+		if (ammoT !== undefined) {
+			const targetItem = profile.Data.Items.find((i) => i.slot === slot);
+			if (targetItem !== undefined && ALL_FIREARMS.includes(targetItem.name)) {
+				this.loadAmmoIntoGun(player, ammoT, math.floor(amount), slot); // offhand slot allowed here
+				return;
+			}
+		}
+
 		const have = this.getSpare(player, name);
 		const count = chip ? 1 : math.min(math.floor(amount), have);
 		if (count < 1 || have < 1 || slot === OFFHAND_SLOT) return;
@@ -1228,6 +1252,48 @@ export class InventoryService implements OnStart {
 		// this.removeItemFromProfile(player, slot); // deletes entity, empties slot, syncs
 		if (!this.removeItemFromProfile(player, slot)) return;
 		this.setSpare(player, name, this.getSpare(player, name) + n);
+	}
+
+	public setAmmoPriority(player: Player, order: string[]) {
+		const clean: AmmoType[] = [];
+		for (const t of order) {
+			if (typeIs(t, "string") && (AMMO_TYPES as string[]).includes(t) && !clean.includes(t as AmmoType)) clean.push(t as AmmoType);
+		}
+		for (const t of AMMO_TYPES) if (!clean.includes(t)) clean.push(t);
+		this.ammoPriority.set(player, clean);
+	}
+
+	/** first accepted type, in the player's list order, that they still have (infinite ammo counts as having) */
+	public pickAmmoType(player: Player, gunName: string): AmmoType | undefined {
+		const accepted = acceptedAmmo(gunName);
+		const infinite = player.GetAttribute(INFINITE_AMMO_ATTRIBUTE) === true;
+		for (const t of this.ammoPriority.get(player) ?? AMMO_TYPES) {
+			if (accepted.includes(t) && (infinite || this.getReserve(player, t) > 0)) return t;
+		}
+		return undefined;
+	}
+
+	/** drag & drop from SpareItems onto a gun slot. Only while that gun's mag is out. Order dragged = order fired. */
+	public loadAmmoIntoGun(player: Player, t: AmmoType, amount: number, slot: string): boolean {
+		const pe = ref.find(player);
+		if (pe === undefined) return false;
+		const entity = world.get(pe, Components.Inventory)?.find((e) => world.get(e, Components.InventoryItem)?.slot === slot);
+		const name = entity !== undefined ? (world.get(entity, Name) as string | undefined) : undefined;
+		if (entity === undefined || name === undefined || !ALL_FIREARMS.includes(name)) return false;
+		if (!acceptedAmmo(name).includes(t)) return false;
+		const mag = getMag(entity);
+		if (!mag.out) return false;
+		const capacity = FIREARM_SETTINGS[name as keyof typeof FIREARM_SETTINGS].CAPACITY as number;
+		let loaded = 0;
+		for (let i = 0; i < amount; i++) {
+			const have = (world.get(entity, Components.ChamberedAmmo) as number | undefined) ?? 0;
+			if (have >= capacity || this.takeReserve(player, t, 1) < 1) break;
+			if (isMultiAmmo(name)) { normalizeLoaded(mag, have, DEFAULT_SHELL); mag.loaded.push(t); }
+			world.set(entity, Components.ChamberedAmmo, have + 1);
+			loaded++;
+		}
+		if (loaded > 0) this.updateClientInventory(player);
+		return loaded > 0;
 	}
 }
 

@@ -2,7 +2,7 @@ import React, { Element, useEffect, useState } from "@rbxts/react";
 import world from "shared/world";
 import Components from "shared/components";
 import { ALL_FIREARMS, CHAINSAW } from "shared/data/items/all";
-import { FIREARM_SETTINGS } from "shared/data/items/stats/gunStats";
+import { FIREARM_SETTINGS } from "shared/data/items/stats/guns/gunStats";
 import { InventoryStore } from "../stores/InventoryStore";
 
 function getEquippedItem(): ItemData | undefined {

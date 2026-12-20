@@ -14,7 +14,7 @@ if (RunService.IsServer()) {
 	color = new Color3(0, 1, 0);
 }
 
-export type BulletType = "7.62" | ".45 ACP" | "Fuel";
+export type BulletType = "7.62" | ".45 ACP" | "Fuel" | "5.56";
 export type FireMode = "SEMI" | "AUTO";
 
 //A LOT OF THESE ARENT IN USE ANYMORE AND COME FROM THE OLD CODE. THE ONLY PROPER GUNS RIHT NOW ARE R50 AND VAG73

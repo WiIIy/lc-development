@@ -21,9 +21,9 @@ import {
 	ALL_CHIPS,
 } from "shared/data/items/all";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
-import { SpareItemCategories } from "shared/data/items/stats/ammoStats";
+import { SpareItemCategories } from "shared/data/items/stats/guns/ammoStats";
 import { useSlotLayouts } from "../hooks/useSlotLayouts";
-import { AMMO_TYPES, AMMO_LABEL } from "shared/data/items/stats/ammoTypes";
+import { AMMO_TYPES, AMMO_LABEL, isShell } from "shared/data/items/stats/guns/ammoTypes";
 import { useAmmoReserves } from "../hooks/useAmmoReserves";
 import { HeldItemStats } from "./HeldItemStats";
 import { healthRegenAtom, inventoryOpenAtom, saturationAtom, speedAtom } from "client/clientAtoms";
@@ -32,7 +32,12 @@ import { useOffhandState } from "../hooks/useOffhandState";
 import { useChipSpares } from "../hooks/useChipSpares";
 import { StatReadout } from "./StatReadout";
 import { canBeCrutch } from "shared/data/items/itemRegistry";
+import { ammoOrderAtom } from "../stores/AmmoPriorityStore";
 
+// print("INV imports", {
+// 	ItemActionsInfo, HeldItemStats, BodyStats, PlayerList, SpareItems,
+// 	StatReadout, HotbarItem, HotbarSlot, BackpackSlot,
+// });
 //Notes
 //add shift clicking
 //two tab modes: hold / toggle
@@ -90,6 +95,8 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 	const anyHeld = heldSlots.size() > 0;
 	heldCountRef.current = heldSlots.size();
 
+	const ammoOrder = useAtom(ammoOrderAtom);
+
 	//left/right
 	const { side: offhandSide, locked: offhandLocked } = useOffhandState();
 	const offhandSlotLayouts = useSlotLayouts(offhandHolderRef, inventoryRef, OFFHAND_SLOT_NUMBERS, [offhandSide]);
@@ -131,8 +138,8 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 	// 	itemName: ITEM_BY_AMMO[t],
 	// }));
 
-	const ammoEntries: SpareItem[] = AMMO_TYPES.map((t) => ({
-		category: "Ammo",
+	const ammoEntries: SpareItem[] = ammoOrder.map((t) => ({
+		category: isShell(t) ? "Shells" : "Ammo",
 		ammoType: t,
 		itemName: ITEM_BY_AMMO[t],
 		name: AMMO_LABEL[t],

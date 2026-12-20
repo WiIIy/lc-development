@@ -15,6 +15,7 @@ export interface IInventoryService {
 	takeReserve(player: Player, type: AmmoType, wanted: number): number;
 	getProfile(player: Player): Profile<ProfileData> | undefined;
 	dropHeldOnArmBreak(player: Player, hand: Hand): void;
+	pickAmmoType(player: Player, gunName: string): AmmoType | undefined;
 }
 
 export interface IDamageService {
