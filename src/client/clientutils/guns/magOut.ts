@@ -1,3 +1,4 @@
+//src/client/clientutils/guns/magOut.ts
 import { Players, RunService } from "@rbxts/services";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm";

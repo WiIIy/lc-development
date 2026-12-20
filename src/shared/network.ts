@@ -173,7 +173,7 @@ interface ClientToServerFunctions {
 	fetchViewportAccessoryOrFace: (accessoryId: number) => Accessory | SpecialMesh | undefined;
 }
 
-interface ServerToClientFunctions {}
+interface ServerToClientFunctions { }
 
 export const GlobalEvents = Networking.createEvent<ClientToServerEvents, ServerToClientEvents>();
 export const GlobalFunctions = Networking.createFunction<ClientToServerFunctions, ServerToClientFunctions>();

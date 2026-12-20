@@ -1,4 +1,4 @@
-//to be deprecated. replaced with npcweaponsdata
+//the settings in gunstats is  to be deprecated. replaced with npcweaponsdata
 import FastCast from "@rbxts/fastcast";
 import { ReplicatedStorage, RunService, Workspace } from "@rbxts/services";
 
