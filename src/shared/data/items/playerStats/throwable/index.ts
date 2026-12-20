@@ -2,6 +2,7 @@
 import assets from "shared/assets";
 
 export type ThrowAnims = { charge: string; hold: string; release: string; light?: string };
+export const DEFAULT_THROW_DAMAGE = 8;
 
 export interface ThrowStats {
 	chargeTime: number; // seconds to max force
@@ -104,6 +105,28 @@ export const THROWABLE_STATS: Record<string, ThrowStats | undefined> = {
 	},
 	Snowball: { ...BASE, chargeTime: 1.5, maxSpeed: 100, consumed: true, impact: "stain" },
 };
+
+/** Per-item overrides for registry-generated throwables. Edit THIS to tune thrown guns/melee. */
+export const THROW_CONFIG: Record<string, { throwable?: boolean; damage?: number }> = {
+	Hammer: { damage: 15 },
+	// Fireaxe: { throwable: true },   // opt a OneHandedPenalty item in
+	// Vag73: { throwable: false },    // opt an item out
+};
+
+/** Called once by itemRegistry with the eligible item names. Hand-written THROWABLE_STATS entries are never overwritten. */
+export function registerGeneratedThrowables(candidates: readonly string[]) {
+	for (const id of candidates) {
+		const cfg = THROW_CONFIG[id];
+		if (cfg?.throwable === false) continue;
+		if (THROWABLE_STATS[id] !== undefined) continue;
+		THROWABLE_STATS[id] = {
+			...BASE,
+			damage: cfg?.damage ?? DEFAULT_THROW_DAMAGE,
+			embed: false, // bounces instead of sticking
+			consumed: false,
+		};
+	}
+}
 
 export const isThrowable = (name: string) => THROWABLE_STATS[name] !== undefined;
 

@@ -227,7 +227,7 @@ const UTIL_SUPPRESSED = [
 	Action.FireGun,
 	Action.AimGun,
 	Action.ItemUse,
-	Action.ThrowItem,
+	// Action.ThrowItem,
 ];
 
 export const MODE_SUPPRESSED: Partial<Record<LoadoutMode, Action[]>> = {

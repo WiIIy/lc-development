@@ -12,17 +12,35 @@ import {
 	interventionStatus,
 	isThirdPerson,
 	medicalViewActive,
+	playerListAtom,
 } from "client/clientAtoms";
 import Make from "@rbxts/make";
 import { LimbPoser } from "client/clientutils/medical/limbPose";
 import { resumeIdle } from "client/clientutils/heldItem";
 import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
 import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
+import { getHighlightColor } from "shared/data/settings/clientSettings";
+import world from "shared/world";
+import { ref } from "@willy/jecs-utils";
+import Components from "shared/components";
 
 export let lastRespondAt = 0;
 const HOLD_TIME = 2.5;
 const PENDING_MAX = 15; // seconds. Keep this a bit longer than the server's prompt timeout;
 const REACH = 8;
+const FALLBACK_COLOR = Color3.fromRGB(120, 220, 140); // dummy and unknown
+
+/** player -> the color they set (from the replicated player list), ally dummy -> its Ally.highlightColor */
+function highlightColorFor(model: Model): Color3 {
+	const plr = Players.GetPlayerFromCharacter(model);
+	const entry = playerListAtom().find((p) =>
+		plr !== undefined
+			? p.username === plr.Name || p.name === plr.DisplayName || p.name === plr.Name
+			: p.name === model.Name || p.username === model.Name,
+	);
+	if (entry !== undefined) return entry.highlightColor;
+	return plr !== undefined ? getHighlightColor(plr) : FALLBACK_COLOR;
+}
 
 /** the player character or dummy under the crosshair, if any. Exported so the tap-Y handler can step aside */
 export function getInterventionCandidate(): Model | undefined {
@@ -78,7 +96,7 @@ export class InterventionController implements OnStart, OnRender {
 		Name: "InterventionHighlight",
 		FillTransparency: 1,
 		OutlineColor: Color3.fromRGB(120, 220, 140),
-		OutlineTransparency: 0.9,
+		OutlineTransparency: 0,
 		DepthMode: Enum.HighlightDepthMode.Occluded,
 	});
 
@@ -89,6 +107,16 @@ export class InterventionController implements OnStart, OnRender {
 	private updateCandidate() {
 		const busy = medicalViewActive() || isBeingTreated() || interventionPatient() !== undefined;
 		const can = busy ? undefined : getInterventionCandidate();
+
+		if (can !== undefined) {
+			// refreshed every poll, so a color change while looking at them shows up too
+			this.hl.OutlineColor = highlightColorFor(can);
+		}
+		if (can !== undefined)
+			print(
+				can.Name,
+				playerListAtom().map((p) => `${p.name}|${p.username}`),
+			);
 		if (can === interventionCandidate()) return;
 		interventionCandidate(can);
 		this.hl.Adornee = can;

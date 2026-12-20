@@ -40,7 +40,7 @@ export function GameApp({ previewMode = false }: GameAppProps): Element {
 			<RightColumn />
 			<InterventionPrompt />
 			{!medical && <InterventionStatus />}
-			{!medical && <InterventionHint />}
+			{/* {!medical && <InterventionHint />} */}
 
 			{!medical && <Crosshair />}
 			{medical && <MedicalMenu />}

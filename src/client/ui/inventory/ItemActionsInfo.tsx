@@ -2,7 +2,7 @@
 import React, { Element, useEffect, useState, useRef } from "@rbxts/react";
 import { RunService, HttpService, Players } from "@rbxts/services";
 import { useAtom } from "@rbxts/react-charm";
-import { pointedInstance, pointedItem } from "client/clientAtoms";
+import { interventionCandidate, interventionHold, pointedInstance, pointedItem } from "client/clientAtoms";
 import world from "shared/world";
 import { pair, Wildcard } from "@rbxts/jecs";
 import { Components } from "shared/components";
@@ -20,6 +20,7 @@ import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
 import { FIREARM_SETTINGS } from "shared/data/items/stats/gunStats";
 import { isMagOut } from "client/clientutils/guns/magOut";
 import { getMagConfig } from "shared/data/items/stats/magConfig";
+import { cooldownLeft } from "client/controllers/medical/InterventionController";
 
 interface ActionDisplayData {
 	key: string;
@@ -104,6 +105,17 @@ export function ItemActionsInfo(): Element {
 
 			const playerEntity = getLocalPlayerEntity();
 			const wcsChar = getCurrentWCS_Character();
+
+			const candidate = interventionCandidate(); // only set while looking at a player or the dummy
+			if (candidate !== undefined) {
+				const left = cooldownLeft(candidate);
+				const hold = interventionHold();
+				let name = "medical menu";
+				if (left > 0) name = `(${math.ceil(left)}s) medical menu`;
+				else if (hold > 0) name = `medical menu ${math.floor(hold * 10) * 10}%`; // 10% steps, so it doesn't re-render every frame
+				newActions.push({ key: getDisplayStringForAction(Action.MedicalView), name });
+			}
+
 			if (playerEntity === undefined || !wcsChar) return;
 			const heldItem = world.get(playerEntity, pair(Components.CurrentlyEquipped, Wildcard));
 

@@ -2,6 +2,7 @@
 import { Akimbo } from "shared/skills/gun/akimbo";
 import { ALL_FIREARMS, ALL_MELEE_WEAPONS } from "./all";
 import { SkillClass } from "./SkillRegistry";
+import { DEFAULT_THROW_DAMAGE, registerGeneratedThrowables, THROW_CONFIG, THROWABLE_STATS, ThrowStats } from "./playerStats/throwable";
 
 export type HandRequirement =
 	| "OneHanded" // Default: works normally in 1 arm
@@ -78,7 +79,6 @@ const RAW_ITEMS: Record<string, RawItemConfig> = {
 // Resolved registry with guaranteed defaults
 export const ITEM_METADATA: Record<string, ItemMetadata> = {};
 
-
 function kindOf(name: string): Kind {
 	if (ALL_FIREARMS.includes(name)) return "Gun";
 	if ((ALL_MELEE_WEAPONS as readonly string[]).includes(name)) return "Melee";
@@ -86,6 +86,7 @@ function kindOf(name: string): Kind {
 }
 
 for (const [id, raw] of pairs(RAW_ITEMS)) {
+	const handReq = raw.handRequirement ?? "OneHanded";
 	ITEM_METADATA[id] = {
 		id,
 		displayName: raw.displayName ?? id,
@@ -159,3 +160,10 @@ export function canBeCrutch(name: string): boolean {
 }
 
 export const isChip = (n: string) => ITEM_METADATA[n]?.isChip === true;
+
+const isOneHanded = (n: string) => (ITEM_METADATA[n]?.handRequirement ?? "OneHanded") === "OneHanded";
+registerGeneratedThrowables(
+	[...ALL_FIREARMS, ...(ALL_MELEE_WEAPONS as readonly string[])].filter(
+		(n) => n !== "Fists" && (isOneHanded(n) || THROW_CONFIG[n]?.throwable === true),
+	),
+);

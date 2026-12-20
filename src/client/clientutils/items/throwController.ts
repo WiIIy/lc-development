@@ -3,7 +3,7 @@ import { Character } from "@rbxts/wcs";
 import { RemoteEvents } from "client/network";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { isHoldingThrow } from "shared/sharedAtoms";
-import { ALL_MELEE_WEAPONS } from "shared/data/items/all";
+import { ALL_FIREARMS, ALL_MELEE_WEAPONS } from "shared/data/items/all";
 import { ItemAssets } from "shared/data/items/modelassets";
 import {
 	CLIENT_CLONE_ATTRIBUTE,
@@ -41,6 +41,7 @@ const lighter: Record<Hand, LighterState> = {
 const idleSlot = (hand: Hand) => `lighterIdle_${hand}`;
 const toggleSlot = (hand: Hand) => `lighterToggle_${hand}`;
 
+const isGun = (n: string) => ALL_FIREARMS.includes(n);
 const isMelee = (n: string) => (ALL_MELEE_WEAPONS as readonly string[]).includes(n);
 const idle = () => charging === undefined && pending === undefined && !releasing && !isLighting();
 
@@ -158,9 +159,16 @@ const stopAnims = () => {
 	if (player.Character !== undefined) AnimationUtils.stopAnim(player.Character, "throw", undefined, 0.1);
 };
 
-/** single mode, RMB */
-export function pressThrow(wcs: Character) {
+/** single mode, T */
+export function pressThrow(wcs: Character, fromKey = false) {
 	if (!idle()) return;
+
+	if (fromKey) {
+		// T: main hand item first, then offhand (targetFor(true) already requires Akimbo role)
+		const target = targetFor(false) ?? targetFor(true);
+		if (target !== undefined) beginCharge(target, "single");
+		return;
+	}
 	const target = targetFor(false);
 	if (target === undefined) return;
 	if (isMelee(target.name)) {
@@ -178,7 +186,7 @@ export function pressHandUse(wcs: Character, hand: Hand) {
 	const offhand = hand !== handOf(false);
 	const name = itemIn(offhand);
 
-	if (name !== undefined && isThrowable(name) && !isMelee(name)) {
+	if (name !== undefined && isThrowable(name) && !isMelee(name) && !isGun(name)) {
 		const tap = () => {
 			if (name === "Walkman") toggleWalkmanMenu(offhand);
 			else if (name === "Lighter") {

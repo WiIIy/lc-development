@@ -159,12 +159,14 @@ export const AKIMBO_ACTIONS: Partial<Record<LoadoutMode, ItemActionDefinition[]>
 		A(Action.DualEjectEmptiest, "Eject emptiest"),
 		K("X (hold)", "Eject both"),
 		A(Action.CockGun, "Reinsert"),
+		K("T (hold)", "Throw (main, then offhand)", (ctx) => !ctx.isThrowMode),
 	],
 	MeleeMelee: [
 		A(Action.LeftHandUse, "Left: light (hold heavy)"),
 		A(Action.RightHandUse, "Right: light (hold heavy)"),
 		A(Action.Parry, "Block"),
 		A(Action.Shove, "Shove"),
+		K("T (hold)", "Throw (main, then offhand)", (ctx) => !ctx.isThrowMode),
 	],
 	GunMelee: [
 		A(Action.LeftHandUse, "Fire left gun", gunLeft),
@@ -177,12 +179,14 @@ export const AKIMBO_ACTIONS: Partial<Record<LoadoutMode, ItemActionDefinition[]>
 		A(Action.AimMiddle, "Aim"),
 		A(Action.TakeoutMagezine, "Take out mag"),
 		A(Action.CockGun, "Reinsert mag"),
+		K("T (hold)", "Throw (main, then offhand)", (ctx) => !ctx.isThrowMode),
 	],
 	FistsGun: [
 		A(Action.FireGun, "Shoot"),
 		A(Action.AimGun, "Aim"),
 		A(Action.Shove, "Shove"),
 		A(Action.TakeoutMagezine, "Mag Out"),
+		K("T (hold)", "Throw (main, then offhand)", (ctx) => !ctx.isThrowMode),
 	],
 	UtilGun: [
 		...utilHand("Left"),
@@ -194,6 +198,7 @@ export const AKIMBO_ACTIONS: Partial<Record<LoadoutMode, ItemActionDefinition[]>
 		A(Action.CockGun, "Mag in", magOut),
 		A(Action.Parry, "Parry", magIn),
 		A(Action.QuickReload, "Insert bullet", (ctx) => ctx.isMagOut === true && ctx.magManual === true),
+		K("T (hold)", "Throw main hand", (ctx) => !ctx.isThrowMode),
 	],
 	UtilMelee: [
 		...utilHand("Left"),
@@ -202,6 +207,7 @@ export const AKIMBO_ACTIONS: Partial<Record<LoadoutMode, ItemActionDefinition[]>
 		...weaponHand("Right", isMeleeItem, "Light attack", "Heavy attack"),
 		A(Action.Parry, "Block"),
 		A(Action.Shove, "Shove"),
+		K("T (hold)", "Throw main hand", (ctx) => !ctx.isThrowMode),
 	],
 	UtilFists: [
 		...utilHand("Left"),
@@ -210,6 +216,7 @@ export const AKIMBO_ACTIONS: Partial<Record<LoadoutMode, ItemActionDefinition[]>
 		...weaponHand("Right", isFistsOrMelee, "Light attack", "Heavy attack"),
 		A(Action.Parry, "Block"),
 		A(Action.Shove, "Shove"),
+		K("T (hold)", "Throw main hand", (ctx) => !ctx.isThrowMode),
 	],
 	UtilUtil: [...utilHand("Left"), ...utilHand("Right")],
 };

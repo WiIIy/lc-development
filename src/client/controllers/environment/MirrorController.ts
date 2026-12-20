@@ -254,6 +254,7 @@ export class MirrorController implements OnStart {
 					}
 
 					this.stripPhysics(clone);
+					this.makeNonSolid(clone);
 
 					for (const child of clone.GetChildren()) {
 						if (child.IsA("Decal") || child.IsA("Texture")) child.Transparency = 0;
@@ -328,6 +329,7 @@ export class MirrorController implements OnStart {
 					}
 
 					weld.Part1 = limb;
+					this.makeNonSolid(clone);
 					clone.Parent = mirrorModel;
 					clonedAccessories.set(accessory, clone);
 				}
@@ -476,6 +478,22 @@ export class MirrorController implements OnStart {
 			if (desc.IsA("Sound") || desc.IsA("SoundGroup")) {
 				desc.Destroy();
 			}
+		}
+	}
+
+	private makeNonSolid(root: Instance) {
+		for (const d of root.GetDescendants()) {
+			if (d.IsA("BasePart")) {
+				d.CanCollide = false;
+				d.CanQuery = false;
+				d.CanTouch = false;
+				d.Massless = true;
+			}
+		}
+		if (root.IsA("BasePart")) {
+			root.CanCollide = false;
+			root.CanQuery = false;
+			root.CanTouch = false;
 		}
 	}
 }
