@@ -19,7 +19,7 @@ export const PLAYER_FIREARM_COSMETICS: Record<string, FirearmCosmetics> = {
 	},
 	R50: {
 		sounds: {
-			fire: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.R50.fire1],
+			fire: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.R50.fire],
 			reload: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.Vag73.reload],
 		},
 		flashes: [ReplicatedStorage.LCAssets.effects.particles.Flash1],
@@ -34,19 +34,71 @@ export const PLAYER_FIREARM_COSMETICS: Record<string, FirearmCosmetics> = {
 	},
 	A300: {
 		sounds: {
-			fire: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.A300.shoot],
+			fire: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.A300.fire],
 			reload: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.Vag73.reload],
 			//todo, add pump, add reload, add empty
 		},
 		flashes: [ReplicatedStorage.LCAssets.effects.particles.Flash1],
 		casings: [ReplicatedStorage.LCAssets.effects.casings[762]],
 		casingForce: 18,
-		bulletType: ".50 BMG",
+		bulletType: "Shells",
 		tracers: [
 			ReplicatedStorage.LCAssets.effects.trails.bulletFlash,
 			ReplicatedStorage.LCAssets.effects.trails.bulletTrail,
 		],
 		bulletHoles: [PLACEHOLDER_BLTH_ICON],
 	},
-	// M10 etc: add as you make their assets
+	M10: {
+		sounds: {
+			fire: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.M10.fire],
+			reload: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.Vag73.reload],
+			//todo, add pump, add reload, add empty
+		},
+		flashes: [ReplicatedStorage.LCAssets.effects.particles.Flash1],
+		casings: [ReplicatedStorage.LCAssets.effects.casings[762]],
+		casingForce: 18,
+		bulletType: ".45 ACP",
+		tracers: [
+			ReplicatedStorage.LCAssets.effects.trails.bulletFlash,
+			ReplicatedStorage.LCAssets.effects.trails.bulletTrail,
+		],
+		bulletHoles: [PLACEHOLDER_BLTH_ICON],
+	},
+
+	Serpent: {
+		sounds: {
+			fire: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.Serpent.fire],
+			reload: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.Vag73.reload],
+			//todo, add pump, add reload, add empty
+		},
+		flashes: [ReplicatedStorage.LCAssets.effects.particles.Flash1],
+		casings: [ReplicatedStorage.LCAssets.effects.casings[762]],
+		casingForce: 18,
+		bulletType: "5.56 NATO",
+		tracers: [
+			ReplicatedStorage.LCAssets.effects.trails.bulletFlash,
+			ReplicatedStorage.LCAssets.effects.trails.bulletTrail,
+		],
+		bulletHoles: [PLACEHOLDER_BLTH_ICON],
+	},
+
+	Taurus: {
+		sounds: {
+			fire: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.Taurus.fire],
+			reload: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.Vag73.reload],
+			//todo, add pump, add reload, add empty
+		},
+		flashes: [
+			ReplicatedStorage.LCAssets.effects.particles.Flash1,
+			ReplicatedStorage.LCAssets.effects.particles.Incen,
+		],
+		casings: [ReplicatedStorage.LCAssets.effects.casings[762]],
+		casingForce: 18,
+		bulletType: "5.56 NATO",
+		tracers: [
+			ReplicatedStorage.LCAssets.effects.trails.bulletFlash,
+			ReplicatedStorage.LCAssets.effects.trails.bulletTrail,
+		],
+		bulletHoles: [PLACEHOLDER_BLTH_ICON],
+	},
 };

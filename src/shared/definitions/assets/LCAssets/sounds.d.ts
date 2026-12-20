@@ -5,18 +5,27 @@ type sounds = Folder & {
 				reload: Sound;
 				fire: Sound;
 			};
-			placeholder: Folder & {
-				equip: Sound;
-			};
-			R50: Folder & {
-				fire1: Sound;
-			};
 			A300: Folder & {
-				shoot: Sound;
+				empty: Sound;
 				equip: Sound;
 				pump: Sound;
-				empty: Sound;
+				fire: Sound;
 				reload: Sound;
+			};
+			Taurus: Folder & {
+				fire: Sound;
+			};
+			Serpent: Folder & {
+				fire: Sound;
+			};
+			M10: Folder & {
+				fire: Sound;
+			};
+			R50: Folder & {
+				fire: Sound;
+			};
+			placeholder: Folder & {
+				equip: Sound;
 			};
 		};
 		Throwable: Folder & {

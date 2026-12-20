@@ -6,15 +6,17 @@ type effects = Folder & {
 	particles: Folder & {
 		Flame: Part & {
 			Smoke3: ParticleEmitter;
-			Fire2: ParticleEmitter;
+			glass: Sound;
 			FireCore: ParticleEmitter;
 			Smoke: ParticleEmitter;
-			PointLight: PointLight;
 			Glow: ParticleEmitter;
-			Fire4: ParticleEmitter;
-			Fire: ParticleEmitter;
-			Smoke2: ParticleEmitter;
 			Embers: ParticleEmitter;
+			Fire4: ParticleEmitter;
+			PointLight: PointLight;
+			Fire2: ParticleEmitter;
+			fire: Sound;
+			Smoke2: ParticleEmitter;
+			Fire: ParticleEmitter;
 		};
 		Flash1: Part & {
 			Muzzle: ParticleEmitter & {
@@ -23,6 +25,12 @@ type effects = Folder & {
 			["FlashFX3[Front]"]: ParticleEmitter;
 			["FlashFX3[Burst]"]: ParticleEmitter;
 			OverHeat: ParticleEmitter;
+		};
+		Incen: Part & {
+			Aura_Attachment: Attachment & {
+				bot: ParticleEmitter;
+				topAura: ParticleEmitter;
+			};
 		};
 		Poison: Part & {
 			POISON: ParticleEmitter;

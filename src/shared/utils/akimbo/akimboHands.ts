@@ -6,6 +6,7 @@ import { ALL_FIREARMS } from "shared/data/items/all";
 import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
 import { FIREARM_SETTINGS } from "shared/data/items/stats/guns/gunStats";
 import { isMagOutEntity, isCockingEntity } from "./magState";
+import { getGunStats } from "shared/data/items/playerStats/firearm";
 
 /** which item entity is in the Left/Right hand (main hand = HELD_HAND_ATTRIBUTE, offhand = the other) */
 export function getHandItem(
@@ -43,14 +44,15 @@ interface LooseGunStats {
 	GRAVITY?: Vector3;
 }
 export function getFireStats(name: string) {
-	const s = (FIREARM_SETTINGS as unknown as Record<string, LooseGunStats | undefined>)[name];
+	const f = getGunStats(name)?.firearm; // new per-gun stats, e.g. M10_STATS
+	const s = (FIREARM_SETTINGS as unknown as Record<string, LooseGunStats | undefined>)[name]; // legacy fallback
 	return {
-		delay: s?.DELAY_BETWEEN_SHOTS ?? 0.25,
-		range: s?.MAX_DISTANCE ?? 1000,
-		automatic: s?.AUTOMATIC ?? false,
-		soundRadius: s?.FIRE_SOUND_RADIUS ?? 60,
-		velocity: s?.VELOCITY ?? 300,
-		gravity: s?.GRAVITY ?? new Vector3(),
+		delay: f?.fireDelay ?? s?.DELAY_BETWEEN_SHOTS ?? 0.25,
+		range: f?.ballistics?.maxDistance ?? s?.MAX_DISTANCE ?? 1000,
+		automatic: f?.automatic ?? s?.AUTOMATIC ?? false,
+		soundRadius: f?.soundRadius ?? s?.FIRE_SOUND_RADIUS ?? 60,
+		velocity: f?.ballistics?.velocity ?? s?.VELOCITY ?? 300,
+		gravity: f?.ballistics?.gravity ?? s?.GRAVITY ?? new Vector3(),
 	};
 }
 
