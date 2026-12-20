@@ -25,7 +25,7 @@ import world, { replicator } from "shared/world";
 import { ClientContext } from "shared/ClientContext";
 import { RemoteEvents } from "client/network";
 import { Entity, Wildcard, pair } from "@rbxts/jecs";
-import { refreshColors } from "client/clientutils/clientSetupFriendlyWilly";
+import { refreshColors } from "client/clientutils/buttonsetup/clientSetupFriendlyWilly";
 import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
 import { getHighlightColor } from "shared/data/settings/clientSettings";
 // import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";

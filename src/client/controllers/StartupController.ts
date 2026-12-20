@@ -18,19 +18,19 @@ import { DialogueController } from "./ui/DialogueController";
 import { showWorldDamageNumber } from "shared/utils/visual/showWorldDamageNumber";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { setupJabby } from "shared/systems/jabby";
-import { setupEvilWilly } from "client/clientutils/clientSetupEvilWilly";
+import { setupEvilWilly } from "client/clientutils/buttonsetup/clientSetupEvilWilly";
 import assets from "shared/assets";
-import { setupFriendlyWilly } from "client/clientutils/clientSetupFriendlyWilly";
+import { setupFriendlyWilly } from "client/clientutils/buttonsetup/clientSetupFriendlyWilly";
 import { predictSlot } from "client/clientutils/heldItem";
 import { ref } from "@willy/jecs-utils";
 import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
 import { assistantSay } from "client/clientutils/assistants/assistantSay";
 import { Assistant_Lines } from "shared/data/assistants/assistantLines";
-import { setupPersonalSettings } from "client/clientutils/clientSetupPersonalSettings";
+import { setupPersonalSettings } from "client/clientutils/buttonsetup/clientSetupPersonalSettings";
 
 @Controller({})
 export class StartUpController implements OnStart {
-	constructor(private readonly dialogueController: DialogueController) {}
+	constructor(private readonly dialogueController: DialogueController) { }
 
 	onStart(): void {
 		setupJabby();

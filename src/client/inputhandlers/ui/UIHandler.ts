@@ -11,7 +11,7 @@ import {
 } from "client/clientAtoms";
 import { predictEquip, updateHeldItem } from "client/clientutils/heldItem";
 import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
-import { isBeingTreated, getInterventionCandidate } from "client/controllers/ui/InterventionController";
+import { isBeingTreated, getInterventionCandidate, lastRespondAt } from "client/controllers/medical/InterventionController";
 import { RemoteEvents } from "client/network";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { ClientContext } from "shared/ClientContext";
@@ -32,8 +32,8 @@ export const UIHandlers: Partial<Record<Action, (char: Character, input: InputOb
 			UserInputService.MouseIconEnabled = true || getMouseIconEnabled(); //open on tab
 		}
 	},
-	[Action.OpenMenu]: (char, input, active) => {},
-	[Action.ContinueDialogue]: (char, input, active) => {},
+	[Action.OpenMenu]: (char, input, active) => { },
+	[Action.ContinueDialogue]: (char, input, active) => { },
 	[Action.DropItem]: (char, input, active) => {
 		const mainSlot = "H" + InventoryStore.getCurrentSlot();
 		const mainEmpty = InventoryStore.getCurrentEquippedItem()?.name === EMPTY_ITEM_NAME; // adapt to whatever your store exposes
@@ -46,6 +46,7 @@ export const UIHandlers: Partial<Record<Action, (char: Character, input: InputOb
 	[Action.MedicalView]: (char, input, active) => {
 		// print("y pressed");
 		if (!active) return; // toggle on press only
+		if (os.clock() - lastRespondAt < 0.3) return;
 		// print(isBeingTreated(), interventionRequestFrom(), interventionCandidate());
 		if (isBeingTreated() || interventionRequestFrom() !== undefined || interventionCandidate() !== undefined)
 			return; // InterventionController owns Y here
@@ -121,7 +122,7 @@ export const UIHandlers: Partial<Record<Action, (char: Character, input: InputOb
 			hideUnhideAccessories(true);
 		}
 	},
-	[Action.LoadoutSelector]: (char, input, active) => {},
+	[Action.LoadoutSelector]: (char, input, active) => { },
 	[Action.HideViewmodel]: (char, input, active) => {
 		if (!active) return;
 

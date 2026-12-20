@@ -18,17 +18,18 @@ import { Blindness } from "../statuseffects/Blindness";
 import { UICONSTS } from "../Uistyle";
 import { BLOOD_VOLUME_MAX, BLOOD_VOLUME_MIN } from "shared/data/medical/medicalDefaults";
 import { getStatusEffectIcon, getStatusEffectIconColor } from "shared/data/items/icons";
+import { formatDebuffName, StatusEffectIcon } from "../inventory/StatusEffectIcon";
 
 const width = 0.2;
 const leftOffset = 0.015;
 
-export function formatDebuffName(status: StatusEffect): string {
-	if (status.bodyPart) {
-		const base = status.bodyPart ? `${status.id} (${status.bodyPart})` : status.id;
-		return status.treated === true ? `${base} (treated)` : base;
-	}
-	return status.id;
-}
+// export function formatDebuffName(status: StatusEffect): string {
+// 	if (status.bodyPart) {
+// 		const base = status.bodyPart ? `${status.id} (${status.bodyPart})` : status.id;
+// 		return status.treated === true ? `${base} (treated)` : base;
+// 	}
+// 	return status.id;
+// }
 
 // function formatBuffName(status: BuffStatus): string {
 // 	if (status.bodyPart) {
@@ -233,55 +234,12 @@ export function PlayerStats({ previewMode = false }): Element {
 				<uilistlayout FillDirection="Horizontal" Padding={new UDim(0, 5)} VerticalAlignment="Center" />
 
 				{debuffs.map((debuff, index) => (
-					<frame
-						key={`debuff-${index}`}
-						Size={UDim2.fromScale(0.08, 1)}
-						BackgroundTransparency={0}
-						Event={{
-							MouseEnter: () => setHoverIndex(index),
-							MouseLeave: () => setHoverIndex(undefined),
-						}}
-					>
-						<uiaspectratioconstraint AspectRatio={1} />
-
-						{hoverIndex === index && (
-							<textlabel
-								Text={formatDebuffName(debuff)}
-								AutomaticSize="XY"
-								Position={UDim2.fromScale(0.5, 0.2)}
-								AnchorPoint={new Vector2(0, 1)}
-								BackgroundColor3={new Color3(0, 0, 0)}
-								BackgroundTransparency={0.3}
-								TextColor3={new Color3(1, 1, 1)}
-								TextSize={11}
-								ZIndex={10}
-							>
-								<uipadding
-									PaddingTop={new UDim(0, 4)}
-									PaddingBottom={new UDim(0, 4)}
-									PaddingLeft={new UDim(0, 6)}
-									PaddingRight={new UDim(0, 6)}
-								/>
-								<uistroke Thickness={1} Transparency={0.5} />
-								<uicorner CornerRadius={new UDim(0, 4)} />
-							</textlabel>
-						)}
-
-						<imagelabel
-							Size={UDim2.fromScale(1, 1)}
-							SizeConstraint="RelativeYY"
-							Image={"rbxassetid://88850639803220"}
-							BackgroundTransparency={1}
-						>
-							<imagelabel
-								Size={UDim2.fromScale(1, 1)}
-								SizeConstraint="RelativeYY"
-								Image={getStatusEffectIcon(debuff.id)}
-								ImageColor3={getStatusEffectIconColor(debuff.id) }
-								BackgroundTransparency={1}
-							></imagelabel>
-						</imagelabel>
-					</frame>
+					<StatusEffectIcon
+						key={`debuff-${debuff.id}-${debuff.bodyPart ?? "none"}-${index}`}
+						effect={debuff}
+						size={UDim2.fromScale(0.08, 1)}
+						showBackground={true}
+					/>
 				))}
 			</frame>
 

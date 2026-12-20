@@ -9,6 +9,7 @@ import {
 	isThirdPerson,
 	hideViewmodel,
 	medicalViewActive,
+	beingTreatedBy,
 } from "client/clientAtoms";
 import { KEYBINDS, inputIsKey, Action, BIND_OPTIONS, isActionAllowedInMode } from "shared/data/profile/defaultKeybinds";
 import { antlerDebuggerDisplaying, debugMenuDisplaying, isAiming } from "shared/sharedAtoms";
@@ -301,7 +302,7 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 		if (ch?.GetAttribute("CannotUseItems") === true && ITEM_USE.has(action)) continue;
 		if (ch?.GetAttribute("Vegetative") === true && (action === Action.Dash || action === Action.ToggleSprint)) continue;
 
-		if (medicalViewActive() && !MEDICAL_ALLOWED.has(action)) continue;
+		if ((medicalViewActive() || beingTreatedBy() !== undefined) && !MEDICAL_ALLOWED.has(action)) continue;
 		if (!isActionAllowedInMode(action, mode)) continue;
 		if ((action === Action.Parry || action === Action.DualAimMiddle) && anyMagOut()) continue; // R loads a round instead
 		const handler = ActionHandlers[action];

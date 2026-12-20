@@ -13,6 +13,7 @@ const DUMMY = "FriendlyWilly";
 
 const TICK_INTERVAL = 0.25;
 const CHECK_INTERVAL = 0.5;
+const POSE_LIMBS = new Set<string>(["Right Arm", "Left Arm", "Right Leg", "Left Leg"]);
 
 interface Session {
 	healer: Player;
@@ -31,12 +32,6 @@ export class MedicalInterventionService implements OnStart, OnTick {
 
 	onStart() {
 		RemoteEvents.requestMedicalIntervention.connect((healer, model) => this.request(healer, model));
-		RemoteEvents.respondMedicalIntervention.connect((patient, healer, accept) => {
-			const p = this.pending.get(patient);
-			if (p === undefined || p.healer !== healer) return;
-			this.pending.delete(patient);
-			if (accept === true) this.begin({ healer, model: p.model, patient });
-		});
 		RemoteEvents.requestEndIntervention.connect((player) => {
 			const asHealer = this.sessions.get(player);
 			if (asHealer !== undefined) return this.end(asHealer, false);
@@ -55,9 +50,23 @@ export class MedicalInterventionService implements OnStart, OnTick {
 			const p = this.pending.get(patient);
 			if (p === undefined || p.healer !== healer) return;
 			this.pending.delete(patient);
+			if (accept !== true) this.lock(healer, patient);
 			if (accept !== true || !this.begin({ healer, model: p.model, patient })) {
 				RemoteEvents.medicalInterventionStatus.fire(healer, "denied");
 			}
+		});
+		RemoteEvents.requestPatientPose.connect((healer, limb) => {
+			const s = this.sessions.get(healer);
+			if (s?.patient === undefined) return;
+			if (limb !== undefined && (!typeIs(limb, "string") || !POSE_LIMBS.has(limb))) return;
+			RemoteEvents.patientPose.fire(s.patient, limb);
+		});
+
+		RemoteEvents.requestPatientPose.connect((healer, limb) => {
+			const s = this.sessions.get(healer);
+			if (s === undefined) return;
+			if (limb !== undefined && (!typeIs(limb, "string") || !POSE_LIMBS.has(limb))) return;
+			s.model.SetAttribute("PosedLimb", limb); // works for players and the dummy
 		});
 	}
 
@@ -86,7 +95,12 @@ export class MedicalInterventionService implements OnStart, OnTick {
 	/** entity the healer's treatments land on, or undefined when they aren't in a session */
 	public getPatientEntity(healer: Player): Entity | undefined {
 		const s = this.sessions.get(healer);
-		return s !== undefined ? ref.find(s.model) : undefined;
+		if (s === undefined) return undefined;
+		return s.patient !== undefined ? ref.find(s.patient) : ref.find(s.model);
+	}
+
+	public isHealing(healer: Player) {
+		return this.sessions.has(healer);
 	}
 
 	private request(healer: Player, model: Model) {
@@ -105,7 +119,11 @@ export class MedicalInterventionService implements OnStart, OnTick {
 			return;
 		}
 		if (patient === healer || this.pending.has(patient) || this.isBusy(patient)) return;
-		if ((this.lockedUntil.get(`${healer.UserId}:${patient.UserId}`) ?? 0) > os.clock()) return;
+		const left = (this.lockedUntil.get(`${healer.UserId}:${patient.UserId}`) ?? 0) - os.clock();
+		if (left > 0) {
+			RemoteEvents.medicalInterventionCooldown.fire(healer, patient.UserId, left);
+			return;
+		}
 
 		if (patient.GetAttribute(SETTING_ATTR.medicalIntervention) === "given") {
 			this.begin({ healer, model, patient });
@@ -136,9 +154,14 @@ export class MedicalInterventionService implements OnStart, OnTick {
 	private end(s: Session, byPatient: boolean) {
 		if (this.sessions.get(s.healer) !== s) return;
 		this.sessions.delete(s.healer);
-		if (byPatient && s.patient)
-			this.lockedUntil.set(`${s.healer.UserId}:${s.patient.UserId}`, os.clock() + QUIT_DEBOUNCE);
+		if (byPatient && s.patient) if (byPatient && s.patient) this.lock(s.healer, s.patient);
+		s.model.SetAttribute("PosedLimb", undefined);
 		RemoteEvents.medicalInterventionEnded.fire(s.healer);
 		if (s.patient) RemoteEvents.medicalInterventionEnded.fire(s.patient);
+	}
+
+	private lock(healer: Player, patient: Player) {
+		this.lockedUntil.set(`${healer.UserId}:${patient.UserId}`, os.clock() + QUIT_DEBOUNCE);
+		RemoteEvents.medicalInterventionCooldown.fire(healer, patient.UserId, QUIT_DEBOUNCE);
 	}
 }

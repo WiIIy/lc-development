@@ -1,6 +1,7 @@
 import { Players, Workspace } from "@rbxts/services";
 import { RemoteEvents } from "client/network";
 import { CLIENT_SETTING_DEFAULTS, SETTING_ATTR, getHighlightColor } from "shared/data/settings/clientSettings";
+import { setupWithRetry, waitPath, bindOnce } from "../waitForButtons";
 
 type LabelPart = Part & { SurfaceGui: SurfaceGui & { Frame: Frame & { TextLabel: TextLabel } } };
 type BoxPart = Part & { SurfaceGui: SurfaceGui & { Frame: Frame & { TextBox: TextBox } } };
@@ -24,11 +25,13 @@ function read<T extends string>(attr: string, fallback: T): T {
 }
 
 export function setupPersonalSettings() {
-	const folder = Workspace.WaitForChild("Buttons", 10)?.WaitForChild("personalSettingsButtons", 10);
-	if (folder === undefined) {
-		warn("[PersonalSettings] Workspace.Buttons.personalSettingsButtons not found, buttons disabled");
-		return;
-	}
+	setupWithRetry("PersonalSettings", bindAll);
+}
+
+function bindAll(): string[] {
+	const missing: string[] = [];
+	const folder = waitPath<Folder>(Workspace, ["Buttons", "personalSettingsButtons"], 5);
+	if (folder === undefined) return ["Workspace.Buttons.personalSettingsButtons"];
 
 	// ---- cycle buttons ----
 	const bindCycle = <T extends string>(
@@ -39,17 +42,22 @@ export function setupPersonalSettings() {
 		fallback: T,
 		labelOf: (v: T) => string,
 	) => {
-		const part = folder.FindFirstChild(name) as LabelPart | undefined;
-		if (part === undefined) return warn(`[PersonalSettings] missing "${name}"`);
-		const label = part.SurfaceGui.Frame.TextLabel;
-		const paint = () => (label.Text = labelOf(read<T>(attr, fallback)));
-		paint();
-		player.GetAttributeChangedSignal(attr).Connect(paint);
-
-		clickDetectorOf(part, name)?.MouseClick.Connect(() => {
-			const i = values.indexOf(read<T>(attr, fallback));
-		const Next = values[(i + 1) % values.size()];
-			RemoteEvents.requestSetClientSettings.fire({ [key]: Next });
+		const part = folder.WaitForChild(name, 5) as BasePart | undefined;
+		const label = part !== undefined ? waitPath<TextLabel>(part, ["SurfaceGui", "Frame", "TextLabel"]) : undefined;
+		const cd =
+			part !== undefined ? (part.WaitForChild("ClickDetector", 5) as ClickDetector | undefined) : undefined;
+		if (part === undefined || label === undefined || cd === undefined) {
+			missing.push(`${name} (part, label or ClickDetector)`);
+			return;
+		}
+		bindOnce(part, () => {
+			const paint = () => (label.Text = labelOf(read<T>(attr, fallback)));
+			paint();
+			player.GetAttributeChangedSignal(attr).Connect(paint);
+			cd.MouseClick.Connect(() => {
+				const i = values.indexOf(read<T>(attr, fallback));
+				RemoteEvents.requestSetClientSettings.fire({ [key]: values[(i + 1) % values.size()] });
+			});
 		});
 	};
 
@@ -73,7 +81,7 @@ export function setupPersonalSettings() {
 	// ---- highlight RGB ----
 	const channels = ["HighlightR", "HighlightG", "HighlightB"];
 	const rgb = [255, 200, 50];
-	const preview = folder.FindFirstChild("Highlight (RGB)") as Part | undefined;
+	const preview = folder.WaitForChild("Highlight (RGB)", 5) as Part | undefined;
 	const boxes: (TextBox | undefined)[] = [];
 
 	const pullFromAttribute = () => {
@@ -89,25 +97,31 @@ export function setupPersonalSettings() {
 	};
 
 	channels.forEach((name, i) => {
-		const part = folder.FindFirstChild(name) as BoxPart | undefined;
-		if (part === undefined) return warn(`[PersonalSettings] missing "${name}"`);
-		const box = part.SurfaceGui.Frame.TextBox;
+		const part = folder.WaitForChild(name, 5) as BasePart | undefined;
+		const box = part !== undefined ? waitPath<TextBox>(part, ["SurfaceGui", "Frame", "TextBox"]) : undefined;
+		const cd =
+			part !== undefined ? (part.WaitForChild("ClickDetector", 5) as ClickDetector | undefined) : undefined;
+		if (part === undefined || box === undefined || cd === undefined) {
+			missing.push(`${name} (part, TextBox or ClickDetector)`);
+			return;
+		}
 		boxes[i] = box;
-
-		clickDetectorOf(part, name)?.MouseClick.Connect(() => box.CaptureFocus());
-		box.FocusLost.Connect(() => {
-			const n = tonumber(box.Text);
-			if (n !== undefined && n === n) {
-				rgb[i] = math.clamp(math.floor(n), 0, 255);
-				// the server only accepts RRGGBB hex
-				RemoteEvents.requestSetClientSettings.fire({
-					highlightColor: string.format("%02X%02X%02X", rgb[0], rgb[1], rgb[2]),
-				});
-			}
-			box.Text = tostring(rgb[i]); // snap to the clamped value, or revert if it was junk
+		bindOnce(part, () => {
+			cd.MouseClick.Connect(() => box.CaptureFocus());
+			box.FocusLost.Connect(() => {
+				const n = tonumber(box.Text);
+				if (n !== undefined && n === n) {
+					rgb[i] = math.clamp(math.floor(n), 0, 255);
+					RemoteEvents.requestSetClientSettings.fire({
+						highlightColor: string.format("%02X%02X%02X", rgb[0], rgb[1], rgb[2]),
+					});
+				}
+				box.Text = tostring(rgb[i]);
+			});
 		});
 	});
 
-	player.GetAttributeChangedSignal(SETTING_ATTR.highlightColor).Connect(pullFromAttribute);
+	bindOnce(folder, () => player.GetAttributeChangedSignal(SETTING_ATTR.highlightColor).Connect(pullFromAttribute));
 	pullFromAttribute();
+	return missing;
 }

@@ -8,6 +8,7 @@ import {
 	medicalResetNonce,
 	bandageSpinAtom,
 	medicalDragItem,
+	interventionPatient,
 } from "client/clientAtoms";
 import { useAtomValue } from "../hooks/useAtomValue";
 import { UICONSTS } from "../Uistyle";
@@ -178,6 +179,8 @@ export function MedicalMenu(): Element {
 	const sitting = useAtomValue(medicalSitting);
 	const look = useAtomValue(medicalLookAround);
 
+	const healing = useAtomValue(interventionPatient) !== undefined;
+	
 	return (
 		<frame key="MedicalMenu" Size={UDim2.fromScale(1, 1)} BackgroundTransparency={1}>
 			{/* subtle hint of the turn zones while looking around */}
@@ -222,11 +225,11 @@ export function MedicalMenu(): Element {
 				Position={UDim2.fromScale(0.985, 0.985)}
 				BackgroundTransparency={1}
 			>
-				<uigridlayout CellSize={new UDim2(0.5, -3, 0.5, -3)} CellPadding={UDim2.fromOffset(6, 6)} SortOrder={Enum.SortOrder.LayoutOrder} />
+				<uigridlayout CellSize={healing ? new UDim2(0.5, -3, 1, 0) : new UDim2(0.5, -3, 0.5, -3)}  CellPadding={UDim2.fromOffset(6, 6)} SortOrder={Enum.SortOrder.LayoutOrder} />
 				<ControlButton text="Back" onClick={() => medicalViewActive(false)} />
-				<ControlButton text={sitting ? "Stand" : "Sit"} onClick={() => medicalSitting(!medicalSitting())} />
+				{!healing && <ControlButton text={sitting ? "Stand" : "Sit"} onClick={() => medicalSitting(!medicalSitting())} />}
 				<ControlButton text="Look Around" on={look} onClick={() => medicalLookAround(!medicalLookAround())} />
-				<ControlButton text="Reset Arms" onClick={() => medicalResetNonce(medicalResetNonce() + 1)} />
+				{!healing && <ControlButton text="Reset Arms" onClick={() => medicalResetNonce(medicalResetNonce() + 1)} />}
 			</frame>
 
 			<KeybindList />

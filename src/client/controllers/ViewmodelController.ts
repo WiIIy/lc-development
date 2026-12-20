@@ -3,10 +3,10 @@ import { Controller, OnRender, OnStart } from "@flamework/core";
 import { Entity } from "@rbxts/jecs";
 import { promiseR6 } from "@rbxts/promise-character";
 import { Players, UserInputService, Workspace } from "@rbxts/services";
-import { isThirdPerson, medicalViewActive } from "client/clientAtoms";
+import { beingTreatedBy, interventionPatient, isThirdPerson, medicalViewActive } from "client/clientAtoms";
 import { applyAim } from "client/clientutils/guns/aimRig";
 import { hideUnhideAccessories, registerAccessory, watchCharacter } from "client/clientutils/hideUnhideAccessories";
-import { medicalCam } from "client/clientutils/medicalViewState";
+import { medicalCam } from "client/clientutils/medical/medicalViewState";
 import { compensateRecoil, getArmKick, stepRecoil } from "client/clientutils/guns/recoil";
 
 export let localPlayerEntity: Entity | undefined;
@@ -86,7 +86,25 @@ export class ViewmodelController implements OnStart, OnRender {
 		if (head === undefined || torso === undefined || head.Parent === undefined) return;
 
 		// ViewmodelController.ts: update the medical branch (import medicalCam only, drop MEDICAL_CAM_OFFSET)
+
+		if (beingTreatedBy() !== undefined) {
+			// patient: normal third-person orbit camera
+			if (this.cam.CameraType !== Enum.CameraType.Custom) {
+				this.cam.CameraSubject = this.character?.FindFirstChildOfClass("Humanoid");
+				this.cam.CameraType = Enum.CameraType.Custom;
+			}
+			head.LocalTransparencyModifier = 0;
+			torso.LocalTransparencyModifier = 0;
+			return;
+		}
+
 		if (medicalViewActive()) {
+
+			if (interventionPatient() !== undefined) {
+				head.LocalTransparencyModifier = 0;
+				torso.LocalTransparencyModifier = 0;
+				return;
+			}
 			if (this.cam.CameraType !== Enum.CameraType.Scriptable) this.cam.CameraType = Enum.CameraType.Scriptable;
 			head.LocalTransparencyModifier = 1;
 			torso.LocalTransparencyModifier = 0;

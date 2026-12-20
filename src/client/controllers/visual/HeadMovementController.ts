@@ -1,6 +1,6 @@
 import { Controller, OnRender, OnStart } from "@flamework/core";
 import { Players, Workspace } from "@rbxts/services";
-import { medicalViewActive } from "client/clientAtoms";
+import { beingTreatedBy, medicalViewActive } from "client/clientAtoms";
 import { RemoteEvents } from "client/network";
 import { isAiming } from "shared/sharedAtoms";
 
@@ -44,7 +44,7 @@ export class HeadMovementController implements OnStart, OnRender {
 
 	onRender(dt: number): void {
 		lastSentTime += dt;
-		if (medicalViewActive()) return;
+		if (medicalViewActive() || beingTreatedBy() !== undefined) return;
 		const character = player.Character;
 		if (!character || !camera) return;
 
@@ -72,6 +72,24 @@ export class HeadMovementController implements OnStart, OnRender {
 			if (!originalLeftShoulderC0) {
 				originalLeftShoulderC0 = leftShoulder.C0;
 				leftShoulderPitchAxis = originalLeftShoulderC0.VectorToObjectSpace(Vector3.xAxis);
+			}
+
+			if (beingTreatedBy() !== undefined) {
+				// being treated: body stays put, only the head follows the orbit camera
+				const cameraLook = camera.CFrame.LookVector;
+				const localLook = rootPart.CFrame.VectorToObjectSpace(cameraLook);
+				const pitch = math.clamp(math.asin(math.clamp(localLook.Y, -1, 1)), -MAX_PITCH_RAD, MAX_PITCH_RAD);
+				const yaw = math.clamp(math.atan2(-localLook.X, -localLook.Z), -math.rad(70), math.rad(70));
+				const target = new CFrame(originalNeckC0!.Position)
+					.mul(CFrame.Angles(0, yaw, 0))
+					.mul(CFrame.Angles(pitch, 0, 0))
+					.mul(originalNeckC0!.Rotation);
+				neck.C0 = neck.C0.Lerp(target, SMOOTHNESS);
+				if (lastSentTime >= REPLICATION_RATE) {
+					lastSentTime = 0;
+					RemoteEvents.neckMovement.fire(neck.C0, originalRightShoulderC0, originalLeftShoulderC0);
+				}
+				return;
 			}
 
 			// Calculate Look Direction

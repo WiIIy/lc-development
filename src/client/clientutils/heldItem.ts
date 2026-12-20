@@ -23,6 +23,7 @@ import { ALL_FIREARMS } from "shared/data/items/all";
 import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm";
 import { getLocalPlayerEntity } from "./getLocalPlayerEntity";
 import { checkLoadout, mainSwitchBlocked } from "./items/throwController";
+import { beingTreatedBy, medicalViewActive } from "client/clientAtoms";
 
 const PREDICTION_TIMEOUT = 1;
 const HIDDEN_ATTRIBUTE = "LocallyHidden";
@@ -129,6 +130,7 @@ export function watchCharacter(character: Model) {
 
 /** call every frame, it only rebuilds when something changed */
 export function updateHeldItem() {
+	if (beingTreatedBy() !== undefined) return;
 	const character = Players.LocalPlayer.Character;
 	const e = getLocalPlayerEntity();
 	if (character === undefined || e === undefined) return;
@@ -148,6 +150,15 @@ export function updateHeldItem() {
 
 	syncHeldModel(character, desired, effectiveHand);
 	syncOffhandModel(character, effectiveHand);
+
+	print(medicalViewActive(), beingTreatedBy())
+	if (medicalViewActive() || beingTreatedBy() !== undefined) {
+		stopIdleTrack(character, IDLE);
+		stopIdleTrack(character, IDLE_OFF);
+		stopIdleTrack(character, IDLE_AKIMBO);
+		rebuildHeldGuns();
+		return;
+	}
 	// nothing in hand = fists, which have their own idle in PlayerMeleeWeaponStats
 	const offRole = character.GetAttribute("OffhandRole");
 	const gunGun = offRole === "Akimbo" && isGun(held?.name) && isGun(heldOff?.name);
@@ -267,6 +278,16 @@ function syncOffhandModel(character: Model, mainHand: Hand) {
 		return;
 	}
 	heldOff = { character, name: desired, hand: side, model: clone };
+}
+
+export function resumeIdle() {
+	const character = Players.LocalPlayer.Character;
+	if (character !== undefined) {
+		stopIdleTrack(character, IDLE);
+		stopIdleTrack(character, IDLE_OFF);
+		stopIdleTrack(character, IDLE_AKIMBO);
+	}
+	updateHeldItem();
 }
 
 // export function getHeldGuns(): { hand: Hand; model: Model; name: string }[] {

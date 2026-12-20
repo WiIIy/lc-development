@@ -6,6 +6,7 @@ import { RemoteEvents } from "client/network";
 import Components from "shared/components";
 import { DEBUFF_RULES } from "shared/data/medical/debuffRules";
 import world from "shared/world";
+import { setupWithRetry, waitPath } from "../waitForButtons";
 
 type LabelButton = Part & {
 	ClickDetector: ClickDetector;
@@ -53,7 +54,33 @@ function entityOf(t: MedicalTarget): Entity | undefined {
 }
 
 export function setupFriendlyWilly() {
-	const buttons = Workspace.Buttons.WaitForChild("friendlyWillyButtons", 10) as friendlyWillyButtons | undefined;
+	setupWithRetry("FriendlyWilly", () => {
+		if (fwBound) return [];
+		const folder = waitPath<Folder>(Workspace, ["Buttons", "friendlyWillyButtons"], 5);
+		if (folder === undefined) return ["Workspace.Buttons.friendlyWillyButtons"];
+		const missing: string[] = [];
+		for (const p of [
+			"Debuff",
+			"Regen",
+			"Effects",
+			"MedicalLog",
+			"KillLog",
+			"Obscure Logs",
+			"ClearStats",
+			"Randomize",
+			"Self/Npc",
+		])
+			if (folder.WaitForChild(p, 5) === undefined) missing.push(p);
+		if (missing.size() > 0) return missing;
+		fwBound = true;
+		bindFriendlyWilly(folder as friendlyWillyButtons);
+		return [];
+	});
+}
+let fwBound = false;
+
+function bindFriendlyWilly(buttons: friendlyWillyButtons) {
+	// const buttons = Workspace.Buttons.WaitForChild("friendlyWillyButtons", 10) as friendlyWillyButtons | undefined;
 	if (buttons === undefined) {
 		warn("[FriendlyWilly] Workspace.friendlyWillyButtons not found after 10s, buttons disabled");
 		return;

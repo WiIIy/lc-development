@@ -7,6 +7,7 @@ import Components from "shared/components";
 import { RemoteEvents } from "client/network";
 import { EVIL_WILLY_DEFAULT_POSITION } from "shared/data/npcs/stats/evilWillyDefaults";
 import { BASE_WEAPON_IDS } from "shared/data/npcs/weaponsData";
+import { setupWithRetry, waitPath } from "../waitForButtons";
 
 type Button = Part & { ClickDetector: ClickDetector };
 type Difficulty = "easy" | "normal" | "hard";
@@ -60,15 +61,8 @@ function waitForButton(folder: Instance, name: string, timeout = 10): Button | u
 	return found as Button;
 }
 
-export function setupEvilWilly() {
-	const buttonsFolder = Workspace.WaitForChild("Buttons", 10)?.WaitForChild("evilWillyButtons", 10);
-	if (buttonsFolder === undefined) {
-		warn("[EvilWillyUI] evilWillyButtons folder never loaded");
-		return;
-	}
-	const buttons = buttonsFolder as evilWillyButtons;
-
-	const toggleDefs: [string, unknown][] = [
+function toggleDefs(): [string, unknown][] {
+	return [
 		["Sight Tracking", Components.SightTracking],
 		["Tracking", Components.Tracking],
 		["Body Tracking", Components.BodyTracking],
@@ -83,9 +77,30 @@ export function setupEvilWilly() {
 		["Track Relative State", Components.TrackTargetRelativeState],
 		["Test Reactive", Components.Reactive],
 	];
+}
+
+export function setupEvilWilly() {
+	setupWithRetry("EvilWilly", bind);
+}
+
+const REQUIRED = ["Respawn", "ResetPos", "CurrHealth", "MaxHealth", "Easy", "Normal", "Hard", "Weapon"];
+let evilBound = false; // the whole body runs once, only after every required part exists
+
+function bind(): string[] {
+	if (evilBound) return [];
+	const buttonsFolder = waitPath<Folder>(Workspace, ["Buttons", "evilWillyButtons"], 5);
+	if (buttonsFolder === undefined) return ["Workspace.Buttons.evilWillyButtons"];
+
+	const missing: string[] = [];
+	for (const name of REQUIRED) if (buttonsFolder.WaitForChild(name, 5) === undefined) missing.push(name);
+	for (const [name] of toggleDefs()) if (buttonsFolder.WaitForChild(name, 5) === undefined) missing.push(name);
+	if (missing.size() > 0) return missing; // nothing was bound yet, so the retry starts clean
+
+	evilBound = true;
+	const buttons = buttonsFolder as evilWillyButtons;
 
 	const toggles: [Button, Id<TagDiscriminator>][] = [];
-	for (const [name, component] of toggleDefs) {
+	for (const [name, component] of toggleDefs()) {
 		const button = waitForButton(buttonsFolder, name);
 		if (button !== undefined) toggles.push([button, tag(component)]);
 	}
@@ -185,4 +200,5 @@ export function setupEvilWilly() {
 		const willy = getWilly();
 		if (willy) RemoteEvents.requestEquipWeapon.fire(willy, id);
 	});
+	return [];
 }

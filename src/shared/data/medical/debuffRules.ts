@@ -20,8 +20,15 @@ export const DEBUFF_RULES: Record<DebuffId, DebuffBodyPart[]> = {
 };
 
 export const DEBUFF_IDS: DebuffId[] = [
-	"Bleeding", "ProfuseBleeding", "Fracture", "Blindness", "Unsalvageable",
-	"Laceration", "Bullet", "Shrapnel", "Vegetative",
+	"Bleeding",
+	"ProfuseBleeding",
+	"Fracture",
+	"Blindness",
+	"Unsalvageable",
+	"Laceration",
+	"Bullet",
+	"Shrapnel",
+	"Vegetative",
 ];
 
 export function canAffect(effect: DebuffId, bodyPart: DebuffBodyPart): boolean {
@@ -30,7 +37,9 @@ export function canAffect(effect: DebuffId, bodyPart: DebuffBodyPart): boolean {
 
 export const DEBUFF_DURATION: Partial<Record<DebuffId, number>> = {
 	Bleeding: 60,
-	ProfuseBleeding: 20,
-	Blindness: 15,
+	Laceration: 60,
+	ProfuseBleeding: 60,
+	Fracture: 60,
+	Blindness: 60,
 	// Fracture / Unsalvageable: until treated
 };

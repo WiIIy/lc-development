@@ -117,6 +117,7 @@ interface ClientToServerEvents {
 	requestEndIntervention(): void;
 	requestMedicalProp(item: string | undefined, hand: Hand): void;
 	requestGuide(model: Model, on: boolean): void;
+	requestPatientPose(limb: string | undefined): void;
 }
 
 interface ServerToClientEvents {
@@ -163,6 +164,8 @@ interface ServerToClientEvents {
 	//requester feedback
 	medicalInterventionStatus(status: "pending" | "denied" | "timeout"): void;
 	medicalInterventionPromptClosed(): void; // dismisses the patient's prompt when it times out
+	patientPose(limb: string | undefined): void;
+	medicalInterventionCooldown(patientUserId: number, seconds: number): void;
 }
 
 interface ClientToServerFunctions {

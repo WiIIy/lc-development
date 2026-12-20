@@ -100,3 +100,4 @@ export const interventionRequestFrom = atom<Player | undefined>(undefined); // p
 export const interventionHold = atom(0); // 0..1 for a hold ring
 export const interventionCandidate = atom<Model | undefined>(undefined);
 export const interventionStatus = atom<"pending" | "denied" | "timeout" | undefined>(undefined); //healer prompt
+export const interventionCooldown = atom<{ userId: number; until: number } | undefined>(undefined);

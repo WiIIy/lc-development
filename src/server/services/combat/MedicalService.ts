@@ -310,7 +310,9 @@ export class MedicalService implements OnStart, OnTick {
 		if (!typeIs(item, "string") || !typeIs(effect, "string") || !typeIs(bodyPart, "string")) return;
 		if (item !== "Bandage") return; // other items aren't wired yet
 		if (effect !== "Bleeding" && effect !== "ProfuseBleeding" && effect !== "Laceration") return;
-		const e = this.intervention.getPatientEntity(player) ?? this.resolveTarget(player, "self");
+		const e = this.intervention.isHealing(player)
+			? this.intervention.getPatientEntity(player)
+			: this.resolveTarget(player, "self");
 		if (e === undefined) return;
 		const list = world.get(e, Components.ActiveStatusEffects) ?? [];
 		const hit = (s: StatusEffect) => s.id === effect && (s.bodyPart as string) === bodyPart && s.treated !== true;

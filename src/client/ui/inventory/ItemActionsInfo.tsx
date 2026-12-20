@@ -195,14 +195,14 @@ export function ItemAction(props: { actionKey: string; action: string }): Elemen
 				Size={UDim2.fromScale(0.3, 1)}
 				TextSize={9}
 				BackgroundTransparency={1}
-				TextColor3={new Color3(0, 0, 0)}
+				TextColor3={new Color3(1, 1, 1)}
 			/>
 			<textlabel
 				Text={props.action}
 				Size={UDim2.fromScale(0.7, 1)}
 				TextSize={7}
 				BackgroundTransparency={1}
-				TextColor3={new Color3(0, 0, 0)}
+				TextColor3={new Color3(1, 1, 1)}
 			/>
 		</frame>
 	);

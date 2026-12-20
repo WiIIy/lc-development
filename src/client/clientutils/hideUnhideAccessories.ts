@@ -1,8 +1,10 @@
 //src/client/clientUtils/hideUnhideAccessories.ts
-import { isThirdPerson } from "client/clientAtoms";
+import { beingTreatedBy, interventionPatient, isThirdPerson } from "client/clientAtoms";
 
 //accessories that checkChild flagged as head/face/hair gear
 const trackedAccessories = new Set<Accessory>();
+
+const shouldHide = () => interventionPatient() !== undefined || (!isThirdPerson() && beingTreatedBy() === undefined);
 
 function applyAccessoryTransparency(accessory: Accessory, hidden: boolean) {
 	const value = hidden ? 1 : 0;
@@ -18,7 +20,7 @@ export function registerAccessory(accessory: Accessory) {
 	if (trackedAccessories.has(accessory)) return;
 	trackedAccessories.add(accessory);
 	accessory.Destroying.Connect(() => trackedAccessories.delete(accessory));
-	applyAccessoryTransparency(accessory, !isThirdPerson());
+	applyAccessoryTransparency(accessory, shouldHide());
 }
 
 const trackedParts = new Set<BasePart>();
@@ -53,7 +55,7 @@ function trackPart(part: BasePart) {
 	trackedParts.add(part);
 
 	const apply = () => {
-		part.LocalTransparencyModifier = isThirdPerson() ? 0 : 1;
+		part.LocalTransparencyModifier = shouldHide() ? 1 : 0;
 	};
 	apply();
 
@@ -61,7 +63,7 @@ function trackPart(part: BasePart) {
 	partConns.set(
 		part,
 		part.GetPropertyChangedSignal("LocalTransparencyModifier").Connect(() => {
-			const want = isThirdPerson() ? 0 : 1;
+			const want = shouldHide() ? 1 : 0;
 			if (part.LocalTransparencyModifier !== want) part.LocalTransparencyModifier = want;
 		}),
 	);

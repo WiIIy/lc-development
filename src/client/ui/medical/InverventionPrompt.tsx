@@ -28,7 +28,7 @@ export function InterventionPrompt(): Element {
 				TextSize={13}
 			/>
 			<textbutton
-				Text="✓"
+				Text="[ Y ]"
 				Position={UDim2.fromScale(0.15, 0.58)}
 				Size={UDim2.fromScale(0.3, 0.35)}
 				BackgroundColor3={Color3.fromRGB(5, 97, 36)}
@@ -36,7 +36,7 @@ export function InterventionPrompt(): Element {
 				Event={{ MouseButton1Click: () => answer(true) }}
 			/>
 			<textbutton
-				Text="✕"
+				Text="[ N ]"
 				Position={UDim2.fromScale(0.55, 0.58)}
 				Size={UDim2.fromScale(0.3, 0.35)}
 				BackgroundColor3={Color3.fromRGB(111, 36, 37)}

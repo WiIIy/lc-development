@@ -1,19 +1,27 @@
 import { Controller, OnRender, OnStart } from "@flamework/core";
 import { subscribe } from "@rbxts/charm";
-import { Players, UserInputService, Workspace } from "@rbxts/services";
+import { ContextActionService, Players, UserInputService, Workspace } from "@rbxts/services";
 import { RemoteEvents } from "client/network";
 import {
 	beingTreatedBy,
 	interventionCandidate,
+	interventionCooldown,
 	interventionHold,
 	interventionPatient,
 	interventionRequestFrom,
 	interventionStatus,
+	isThirdPerson,
 	medicalViewActive,
 } from "client/clientAtoms";
 import Make from "@rbxts/make";
+import { LimbPoser } from "client/clientutils/medical/limbPose";
+import { resumeIdle } from "client/clientutils/heldItem";
+import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
+import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
 
+export let lastRespondAt = 0;
 const HOLD_TIME = 2.5;
+const PENDING_MAX = 15; // seconds. Keep this a bit longer than the server's prompt timeout;
 const REACH = 8;
 
 /** the player character or dummy under the crosshair, if any. Exported so the tap-Y handler can step aside */
@@ -32,6 +40,32 @@ export function getInterventionCandidate(): Model | undefined {
 }
 export const isBeingTreated = () => beingTreatedBy() !== undefined;
 
+export function cooldownLeft(model: Model | undefined): number {
+	const cd = interventionCooldown();
+	if (cd === undefined || model === undefined) return 0;
+	const plr = Players.GetPlayerFromCharacter(model);
+	if (plr === undefined || plr.UserId !== cd.userId) return 0;
+	return math.max(0, cd.until - os.clock());
+}
+
+let statusToken = 0;
+const setStatus = (status: "pending" | "denied" | "timeout" | undefined) => {
+	statusToken++;
+	const mine = statusToken;
+	interventionStatus(status);
+	if (status === undefined) return;
+	if (status === "pending") {
+		// failsafe: the server never answered, so time out locally
+		task.delay(PENDING_MAX, () => {
+			if (statusToken === mine) setStatus("timeout");
+		});
+		return;
+	}
+	task.delay(3, () => {
+		if (statusToken === mine) interventionStatus(undefined);
+	});
+};
+
 @Controller({})
 export class InterventionController implements OnStart, OnRender {
 	private holdStart?: number;
@@ -44,8 +78,13 @@ export class InterventionController implements OnStart, OnRender {
 		Name: "InterventionHighlight",
 		FillTransparency: 1,
 		OutlineColor: Color3.fromRGB(120, 220, 140),
+		OutlineTransparency: 0.9,
 		DepthMode: Enum.HighlightDepthMode.Occluded,
 	});
+
+	private poser = new LimbPoser();
+	private lockConns: RBXScriptConnection[] = [];
+	private lockedRoot?: BasePart;
 
 	private updateCandidate() {
 		const busy = medicalViewActive() || isBeingTreated() || interventionPatient() !== undefined;
@@ -96,12 +135,14 @@ export class InterventionController implements OnStart, OnRender {
 		RemoteEvents.medicalInterventionPrompt.connect((healer) => interventionRequestFrom(healer));
 		RemoteEvents.medicalInterventionStarted.connect((patient, healer) => {
 			interventionRequestFrom(undefined);
+			setStatus(undefined);
 			if (healer === Players.LocalPlayer) {
 				interventionPatient(patient);
-				medicalViewActive(true); // the view controller reads interventionPatient() to pick its mode
+				medicalViewActive(true);
 			} else {
 				beingTreatedBy(healer);
 				this.thirdPerson(true);
+				this.lockPatient(true);
 			}
 		});
 		RemoteEvents.medicalInterventionEnded.connect(() => {
@@ -112,25 +153,32 @@ export class InterventionController implements OnStart, OnRender {
 			if (beingTreatedBy() !== undefined) {
 				beingTreatedBy(undefined);
 				this.thirdPerson(false);
+				this.lockPatient(false);
+				resumeIdle();
 			}
 		});
 
-		let statusToken = 0;
+		RemoteEvents.medicalInterventionCooldown.connect((userId, seconds) =>
+			interventionCooldown({ userId, until: os.clock() + seconds }),
+		);
 
-		RemoteEvents.medicalInterventionStatus.connect((status) => {
-			statusToken++;
-			interventionStatus(status);
-			if (status === "pending") return; // stays until the server answers
-			const mine = statusToken;
-			task.delay(3, () => {
-				if (statusToken === mine) interventionStatus(undefined);
-			});
-		});
+		RemoteEvents.medicalInterventionStatus.connect((status) => setStatus(status));
+
+		// RemoteEvents.medicalInterventionStatus.connect((status) => {
+		// 	statusToken++;
+		// 	interventionStatus(status);
+		// 	if (status === "pending") return; // stays until the server answers
+		// 	const mine = statusToken;
+		// 	task.delay(3, () => {
+		// 		if (statusToken === mine) interventionStatus(undefined);
+		// 	});
+		// });
 		RemoteEvents.medicalInterventionPromptClosed.connect(() => interventionRequestFrom(undefined));
 		// healer leaving the view by any means ends the session
 		subscribe(medicalViewActive, (a) => {
 			if (!a && interventionPatient() !== undefined) RemoteEvents.requestEndIntervention.fire();
 		});
+		// RemoteEvents.patientPose.connect((limb) => this.poser.select(limb));
 	}
 
 	onRender(dt: number) {
@@ -158,8 +206,11 @@ export class InterventionController implements OnStart, OnRender {
 	}
 
 	private respond(healer: Player, accept: boolean) {
-		interventionRequestFrom(undefined);
+		// interventionRequestFrom(undefined);
+		lastRespondAt = os.clock();
 		RemoteEvents.respondMedicalIntervention.fire(healer, accept);
+		// defer so UIHandler's Y handler still sees the pending request this frame and steps aside
+		task.defer(() => interventionRequestFrom(undefined));
 	}
 
 	/** patient's over-the-shoulder view. Replace with your camera script's own third-person toggle if it has one */
@@ -175,6 +226,49 @@ export class InterventionController implements OnStart, OnRender {
 			p.CameraMinZoomDistance = this.prevMin;
 			p.CameraMaxZoomDistance = this.prevMax;
 			p.CameraMode = Enum.CameraMode.LockFirstPerson;
+		}
+	}
+
+	private lockPatient(on: boolean) {
+		const char = Players.LocalPlayer.Character;
+		if (on) {
+			if (char === undefined) return;
+			const animator = char.FindFirstChildOfClass("Humanoid")?.FindFirstChildOfClass("Animator");
+			if (animator !== undefined) {
+				for (const t of animator.GetPlayingAnimationTracks()) t.Stop(0.15); // hurt, idle, anything
+				this.lockConns.push(animator.AnimationPlayed.Connect((t) => t.Stop(0.15)));
+			}
+			const root = char.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
+			if (root !== undefined) {
+				root.AssemblyLinearVelocity = Vector3.zero;
+				root.Anchored = true;
+				this.lockedRoot = root;
+			}
+			ContextActionService.BindActionAtPriority(
+				"InterventionSink",
+				() => Enum.ContextActionResult.Sink,
+				false,
+				3000,
+				Enum.KeyCode.W,
+				Enum.KeyCode.A,
+				Enum.KeyCode.S,
+				Enum.KeyCode.D,
+				Enum.KeyCode.Space,
+			);
+			this.poser.bind(char.FindFirstChild("Torso"));
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default;
+			UserInputService.MouseIconEnabled = true;
+			hideUnhideAccessories(false);
+		} else {
+			for (const c of this.lockConns) c.Disconnect();
+			this.lockConns.clear();
+			if (this.lockedRoot !== undefined) this.lockedRoot.Anchored = false;
+			this.lockedRoot = undefined;
+			ContextActionService.UnbindAction("InterventionSink");
+			this.poser.release();
+			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter;
+			UserInputService.MouseIconEnabled = getMouseIconEnabled();
+			hideUnhideAccessories(!isThirdPerson());
 		}
 	}
 }
