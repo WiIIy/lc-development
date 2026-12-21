@@ -343,6 +343,7 @@ function playMolotovLighting(hand: Hand) {
 		if (clicked) return;
 		clicked = true;
 		if (lighter !== undefined) {
+			setLighterCap(lighter, true);
 			setEffects(lighter, true);
 			(lighter.FindFirstChild("handle")?.FindFirstChild("zippo_open") as Sound | undefined)?.Play();
 		}

@@ -184,6 +184,9 @@ type FirearmCosmetics = {
 	bulletProjectileRotationOffset?: CFrame;
 	bulletLifetime?: number;
 	bulletType?: string; // "7.62 NATO", ".45 ACP". Loot-only for now
+
+	bulletHoleModel?: PartAsset; // stuck into the surface instead of a decal
+	bulletHoleRotationOffset?: CFrame; // use if the model's front isn't facing forward
 };
 
 type BulletData = {

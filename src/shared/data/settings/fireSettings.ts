@@ -31,29 +31,36 @@ export const FIRE = {
 		glowBrightness: 3,
 	},
 	oil: {
-		transparency: 0, // keep 0 while debugging, raise later
-		thickness: 0.2,
-		minSize: 2, // puddle diameter at min tilt
-		maxSize: 5, // at full tilt
-		minTilt: 0.05, // below this nothing pours
-		tiltCurve: 1.5, // >1 = fine control at low tilt
-		minDrain: 1, // fuel/s at min tilt
-		maxDrain: 6, // fuel/s at full tilt
-		minSpill: 2, // puddles/s at min tilt
-		maxSpill: 8, // puddles/s at full tilt
-		capacity: 100, // fuel in a full jerrycan
-		pourDistance: 3, // studs in front of the player
-		spacing: 0.7, // min gap between puddles as a fraction of diameter
-		maxParts: 400, // oldest puddle is deleted past this
-		lifetime: 90, // seconds before an unlit puddle dries up (0 = never)
-		connectGap: 0.75, // puddles closer than this edge-to-edge are "connected"
-		chainDelay: 0.2, // time before a lit puddle lights its neighbours
-		burnTime: 8, // how long a burning puddle lasts
-		burnDuration: 3, // burn given to someone standing in burning oil
-		ignitionRadius: 2, // lit lighter / flare / fire pool this close to oil lights it
+		transparency: 0,
+		thickness: 0.07,
+		startSize: 1, // diameter of a puddle poured right when you start tilting
+		fullSize: 2.5, // diameter once you have been pouring for sizeRampTime
+		sizeRampTime: 3,
+		growMin: 0.3, // each puddle keeps growing by a random radius in this range...
+		growMax: 0.7,
+		growRate: 0.1, // ...at this many studs of radius per second
+		growStep: 0.25, // seconds between size updates (keeps replication cheap)
+		minTilt: 0.05,
+		tiltCurve: 1.5,
+		minDrain: 1,
+		maxDrain: 6,
+		minSpill: 1 / 0.08, // one puddle every 0.08s
+		maxSpill: 1 / 0.08,
 
-		clickStep: 0.1, // tilt added/removed by a tap
-		tiltRate: 0.6, // tilt per second while held
-		holdDelay: 0.2, // seconds before a press becomes a hold
+		capacity: 100,
+		pourDistance: 3,
+		maxParts: 400,
+		lifetime: 90,
+		connectGap: 0.75,
+		chainDelay: 0.5,
+		burnTime: 8,
+		burnDuration: 3,
+		ignitionRadius: 2,
+		clickStep: 0.1,
+		tiltRate: 0.6,
+		holdDelay: 0.2,
+		gripRollDeg: 65, // C1 X rotation at max tilt, 0 at no tilt
+		armRaiseDeg: 0,
+		poseSmoothing: 12,
 	},
 };

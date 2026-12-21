@@ -102,4 +102,6 @@ export const PLAYER_FIREARM_COSMETICS: Record<string, FirearmCosmetics> = {
 		],
 		bulletHoles: [PLACEHOLDER_BLTH_ICON],
 	},
+
+	Flare: {},
 };

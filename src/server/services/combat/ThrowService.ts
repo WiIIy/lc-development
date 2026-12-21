@@ -164,7 +164,9 @@ export class ThrowService implements OnStart {
 			const now = os.clock();
 			const dt = math.min(now - (this.lastPour.get(player) ?? now - 0.1), 0.25); // server owns dt
 			this.lastPour.set(player, now);
-			this.fuel.set(item.entity, pourOil({ character: char, tilt, dt, fuel: this.fuel.get(item.entity) ?? FIRE.oil.capacity }));
+			const left = pourOil({ character: char, tilt, dt, fuel: this.fuel.get(item.entity) ?? FIRE.oil.capacity });
+			this.fuel.set(item.entity, left);
+			char.SetAttribute("Fuel", left);
 		});
 	}
 
@@ -223,6 +225,11 @@ export class ThrowService implements OnStart {
 				item !== undefined && item.name === "Walkman" && this.sounds.has(item.entity) ? soundName(item.entity) : undefined,
 			);
 		}
+		const main = this.held(player, false);
+		character.SetAttribute(
+			"Fuel",
+			main?.name === "Jerrycan" ? (this.fuel.get(main.entity) ?? FIRE.oil.capacity) : undefined,
+		);
 	}
 
 	// ------------------------------- throwing -------------------------------
@@ -448,7 +455,9 @@ export class ThrowService implements OnStart {
 		const click = () => {
 			if (clicked) return;
 			clicked = true;
-			if (lighter !== undefined) setEffects(lighter, true);
+			if (lighter !== undefined) {
+				setLighterCap(lighter, true);
+				setEffects(lighter, true)};
 		};
 		let lit = false;
 		const light = () => {

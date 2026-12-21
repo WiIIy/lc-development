@@ -14,7 +14,7 @@ import {
 import { getPlayerGunStats, applyPlayerShotHit } from "shared/utils/combat/playerGun";
 import { DEFAULT_SHELL, isMultiAmmo } from "shared/data/items/stats/guns/ammoTypes";
 import { FIREARM_SETTINGS } from "shared/data/items/stats/guns/gunStats";
-import { getMag, normalizeLoaded } from "shared/utils/akimbo/magState";
+import { getMag, normalizeLoaded, publishNextShell } from "shared/utils/akimbo/magState";
 import { getMagConfig, SHOTGUN_COCK_TIME } from "shared/data/items/stats/guns/magConfig";
 import {
 	buildPattern, ejectName, getMuzzleCount, MAX_HOLES, MAX_VISUAL_PELLETS, muzzleCF,
@@ -73,6 +73,7 @@ export class Akimbo extends Skill {
 		const muzzles = getMuzzleCount(gun.name);
 		const rounds = shell === undefined ? math.min(ammo, muzzles) : 1;
 		world.set(gun.entity, Components.ChamberedAmmo, ammo - rounds);
+		publishNextShell(character, hand, gun.name, gun.entity, ammo - rounds); //updates shotgun UI
 
 		// ---- wear ----
 		if (condition !== undefined) {
@@ -138,7 +139,7 @@ export class Akimbo extends Skill {
 				if (result === undefined) return;
 				if (firearm !== undefined && gunStats !== undefined) applyPlayerShotHit(playerEntity, result, firearm, gunStats.id);
 				if (shell !== undefined) stunIfNeeded(result, shell);
-				if (i < MAX_HOLES) asShotOwner(player.UserId, () => createBulletHole(result, cosmetics));
+				if (i < MAX_HOLES) asShotOwner(player.UserId, () => createBulletHole(result, cosmetics, ray.dir));
 			});
 		// }
 
@@ -190,7 +191,7 @@ export class Akimbo extends Skill {
 		if (gun.offhand && character.GetAttribute("OffhandRole") !== "Akimbo") return undefined;
 		const settings = FIREARM_SETTINGS[gun.name as keyof typeof FIREARM_SETTINGS];
 		if (settings === undefined) return undefined;
-		return { player, character, playerEntity, gun, capacity: settings.CAPACITY as number };
+		return { player, character, playerEntity, gun, hand, capacity: settings.CAPACITY as number };
 	}
 
 	/** loads ONE round. Multi ammo guns take the first type in the player's priority list that they still have */
@@ -209,6 +210,7 @@ export class Akimbo extends Skill {
 			mag.loaded.push(Type);
 		}
 		world.set(c.gun.entity, Components.ChamberedAmmo, have + 1);
+		publishNextShell(c.character, c.hand, c.gun.name, c.gun.entity, have + 1);
 		inv.updateClientInventory(c.player);
 		return true;
 	}

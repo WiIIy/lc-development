@@ -8,7 +8,7 @@ import { getProjectileFolder } from "shared/utils/throwable/projectile";
 import { ignite } from "../combat/fire/burning";
 import { createFireZone } from "../combat/fire/fireZones";
 import { humanoidModelOf } from "../combat/fire/hitbox";
-import { Players } from "@rbxts/services";
+import { Players, ReplicatedStorage } from "@rbxts/services";
 import { ref } from "@willy/jecs-utils";
 import { applyStun } from "../combat/stun";
 
@@ -45,11 +45,12 @@ export function firePellet(o: {
 /** 1x1 (tunable) bit of fire left where a pellet landed. Stepping on it sets you on fire. */
 function spawnFireBit(attacker: Entity, item: string, position: Vector3, normal: Vector3, s: ShellStats) {
 	const f = s.fire!;
-	const part = new Instance("Part");
+	const part = ReplicatedStorage.LCAssets.effects.particles.Flame.Clone();
 	part.Name = "FireBit";
 	part.Size = new Vector3(f.bitSize, 0.2, f.bitSize);
 	part.Color = Color3.fromRGB(255, 110, 20);
 	part.Material = Enum.Material.Neon;
+	part.Transparency = 1; //0 for testing
 	part.Anchored = true;
 	part.CanCollide = false;
 	part.CanQuery = false;

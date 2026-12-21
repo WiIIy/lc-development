@@ -90,8 +90,8 @@ export const SPECIFIC_ITEM_ACTIONS: Record<string, ItemActionDefinition[]> = {
 		},
 	],
 	Jerrycan: [
-		{ trigger: { type: "Raw", key: "RMB" }, description: "Pour Oil" },
-		{ trigger: { type: "Raw", key: "Scroll" }, description: "Adjust Pour/Tilt" },
+		{ trigger: { type: "Action", action: Action.PourOil }, description: "Tilt Jerrycan Down" },
+		{ trigger: { type: "Action", action: Action.StopPourOil }, description: "Tilt Jerrycan Up" },
 	],
 	Teeth: [{ trigger: { type: "Action", action: Action.Chainsaw }, description: "Rev / Stop Chainsaw" }],
 	Molotov: [{ trigger: { type: "Action", action: Action.ItemUse }, description: "Light (needs lighter)" }],

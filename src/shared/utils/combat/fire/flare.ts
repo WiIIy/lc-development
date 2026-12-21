@@ -106,6 +106,7 @@ function placeFlareOnGround(attacker: Entity, item: string, position: Vector3, n
 		part.Material = Enum.Material.Neon;
 		placeholderGlow(part);
 	}
+	part.Transparency = 1
 	part.Name = "FlareGround";
 	part.Anchored = true;
 	part.CanCollide = false;

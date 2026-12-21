@@ -2,6 +2,7 @@ type effects = Folder & {
 	casings: Folder & {
 		["45"]: MeshPart;
 		["762"]: MeshPart;
+		Flechette: MeshPart;
 	};
 	particles: Folder & {
 		Flame: Part & {
@@ -44,6 +45,22 @@ type effects = Folder & {
 		};
 	};
 	trails: Folder & {
+		fireParticle: Part & {
+			Smoke3: ParticleEmitter;
+			Glow: ParticleEmitter;
+			FireCore: ParticleEmitter;
+			Smoke: ParticleEmitter;
+			Embers: ParticleEmitter;
+			Fire2: ParticleEmitter;
+			PointLight: PointLight;
+			Fire: ParticleEmitter;
+			Smoke2: ParticleEmitter;
+			Fire4: ParticleEmitter;
+		};
+		fireTrail: Part & {
+			red: Trail;
+			Trail: Trail;
+		};
 		bulletFlash: Part & {
 			BulletSmoke: Trail;
 		};

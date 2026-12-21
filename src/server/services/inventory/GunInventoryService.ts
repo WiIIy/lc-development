@@ -15,10 +15,11 @@ import {
 	INFINITE_AMMO_ATTRIBUTE,
 	isMultiAmmo,
 } from "shared/data/items/stats/guns/ammoTypes";
-import { getMag, normalizeLoaded } from "shared/utils/akimbo/magState";
+import { getMag, normalizeLoaded, publishNextShell } from "shared/utils/akimbo/magState";
 import { InventoryService } from "./InventoryService";
 import { AmmoReserveService } from "./AmmoReserveService";
 import { ServerContext } from "shared/ServerContext";
+import { getHandItem, publishHandAmmo } from "shared/utils/akimbo/akimboHands";
 
 @Service({})
 export class GunInventoryService implements OnStart {
@@ -80,6 +81,16 @@ export class GunInventoryService implements OnStart {
 			}
 			world.set(entity, Components.ChamberedAmmo, have + 1);
 			loaded++;
+		}
+		//publish ammo to display shell
+		const character = player.Character;
+		if (loaded > 0 && character !== undefined) {
+			const count = (world.get(entity, Components.ChamberedAmmo) as number | undefined) ?? 0;
+			for (const hand of ["Left", "Right"] as Hand[]) {
+				if (getHandItem(pe, character, hand)?.entity === entity) {
+					publishNextShell(character, hand, name, entity, count);
+				}
+			}
 		}
 		if (loaded > 0) this.inventory.updateClientInventory(player);
 		return loaded > 0;

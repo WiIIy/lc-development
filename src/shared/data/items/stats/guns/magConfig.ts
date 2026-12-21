@@ -9,7 +9,7 @@ export const SHOTGUN_COCK_TIME = 0.6; // placeholder until the cock anim exists
 
 const OVERRIDES: Record<string, Partial<MagConfig>> = {
 	// A300: { shotgun: true },
-	// M10: { fillDelay: 0.15 },
+	M10: { fillDelay: 0.12 },
 };
 
 export function getMagConfig(name: string, capacity: number): MagConfig {

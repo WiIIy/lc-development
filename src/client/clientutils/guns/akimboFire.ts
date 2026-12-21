@@ -66,7 +66,7 @@ function playLocalFx(
 	rays.forEach((ray, i) => {
 		const origin = head.Position.add(ray.originOffset);
 		const hit = Workspace.Raycast(origin, ray.dir.mul(range), params);
-		if (hit !== undefined && i < MAX_HOLES) createBulletHole(hit, cosmetics); // my own holes (server copies of mine are dropped)
+		if (hit !== undefined && i < MAX_HOLES) createBulletHole(hit, cosmetics, ray.dir); // my own holes (server copies of mine are dropped)
 		if (i >= MAX_VISUAL_PELLETS) return;
 		const target = hit?.Position ?? origin.add(ray.dir.mul(range));
 		const ballistic = shell?.gravity !== undefined;

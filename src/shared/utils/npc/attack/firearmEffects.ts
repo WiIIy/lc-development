@@ -8,6 +8,7 @@ import {
 
 export const SHOT_OWNER_ATTRIBUTE = "ShotOwner";
 let activeOwner: number | undefined;
+const EMBED_FRACTION = 0.1;  // how much of the flechette model's length sinks into the surface
 
 /** Asphalt syncs a Model that holds the real part. Returns the part, whichever form the asset has */
 export function unwrapPart(asset: Instance, label: string): BasePart | undefined {
@@ -177,18 +178,9 @@ export function createBulletVisual(origin: Vector3, direction: Vector3, cosmetic
 	return bullet;
 }
 
-export function createBulletHole(result: RaycastResult, cosmetics?: FirearmCosmetics) {
-	const hitPart = result.Instance;
-	if (!hitPart.IsA("BasePart") || !hitPart.CanQuery || hitPart.Transparency >= 1) return;
-	const model = hitPart.FindFirstAncestorOfClass("Model");
-	if (model?.FindFirstChildOfClass("Humanoid") !== undefined) return; // no holes in characters
-
+function decalHole(result: RaycastResult, cosmetics?: FirearmCosmetics): BasePart {
 	const hole = new Instance("Part");
-	hole.Name = "BulletHole";
 	hole.Size = cosmetics?.bulletHoleSize ?? DEFAULT_BULLET_HOLE_SIZE;
-	hole.CanCollide = false;
-	hole.CanQuery = false;
-	hole.Massless = true;
 	hole.Transparency = 1;
 	const pos = result.Position.add(result.Normal.mul(hole.Size.Z / 2 + 0.005));
 	hole.CFrame = CFrame.lookAt(pos, pos.add(result.Normal));
@@ -199,7 +191,39 @@ export function createBulletHole(result: RaycastResult, cosmetics?: FirearmCosme
 		: DEFAULT_BULLET_HOLE_TEXTURE;
 	decal.Face = Enum.NormalId.Front;
 	decal.Parent = hole;
+	return hole;
+}
 
+function modelHole(result: RaycastResult, direction: Vector3, cosmetics: FirearmCosmetics): BasePart | undefined {
+	const template = unwrapPart(cosmetics.bulletHoleModel!, "bulletHoleModel");
+	if (template === undefined) return undefined;
+	const hole = template.Clone();
+	const dir = direction.Unit;
+	const length = math.max(hole.Size.X, hole.Size.Y, hole.Size.Z);
+	// pull the center back so only the tip is buried
+	const pos = result.Position.sub(dir.mul(length * (0.5 - EMBED_FRACTION)));
+	hole.CFrame = CFrame.lookAt(pos, pos.add(dir)).mul(cosmetics.bulletHoleRotationOffset ?? new CFrame());
+	return hole;
+}
+
+export function createBulletHole(result: RaycastResult, cosmetics?: FirearmCosmetics, direction?: Vector3) {
+	const hitPart = result.Instance;
+	if (!hitPart.IsA("BasePart") || !hitPart.CanQuery || hitPart.Transparency >= 1) return;
+	const model = hitPart.FindFirstAncestorOfClass("Model");
+	if (model?.FindFirstChildOfClass("Humanoid") !== undefined) return; // no holes in characters
+
+	const hole = cosmetics?.bulletHoleModel !== undefined
+		? modelHole(result, direction ?? result.Normal.mul(-1), cosmetics)
+		: decalHole(result, cosmetics);
+	if (hole === undefined) return;
+
+	hole.Name = "BulletHole";
+	hole.Anchored = false;
+	hole.CanCollide = false;
+	hole.CanQuery = false;
+	hole.CanTouch = false;
+	hole.Massless = true;
+	tagOwner(hole);
 	hole.Parent = hitPart; // parent first, then weld
 	const weld = new Instance("WeldConstraint");
 	weld.Part0 = hole;

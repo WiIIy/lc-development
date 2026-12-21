@@ -14,4 +14,7 @@ export const IMAGE_IDS = {
 		willSprite: { id: "123272578263877", aspectratio: 593 / 802 },
 		madamSprite: { id: "70619555449505", aspectratio: 593 / 802 },
 	},
+	bulleHoles: {
+		default: "rbxassetid://4784881970",
+	},
 };

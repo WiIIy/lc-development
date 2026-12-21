@@ -4,6 +4,7 @@ import { beingTreatedBy, medicalViewActive } from "client/clientAtoms";
 import { getArmPull, getArmTilt, stepWallPush } from "client/clientutils/wallPush";
 import { RemoteEvents } from "client/network";
 import { isAiming } from "shared/sharedAtoms";
+import { jerrycanArmPitch } from "../items/FireController";
 
 const player = Players.LocalPlayer;
 const camera = Workspace.CurrentCamera;
@@ -127,8 +128,8 @@ export class HeadMovementController implements OnStart, OnRender {
 				armPitch = clampedPitch < 0 ? math.max(clampedPitch, -90) : 0;
 			}
 
-			const rightRotation = CFrame.fromAxisAngle(rightShoulderPitchAxis!, armPitch + getArmTilt("Right"));
-			const leftRotation = CFrame.fromAxisAngle(leftShoulderPitchAxis!, armPitch + getArmTilt("Left"));
+			const rightRotation = CFrame.fromAxisAngle(rightShoulderPitchAxis!, armPitch + getArmTilt("Right") + jerrycanArmPitch("Right"));
+		const leftRotation = CFrame.fromAxisAngle(leftShoulderPitchAxis!, armPitch + getArmTilt("Left") + jerrycanArmPitch("Left"));
 
 			const targetRightC0 = new CFrame(0, 0, getArmPull("Right")).mul(
 				originalRightShoulderC0!.mul(rightRotation),
