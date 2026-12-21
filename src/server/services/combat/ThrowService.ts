@@ -1,7 +1,7 @@
 //src/server/services/combat/ThrowService.ts
 import { OnStart, Service } from "@flamework/core";
 import { CollectionService, Players, ReplicatedStorage, RunService, Workspace } from "@rbxts/services";
-import { Entity, Name } from "@rbxts/jecs";
+import { Entity, Id, Name, pair, TagDiscriminator, Wildcard } from "@rbxts/jecs";
 import { ref } from "@willy/jecs-utils";
 import { RemoteEvents } from "server/network";
 import world from "shared/world";
@@ -18,6 +18,10 @@ import { InventoryService } from "../inventory/InventoryService";
 import { WorldItemService } from "../environment/WorldItemService";
 import { OFFHAND_SLOT } from "shared/data/items/all";
 import { setLighterCap } from "shared/utils/throwable/lighterCap";
+import { FIRE } from "shared/data/settings/fireSettings";
+import { igniteOilNear, pourOil } from "shared/utils/combat/fire/oil";
+import { createFireZone } from "shared/utils/combat/fire/fireZones";
+import { ignite } from "shared/utils/combat/fire/burning";
 
 type Charge = { entity: Entity; started: number; offhand: boolean };
 
@@ -60,9 +64,18 @@ export class ThrowService implements OnStart {
 	private readonly lighterReadyAt = new Map<Entity, number>();
 	private readonly soundOwner = new Map<Entity, Player>(); // walkman entity -> player whose inventory it's in
 
-	private readonly owners = new Map<Entity, Player>();
-	private readonly equipped = new Set<Entity>();
-	private elapsed = 0;
+	// private readonly owners = new Map<Entity, Player>();
+	// private readonly equipped = new Set<Entity>();
+	// private elapsed = 0;
+
+	private readonly fuel = new Map<Entity, number>();
+	private readonly lastPour = new Map<Player, number>();
+	private readonly tilt = new Map<Player, { v: number; at: number }>();
+	private tiltOf(p: Player) {
+		const t = this.tilt.get(p);
+		return t !== undefined && os.clock() - t.at < 1 ? t.v : 0; // stale = upright
+	}
+
 
 	constructor(private readonly inventory: InventoryService, private readonly worldItemService: WorldItemService,) { }
 
@@ -88,10 +101,12 @@ export class ThrowService implements OnStart {
 			(player) =>
 				!this.busy.has(player) &&
 				this.litMolotov(player) === undefined &&
-				!this.litLighters(player).some((i) => !i.offhand), // a lit offhand lighter may stay
+				this.tiltOf(player) <= 0 &&
+				!this.litLighters(player).some((i) => !i.offhand), // a lit offhand lighter may 
+				
 		);
 		this.inventory.registerActionGuard((player, slots) => {
-			if (this.busy.has(player)) return false;
+			if (this.busy.has(player) || this.tiltOf(player) > 0) return false;
 			const lit = this.litMolotov(player);
 			if (lit !== undefined && slots.includes(lit.slot)) return false;
 			for (const l of this.litLighters(player)) {
@@ -105,6 +120,7 @@ export class ThrowService implements OnStart {
 			(player, _e, slot) =>
 				this.busy.has(player) ||
 				this.litMolotov(player)?.slot === slot ||
+				this.tiltOf(player) > 0 ||
 				this.litLighters(player).some((i) => i.slot === slot),
 		);
 		this.inventory.registerSyncListener((player) => task.defer(() => this.publish(player)));
@@ -130,17 +146,26 @@ export class ThrowService implements OnStart {
 			this.charges.delete(player);
 			this.busy.delete(player);
 			this.lighting.delete(player);
+			
 			for (const [e, o] of this.soundOwner) {
 				if (o === player) { this.soundOwner.delete(e); this.stopMusic(e); }
 			}
 		});
 
-		// RunService.Heartbeat.Connect((dt) => {
-		// 	this.elapsed += dt;
-		// 	if (this.elapsed < UPDATE_INTERVAL) return;
-		// 	this.elapsed = 0;
-		// 	this.update();
-		// });
+		RemoteEvents.jerrycanPour.connect((player, tilt) => {
+			if (!typeIs(tilt, "number") || tilt !== tilt) return;
+			tilt = math.clamp(tilt, 0, 1);
+			this.tilt.set(player, { v: tilt, at: os.clock() });
+
+			const char = player.Character;	
+			const item = this.held(player, false);
+			if (char === undefined || item === undefined || item.name !== "Jerrycan") return;
+
+			const now = os.clock();
+			const dt = math.min(now - (this.lastPour.get(player) ?? now - 0.1), 0.25); // server owns dt
+			this.lastPour.set(player, now);
+			this.fuel.set(item.entity, pourOil({ character: char, tilt, dt, fuel: this.fuel.get(item.entity) ?? FIRE.oil.capacity }));
+		});
 	}
 
 	// ------------------------------- queries -------------------------------
@@ -255,6 +280,12 @@ export class ThrowService implements OnStart {
 					const m = this.worldModels.get(entity);
 					if (m !== undefined) {
 						this.showEffects(m, true);
+						if (item.name === "Lighter") {
+							const handle = m.FindFirstChild("handle") as BasePart;
+							createFireZone({ part: handle, radius: FIRE.lighter.radius, burnDuration: FIRE.lighter.stepBurnDuration,
+								attacker, item: "Lighter", ignitesOil: true,
+								isActive: () => world.has(entity, Components.Lit) && handle.Parent !== undefined });
+						}
 						if (item.name === "Lighter") setLighterCap(m, true, false);
 						this.igniteOil(attacker, position);
 					}
@@ -270,6 +301,8 @@ export class ThrowService implements OnStart {
 		const humanoid = model?.FindFirstChildOfClass("Humanoid");
 		if (model === undefined || humanoid === undefined || humanoid.Health <= 0) return;
 
+		if (stats.impact === "firepool") ignite(model, FIRE.molotov.directHitBurn, attacker, itemName);
+		
 		const victimPlayer = Players.GetPlayerFromCharacter(model);
 		if (stats.impact === "stain" && victimPlayer !== undefined) RemoteEvents.screenStain.fire(victimPlayer);
 
@@ -454,7 +487,7 @@ export class ThrowService implements OnStart {
 	private createFirePool(attacker: Entity, position: Vector3, normal: Vector3) {
 		const pool = ReplicatedStorage.LCAssets.effects.particles.Flame.Clone();
 		pool.Name = "FirePool";
-		pool.Size = new Vector3(10, 0.2, 10);
+		pool.Size = new Vector3(FIRE.molotov.poolRadius * 2, 0.2, FIRE.molotov.poolRadius * 2)
 		pool.Color = new Color3(1, 0.3, 0);
 		pool.Material = Enum.Material.Neon;
 		pool.Transparency = 1;
@@ -466,29 +499,31 @@ export class ThrowService implements OnStart {
 		(pool.FindFirstChild("fire") as Sound | undefined)?.Play();
 		(pool.FindFirstChild("glass") as Sound | undefined)?.Play();
 
+		createFireZone({ part: pool, radius: FIRE.molotov.poolRadius, burnDuration: FIRE.molotov.burnDuration,
+		attacker, item: "Molotov", lifetime: FIRE.molotov.poolDuration, ignitesOil: true, destroyPartOnEnd: true });
 
-		const burning = new Map<Model, number>(); // model -> burn end time
-		task.spawn(() => {
-			const started = os.clock();
-			while (os.clock() - started < FIRE_DURATION + BURN_LINGER) {
-				const now = os.clock();
-				if (now - started < FIRE_DURATION) {
-					for (const part of Workspace.GetPartBoundsInBox(pool.CFrame, new Vector3(10, 6, 10))) {
-						const model = humanoidModelOf(part);
-						if (model !== undefined) burning.set(model, now + BURN_LINGER);
-					}
-					this.igniteOil(attacker, pool.Position);
-				} else if (pool.Parent !== undefined) {
-					pool.Destroy();
-				}
-				for (const [model, endsAt] of burning) {
-					if (now > endsAt) burning.delete(model);
-					else this.burn(attacker, model, FIRE_DPS * FIRE_TICK);
-				}
-				task.wait(FIRE_TICK);
-			}
-			pool.Destroy();
-		});
+		// const burning = new Map<Model, number>(); // model -> burn end time
+		// task.spawn(() => {
+		// 	const started = os.clock();
+		// 	while (os.clock() - started < FIRE_DURATION + BURN_LINGER) {
+		// 		const now = os.clock();
+		// 		if (now - started < FIRE_DURATION) {
+		// 			for (const part of Workspace.GetPartBoundsInBox(pool.CFrame, new Vector3(10, 6, 10))) {
+		// 				const model = humanoidModelOf(part);
+		// 				if (model !== undefined) burning.set(model, now + BURN_LINGER);
+		// 			}
+		// 			this.igniteOil(attacker, pool.Position);
+		// 		} else if (pool.Parent !== undefined) {
+		// 			pool.Destroy();
+		// 		}
+		// 		for (const [model, endsAt] of burning) {
+		// 			if (now > endsAt) burning.delete(model);
+		// 			else this.burn(attacker, model, FIRE_DPS * FIRE_TICK);
+		// 		}
+		// 		task.wait(FIRE_TICK);
+		// 	}
+		// 	pool.Destroy();
+		// });
 	}
 
 	private burn(attacker: Entity, model: Model, damage: number) {
@@ -501,15 +536,8 @@ export class ThrowService implements OnStart {
 		else damageNpc(victim, model, damage, { attacker, item: "Molotov" });
 	}
 
-	private igniteOil(attacker: Entity, position: Vector3) {
-		for (const part of CollectionService.GetTagged("OilPuddle")) {
-			if (!part.IsA("BasePart") || part.Position.sub(position).Magnitude > 10) continue;
-			CollectionService.RemoveTag(part, "OilPuddle");
-			const normal = (part.GetAttribute("SurfaceNormal") as Vector3 | undefined) ?? new Vector3(0, 1, 0);
-			const at = part.Position;
-			part.Destroy();
-			this.createFirePool(attacker, at, normal);
-		}
+	private igniteOil(attacker: Entity, position: Vector3, item = "Lighter") {
+		igniteOilNear(position, FIRE.oil.ignitionRadius, attacker, item);
 	}
 
 	// ------------------------------- walkman -------------------------------
@@ -742,4 +770,5 @@ export class ThrowService implements OnStart {
 			if (model.Parent !== undefined && this.carriers.get(entity) === c) c.Position = model.GetPivot().Position;
 		});
 	}
+
 }

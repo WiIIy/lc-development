@@ -28,7 +28,6 @@ import { getOriginalJointC0s } from "../visual/HeadMovementController";
 import world from "shared/world";
 import Components from "shared/components";
 import { Entity } from "@rbxts/jecs";
-import { LimbPoser } from "client/clientutils/medical/limbPose";
 import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
 
 // ---- camera tuning ----

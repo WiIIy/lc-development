@@ -8,6 +8,7 @@ import { server } from "shared/network";
 import Replecs from "@rbxts/replecs";
 import { Entity, Id, Name, pair, TagDiscriminator } from "@rbxts/jecs";
 import { ragdollCharacter } from "../npc/interaction/ragdollCharacter";
+import { lockAccessoryHitboxes } from "../combat/fire/hitbox";
 
 export const FRIENDLY_WILLY_NAME = "FriendlyWilly";
 let template: Model | undefined; // pristine copy, taken before anything mutates/destroys it
@@ -36,6 +37,7 @@ export function setupFriendlyWilly(overrides: MedicalOverrides = {}): Model | un
 	}
 	const hrp = model.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
 	model.PrimaryPart = hrp;
+	lockAccessoryHitboxes(model);
 	const humanoid = model.FindFirstChildOfClass("Humanoid");
 	if (hrp === undefined || humanoid === undefined) {
 		warn(`[setupFriendlyWilly] ${model.GetFullName()} needs a HumanoidRootPart and a Humanoid`);

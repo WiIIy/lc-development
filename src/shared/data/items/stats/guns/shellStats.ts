@@ -1,14 +1,11 @@
-// shared/data/items/stats/shellStats.ts (NEW) every number for A300 shells lives here
+// shared/data/items/stats/guns/shellStats.ts (NEW) every number for A300 shells lives here
 export type WoundEffect = "bullet" | "bleed" | "laceration" | "shrapnel" | "fracture";
 
 export interface FireConfig {
-	tickDamage: number; // burn damage per tick on a burning target
-	tickInterval: number; // seconds between ticks
-	duration: number; // seconds a target keeps burning after the last ignition
-	bits: [number, number]; // min/max fire bits left on the ground
-	bitLifetime: number; // seconds until a bit goes out
-	bitRadius: number; // studs, anything inside is ignited
-	bitTickDamage: number;
+	burnDuration: number; // burn given per pellet hit / to someone stepping on a bit
+	bitChance: number;    // chance a pellet that lands on a surface leaves a fire bit
+	bitLifetime: number;  // 12
+	bitSize: number;      // 1 (studs)
 }
 
 export interface ShellStats {
@@ -27,6 +24,7 @@ export interface ShellStats {
 	stun?: number; // seconds, non-lethal rounds
 	nonlethal?: boolean;
 	wearMultiplier: number; // x wear per shot
+	gravity?: number; // studs/s^2, pellets visibly drop
 }
 
 export const SHELLS: Partial<Record<AmmoType, ShellStats>> = {
@@ -46,10 +44,10 @@ export const SHELLS: Partial<Record<AmmoType, ShellStats>> = {
 		effects: { bleed: 0.3, laceration: 0.15, shrapnel: 0.1 }, wearMultiplier: 1.2,
 	},
 	dragon: {
-		id: "dragon", pattern: "cone", pellets: [1, 1], spread: 0, spreadBias: 0.5,
-		damage: 12, headDamage: 12, range: 22, velocity: 0, coneAngle: 22,
+		id: "dragon", pattern: "rays", pellets: [9, 11], spread: 6, spreadBias: 0.5,
+		damage: 5, headDamage: 7, range: 45, velocity: 120, gravity: 60,
 		effects: {}, wearMultiplier: 1.5,
-		fire: { tickDamage: 6, tickInterval: 0.5, duration: 4, bits: [3, 4], bitLifetime: 5, bitRadius: 2.5, bitTickDamage: 5 },
+		fire: { burnDuration: 5, bitChance: 0.35, bitLifetime: 12, bitSize: 1 },
 	},
 	beanbag: {
 		id: "beanbag", pattern: "slug", pellets: [1, 1], spread: 0.5, spreadBias: 0.5,

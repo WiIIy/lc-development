@@ -1,4 +1,5 @@
-//the settings in gunstats is  to be deprecated. replaced with npcweaponsdata
+// shared/data/items/stats/guns/gunStats.ts
+//this file is from an older version of the project
 import FastCast from "@rbxts/fastcast";
 import { ReplicatedStorage, RunService, Workspace } from "@rbxts/services";
 
@@ -17,6 +18,7 @@ if (RunService.IsServer()) {
 export type BulletType = "7.62" | ".45 ACP" | "Fuel" | "5.56";
 export type FireMode = "SEMI" | "AUTO";
 
+//the settings in gunstats is  to be deprecated. replaced with npcweaponsdata
 //A LOT OF THESE ARENT IN USE ANYMORE AND COME FROM THE OLD CODE. THE ONLY PROPER GUNS RIHT NOW ARE R50 AND VAG73
 // export const tracerFolder = ReplicatedStorage.CAAssets.tracers;
 // export const casingFolder = ReplicatedStorage.CAAssets.casings;

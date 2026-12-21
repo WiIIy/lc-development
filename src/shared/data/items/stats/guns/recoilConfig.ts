@@ -1,3 +1,4 @@
+// shared/data/items/stats/guns/recoilConfig.ts
 import { GUN_STATS } from "../../playerStats/firearm";
 
 export interface RecoilConfig {

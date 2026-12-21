@@ -120,6 +120,8 @@ interface ClientToServerEvents {
 	requestPatientPose(limb: string | undefined): void;
 
 	requestSetAmmoPriority: (order: string[]) => void;
+
+	jerrycanPour: (tilt: number) => void;
 }
 
 interface ServerToClientEvents {

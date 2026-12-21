@@ -1,3 +1,4 @@
+// shared/data/items/stats/guns/playerFirearmCosmetics.ts
 import { ReplicatedStorage } from "@rbxts/services";
 import { PLACEHOLDER_BLTH_ICON } from "../../icons";
 

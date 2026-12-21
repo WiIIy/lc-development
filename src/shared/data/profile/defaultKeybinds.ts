@@ -22,6 +22,7 @@ export enum Action {
 	ThrowMolotov = "ThrowMolotov", //LMB
 	DragCarryRagdoll = "DragCarryRagdoll", //E
 	PourOil = "PourOil", //LMB
+	StopPourOil = "StopPourOil", //LMB
 
 	//gun
 	FireGun = "FireGun", //LMB
@@ -128,6 +129,7 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.ThrowMolotov]: [Enum.UserInputType.MouseButton1],
 	[Action.DragCarryRagdoll]: [Enum.KeyCode.E],
 	[Action.PourOil]: [Enum.UserInputType.MouseButton1],
+	[Action.StopPourOil]: [Enum.UserInputType.MouseButton2],
 	[Action.LightLighter]: [Enum.UserInputType.MouseButton1],
 
 	[Action.WalkmanChangeMode]: [Enum.UserInputType.MouseButton2],

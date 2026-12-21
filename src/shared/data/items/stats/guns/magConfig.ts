@@ -1,3 +1,4 @@
+// shared/data/items/stats/guns/magConfig.ts
 export interface MagConfig {
 	manual: boolean;
 	fillDelay: number;

@@ -43,6 +43,7 @@ import { action } from "@rbxts/jabby/out/vide";
 import { getGunStats } from "shared/data/items/playerStats/firearm";
 import { setBlockOverride, PLAYER_WEAPON_ATTRIBUTE } from "shared/utils/combat/playerAnimations";
 import { getMeleeStats } from "shared/data/items/playerStats/melee";
+import { holdingJerrycan, jerrycanTilt } from "./items/FireController";
 
 // Helper to handle Left/Right modifier key variants seamlessly
 function isModifierActive(keyCode: Enum.KeyCode): boolean {
@@ -294,6 +295,8 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 			isActionAllowedInMode(Action.ThrowItem, mode) &&
 			getThrowTarget() !== undefined
 		) continue;
+		if (holdingJerrycan() && (action === Action.LightAttack || action === Action.HeavyAttack || action === Action.Shove)) continue;
+		if (action === Action.DropItem && jerrycanTilt() > 0) continue;
 		if (action === Action.DropItem && hasLitMolotov()) continue;
 		if (action === Action.QuickReload && !anyMagOut()) continue; // R only loads a round while the mag is out
 

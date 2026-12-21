@@ -1,4 +1,4 @@
-// shared/data/items/infinite.ts
+// shared/data/items/stats/guns/infinite.ts
 import { CollectionService, Workspace } from "@rbxts/services";
 
 export const INFINITE_TAG = "InfiniteItem";

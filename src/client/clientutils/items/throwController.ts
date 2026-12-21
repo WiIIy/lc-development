@@ -19,6 +19,7 @@ import { closeWalkmanMenu, setChargeBar, toggleWalkmanMenu, walkmanMenuHand } fr
 import { MeleeHeavy } from "shared/skills";
 import { watchLoadout } from "../watchLoadout";
 import { setLighterCap } from "shared/utils/throwable/lighterCap";
+import { jerrycanTilt } from "client/controllers/items/FireController";
 
 const TAP_WINDOW = 0.25; // melee throwables: shorter than this is a light attack
 const RELEASE_FALLBACK = 0.2; // used until the release animation has its "release" marker
@@ -59,7 +60,7 @@ function targetFor(offhand: boolean): Target | undefined {
 }
 
 export function mainSwitchBlocked(): boolean {
-	return isLighting() || hasLitMolotov() ||
+	return isLighting() || hasLitMolotov() || jerrycanTilt() > 0 ||
 		(attribute("LitMain") === true && InventoryStore.getHotbarItemName() === "Lighter");
 }
 

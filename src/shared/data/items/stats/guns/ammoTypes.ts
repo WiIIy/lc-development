@@ -1,4 +1,4 @@
-// shared/data/items/stats/ammoTypes.ts  (REPLACES old file)
+// shared/data/items/stats/guns/ammoTypes.ts 
 // new ammo? add it to: global AmmoType, AMMO_TYPES, AMMO_LABEL, all.ts (AMMO_ITEM_NAMES + AMMO_BY_ITEM), a model in ItemAssets
 export const SHELL_TYPES: AmmoType[] = ["dragon", "flechette", "buck", "bird", "beanbag"];
 export const AMMO_TYPES: AmmoType[] = ["45", "5.56", "7.62", ".50", ...SHELL_TYPES];

@@ -6,6 +6,7 @@ import world from "shared/world";
 import { ref } from "@willy/jecs-utils";
 import { getNpcWeapon } from "../npc/attack/getNpcWeapon";
 import { setupWeaponLoadout } from "../npc/attack/npcHeldWeapon";
+import { lockAccessoryHitboxes } from "../combat/fire/hitbox";
 
 const DEFAULT_CONFIG: EvilWillyConfig = {
 	components: [],
@@ -48,6 +49,8 @@ export function setupEvilWilly(config: EvilWillyConfig = DEFAULT_CONFIG) {
 
 	const humanoid = model.FindFirstChildOfClass("Humanoid")!;
 	humanoid.BreakJointsOnDeath = false;
+
+	lockAccessoryHitboxes(model);
 
 	const hrp = model.FindFirstChild("HumanoidRootPart") as BasePart;
 	world.set(entity, Components.Transform, hrp.CFrame);

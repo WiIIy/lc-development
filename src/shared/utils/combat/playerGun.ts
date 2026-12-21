@@ -6,6 +6,7 @@ import { canDamage } from "shared/data/settings/settingRules";
 import { damageNpc, rollStatusEffects, showDamageNumber } from "./damage";
 import { applyNpcDamage } from "shared/utils/npc/attack/damagePlayerTarget";
 import { GUN_STATS } from "shared/data/items/playerStats/firearm";
+import { resolveHitPart } from "./fire/hitbox";
 
 export const getPlayerGunStats = (name: string) => GUN_STATS[name];
 
@@ -25,6 +26,8 @@ export function applyPlayerShotHit(
 	firearm: PlayerGunWeapon["firearm"],
 	itemId: string,
 ) {
+	const part = resolveHitPart(result.Instance);
+	if (part === undefined) return;
 	const model = humanoidModelOf(result.Instance);
 	const humanoid = model?.FindFirstChildOfClass("Humanoid");
 	if (model === undefined || humanoid === undefined) return;
@@ -33,7 +36,7 @@ export function applyPlayerShotHit(
 	const victim = ref.find(victimPlayer ?? model);
 	if (victim === undefined || !canDamage(attacker, victim)) return;
 
-	const limb = result.Instance.Name;
+	const limb = part.Name;
 	const damage = limb === "Head" ? firearm.headDamage : firearm.damage;
 
 	if (victimPlayer !== undefined) {

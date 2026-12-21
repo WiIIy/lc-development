@@ -37,6 +37,7 @@ export function simulate(o: {
 	exclude: Instance[];
 	onStep?: (position: Vector3, velocity: Vector3) => void;
 	onEnd: (hit: RaycastResult | undefined, position: Vector3, velocity: Vector3) => void;
+	maxDistance?: number;
 }) {
 	const params = new RaycastParams();
 	params.FilterType = Enum.RaycastFilterType.Exclude;
@@ -61,6 +62,11 @@ export function simulate(o: {
 			return;
 		}
 		position = position.add(delta);
+		if (o.maxDistance !== undefined && position.sub(o.origin).Magnitude >= o.maxDistance) {
+			connection.Disconnect();
+			o.onEnd(undefined, position, velocity);
+			return;
+		}
 		o.onStep?.(position, velocity);
 		if (elapsed >= MAX_FLIGHT) {
 			connection.Disconnect();

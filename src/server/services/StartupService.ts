@@ -24,6 +24,7 @@ import { Dash, Mark } from "shared/skills";
 import { InventoryService } from "./inventory/InventoryService";
 import { Sprint } from "shared/skills/base/sprint";
 import { reconcileArms } from "server/systems/medical/DisableArm";
+import { lockAccessoryHitboxes } from "shared/utils/combat/fire/hitbox";
 
 interface AnimationValue extends StringValue {
 	WalkAnim: Animation;
@@ -102,6 +103,8 @@ class StartUpService implements OnStart {
 				world.set(playerEntity, Components.Player, plr);
 				world.set(playerEntity, Components.UserId, plr.UserId);
 				charR6.PrimaryPart = charR6.HumanoidRootPart;
+
+				lockAccessoryHitboxes(charR6);
 
 				// const rArmCollidePart = charR6["Right Arm"].Clone();
 				// rArmCollidePart.Name = "Right Arm Collide Part";

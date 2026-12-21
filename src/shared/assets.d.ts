@@ -99,13 +99,19 @@ declare const assets: {
 	"img/icons/debuff/profuse_grey.png": string
 	"img/icons/debuff/shrapnel.png": string
 	"img/icons/debuff/vegetative.png": string
+	"img/icons/food/sandwich.png": string
+	"img/icons/gun/a300.png": string
 	"img/icons/medical/ampoule.png": string
 	"img/icons/medical/bandage.png": string
 	"img/icons/medical/bonesaw.png": string
+	"img/icons/medical/ifak.png": string
 	"img/icons/medical/pincer.png": string
 	"img/icons/medical/splint.png": string
 	"img/icons/medical/suture.png": string
 	"img/icons/medical/tourniquet.png": string
+	"img/icons/throwable/brick.png": string
+	"img/icons/throwable/snowball.png": string
+	"img/icons/throwable/walkman.png": string
 	"sounds/items/firearms/vag73/fire.rbxm": string
 	"sounds/items/firearms/vag73/reload.rbxm": string
 }

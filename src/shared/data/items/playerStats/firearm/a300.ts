@@ -9,7 +9,7 @@ export const A300_STATS: PlayerGunWeapon = {
 		...VAG73_STATS.firearm,
 		damage: 9,
 		headDamage: 14,
-		fireDelay: 0.9,
+		fireDelay: 0.3,
 		automatic: false,
 		soundRadius: 90,
 		ballistics: { velocity: 250, maxDistance: 1000, gravity: new Vector3(0, -1, 0) },

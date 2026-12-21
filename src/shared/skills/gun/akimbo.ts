@@ -19,10 +19,13 @@ import { getMagConfig, SHOTGUN_COCK_TIME } from "shared/data/items/stats/guns/ma
 import {
 	buildPattern, ejectName, getMuzzleCount, MAX_HOLES, MAX_VISUAL_PELLETS, muzzleCF,
 } from "shared/utils/akimbo/shotPattern";
-import { breathHit, spawnBreathFx, spawnFireBits, stunIfNeeded } from "shared/utils/akimbo/shotgunFire";
+// import { breathHit, spawnBreathFx, spawnFireBits, stunIfNeeded } from "shared/utils/akimbo/shotgunFire";
 import { PLAYER_FIREARM_COSMETICS } from "shared/data/items/stats/guns/playerFirearmCosmetics";
 import { getShell, effectChances } from "shared/data/items/stats/guns/shellStats";
 import { BROKEN_BLOCKS_FIRE, wearPerShot } from "shared/data/items/wear";
+import { SHELL_COSMETICS } from "shared/data/items/stats/guns/shellCosmetics";
+import { fireFlare } from "shared/utils/combat/fire/flare";
+import { firePellet, stunIfNeeded } from "shared/utils/akimbo/shellFire";
 
 @SkillDecorator
 export class Akimbo extends Skill {
@@ -79,6 +82,15 @@ export class Akimbo extends Skill {
 		const head = character.FindFirstChild("Head") as BasePart | undefined;
 		if (head === undefined) return;
 		const dir = direction.Unit;
+
+		if (gun.name === "Flare") {
+			fireFlare({ attacker: playerEntity, character, origin: head.Position.add(dir.mul(1.5)), dir, item: gun.name });
+			const stim = world.entity();
+			world.set(stim, Components.Stimulus, { stimulusType: "gunshot", channel: "auditory", position: head.Position, strength: stats.soundRadius, sender: player });
+			ServerContext.InventoryService?.updateClientInventory(player);
+			return;
+		}
+
 		const useSeed = typeIs(seed, "number") && seed === seed ? math.floor(seed) : math.random(1, 1000000000);
 		const range = shell?.range ?? stats.range;
 		const rays = buildPattern(gun.name, shell, dir, useSeed).filter((_, i) => i < rounds || shell !== undefined);
@@ -86,7 +98,7 @@ export class Akimbo extends Skill {
 		const params = new RaycastParams();
 		params.FilterType = Enum.RaycastFilterType.Exclude;
 		params.FilterDescendantsInstances = [character];
-		const cosmetics = PLAYER_FIREARM_COSMETICS[gun.name];
+		const cosmetics = { ...PLAYER_FIREARM_COSMETICS[gun.name], ...(shell !== undefined ? SHELL_COSMETICS[shell.id] : {}) };
 		const gunStats = getPlayerGunStats(gun.name);
 
 		// per pellet damage and wound chances come from the shell, everything else from the gun
@@ -97,18 +109,30 @@ export class Akimbo extends Skill {
 
 		const model = getHandModel(character, gun.name, gun.offhand);
 		const handle = model !== undefined ? getHandle(model) : undefined;
-		const breath = shell?.pattern === "cone";
+		// const breath = shell?.pattern === "cone";
 
 		// ---- damage ----
 		const results: (RaycastResult | undefined)[] = [];
-		if (breath && shell !== undefined) {
-			const rawMuzzle = handle !== undefined ? muzzleCF(handle, 0, gun.name) : undefined;
-			const origin = rawMuzzle !== undefined ? clipToView(head.Position, rawMuzzle.Position, [character]) : head.Position;
-			breathHit({ attacker: playerEntity, character, origin, dir, shell, item: gun.name });
-			spawnFireBits({ attacker: playerEntity, origin, dir, shell, item: gun.name });
-		} else {
+		// if (breath && shell !== undefined) {
+		// 	const rawMuzzle = handle !== undefined ? muzzleCF(handle, 0, gun.name) : undefined;
+		// 	const origin = rawMuzzle !== undefined ? clipToView(head.Position, rawMuzzle.Position, [character]) : head.Position;
+		// 	breathHit({ attacker: playerEntity, character, origin, dir, shell, item: gun.name });
+		// 	spawnFireBits({ attacker: playerEntity, origin, dir, shell, item: gun.name });
+		// } 
+		// else {
 			rays.forEach((ray, i) => {
 				const origin = head.Position.add(ray.originOffset);
+				if (shell?.gravity !== undefined) {
+					firePellet({
+						attacker: playerEntity, character, origin, dir: ray.dir, shell, item: gun.name,
+						onHit: (hit) => {
+							if (firearm !== undefined && gunStats !== undefined) applyPlayerShotHit(playerEntity, hit, firearm, gunStats.id);
+							stunIfNeeded(hit, shell!);
+						},
+					});
+					return;
+				}
+
 				const result = Workspace.Raycast(origin, ray.dir.mul(range), params);
 				results[i] = result;
 				if (result === undefined) return;
@@ -116,32 +140,33 @@ export class Akimbo extends Skill {
 				if (shell !== undefined) stunIfNeeded(result, shell);
 				if (i < MAX_HOLES) asShotOwner(player.UserId, () => createBulletHole(result, cosmetics));
 			});
-		}
+		// }
 
 		// ---- visuals for everyone else ----
 		if (handle !== undefined) {
 			asShotOwner(player.UserId, () => {
 				if (handle.FindFirstChild("FirearmSounds") === undefined) installFirearmSounds(handle, cosmetics);
 				playFirearmSound(handle, "fire");
-				for (let m = 0; m < (breath ? 1 : math.min(muzzles, rounds)); m++) {
-					const cf = muzzleCF(handle, m, gun.name);
-					if (breath) spawnBreathFx(handle, cf);
-					else spawnMuzzleEffects(handle, cf, cosmetics);
-					if (!breath) ejectCasing(handle, cosmetics, ejectName(m, gun.name));
-				}
+				// for (let m = 0; m < (breath ? 1 : math.min(muzzles, rounds)); m++) {
+				// 	const cf = muzzleCF(handle, m, gun.name);
+				// 	if (breath) spawnBreathFx(handle, cf);
+				// 	else spawnMuzzleEffects(handle, cf, cosmetics);
+				// 	if (!breath) ejectCasing(handle, cosmetics, ejectName(m, gun.name));
+				// }
 			});
-			if (!breath) {
 				rays.forEach((ray, i) => {
 					if (i >= MAX_VISUAL_PELLETS) return;
 					const origin = head.Position.add(ray.originOffset);
-					const target = results[i]?.Position ?? origin.add(ray.dir.mul(range));
+					const ballistic = shell?.gravity !== undefined;
+					const target = ballistic ? origin.add(ray.dir.mul(range)) : (results[i]?.Position ?? origin.add(ray.dir.mul(range)));
+					// const target = results[i]?.Position ?? origin.add(ray.dir.mul(range));
 					const muzzlePos = clipToView(head.Position, muzzleCF(handle, ray.muzzle, gun.name).Position, [character]);
 					launchVisualBullet({
+						gravity: ballistic ? new Vector3(0, -shell!.gravity!, 0) : stats.gravity,
 						character, muzzle: muzzlePos, target, cosmetics,
-						velocity: shell?.velocity ?? stats.velocity, maxDistance: range, gravity: stats.gravity, owner: player.UserId,
+						velocity: shell?.velocity ?? stats.velocity, maxDistance: range, owner: player.UserId,
 					});
 				});
-			}
 		}
 
 		const stim = world.entity();
