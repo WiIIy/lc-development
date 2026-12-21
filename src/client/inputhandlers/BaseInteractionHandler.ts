@@ -21,6 +21,7 @@ import { predictEquip, toggleHand } from "client/clientutils/heldItem";
 import { ALL_PROPS, ALL_ITEMS, DRONE_ITEM, ALL_STACKABLE_ITEMS } from "shared/data/items/all";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { Sprint } from "shared/skills/base/sprint";
+import { ownerModelOf } from "shared/utils/combat/limbOwner";
 
 export const BaseInteractionHandlers: Partial<
 	Record<Action, (char: Character, input: InputObject, active: boolean) => void>
@@ -120,5 +121,16 @@ export const BaseInteractionHandlers: Partial<
 		) {
 			predictEquip(target.Name);
 		}
+	},
+	[Action.TestSwitchArm]: (_char, _input, active) => {
+		if (!active) return;
+		const me = Players.LocalPlayer.Character;
+		const cam = Workspace.CurrentCamera!;
+		const params = new RaycastParams();
+		params.FilterType = Enum.RaycastFilterType.Exclude;
+		params.FilterDescendantsInstances = me ? [me] : [];
+		const hit = Workspace.Raycast(cam.CFrame.Position, cam.CFrame.LookVector.mul(20), params);
+		const target = hit && ownerModelOf(hit.Instance);
+		if (target) RemoteEvents.switchLeftArm.fire(target);
 	},
 };

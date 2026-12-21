@@ -144,6 +144,6 @@ export const UIHandlers: Partial<Record<Action, (char: Character, input: InputOb
 	[Action.SeeEnemyHidingSpots]: (char, input, active) => {
 		if (!active) return;
 
-		getCoverSpotsInRadius(Players.LocalPlayer, undefined);
+		// getCoverSpotsInRadius(Players.LocalPlayer, undefined);
 	},
 };

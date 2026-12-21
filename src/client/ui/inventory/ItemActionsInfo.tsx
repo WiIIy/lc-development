@@ -167,6 +167,22 @@ export function ItemActionsInfo(): Element {
 				}
 			}
 
+			// bare hands: show the general guides
+			const bare = heldItem === undefined || heldItem === "fists";
+			if (bare && !anyOut) {
+				const has = (pred: (a: ActionDisplayData) => boolean) => newActions.some(pred);
+
+				// hovering someone already added a (possibly live-updating) medical menu entry, so skip it then
+				// if (!has((a) => a.name.find("medical menu")[0] !== undefined)) {
+				// 	newActions.push({ key: getDisplayStringForAction(Action.MedicalView), name: "medical menu" });
+				// }
+				// // // pointing at something interactable already added "Interact"/"Push"/"Pull"/"Sit"
+				// // if (!has((a) => a.key === interactKeyString)) {
+				// // 	newActions.push({ key: interactKeyString, name: "interact" });
+				// // }
+				newActions.push({ key: "L", name: "binds list" });
+			}
+
 			const currentJson = HttpService.JSONEncode(newActions);
 			if (currentJson !== lastStateJson.current) {
 				lastStateJson.current = currentJson;

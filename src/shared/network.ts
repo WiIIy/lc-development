@@ -122,6 +122,7 @@ interface ClientToServerEvents {
 	requestSetAmmoPriority: (order: string[]) => void;
 
 	jerrycanPour: (tilt: number) => void;
+	switchLeftArm: (target: Model) => void;
 }
 
 interface ServerToClientEvents {

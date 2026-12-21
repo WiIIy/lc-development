@@ -52,7 +52,7 @@ export const FIRE = {
 		maxParts: 400,
 		lifetime: 90,
 		connectGap: 0.75,
-		chainDelay: 0.5,
+		chainDelay: 0.2,
 		burnTime: 8,
 		burnDuration: 3,
 		ignitionRadius: 2,

@@ -21,7 +21,8 @@ export function prepareItemModel(item: Model) {
 /** Welds item.handle to the hand's arm. Safe to call again to switch hands. */
 export function weldItemToHand(item: Model, character: Model, hand: Hand, role?: OffhandRole): boolean {
 	const handle = item.FindFirstChild("handle");
-	const arm = character.FindFirstChild(hand === "Right" ? "Right Arm" : "Left Arm");
+	const arm = activeArmOf(character, hand);
+	if (handle === undefined || !handle.IsA("BasePart") || arm === undefined) return false;
 	// print(handle, arm);
 	if (handle === undefined || !handle.IsA("BasePart") || arm === undefined || !arm.IsA("BasePart")) return false;
 
@@ -41,4 +42,14 @@ export function weldItemToHand(item: Model, character: Model, hand: Hand, role?:
 	motor.C0 = c0 ? c0 : new CFrame(0, 0, 0);
 	motor.Parent = handle;
 	return true;
+}
+
+/** the arm actually attached to this character's shoulder right now (follows arm swaps) */
+export function activeArmOf(character: Model, hand: Hand): BasePart | undefined {
+	const name = hand === "Right" ? "Right" : "Left";
+	const motor = character.FindFirstChild("Torso")?.FindFirstChild(`${name} Shoulder`);
+	if (motor?.IsA("Motor6D") && motor.Part1?.IsA("BasePart")) return motor.Part1;
+
+	const arm = character.FindFirstChild(`${name} Arm`);
+	return arm?.IsA("BasePart") ? arm : undefined;
 }

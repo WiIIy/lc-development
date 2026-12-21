@@ -6,6 +6,7 @@ import { isHoldingThrow } from "shared/sharedAtoms";
 import { ALL_FIREARMS, ALL_MELEE_WEAPONS } from "shared/data/items/all";
 import { ItemAssets } from "shared/data/items/modelassets";
 import {
+	activeArmOf,
 	CLIENT_CLONE_ATTRIBUTE,
 	HELD_HAND_ATTRIBUTE,
 	prepareItemModel,
@@ -296,7 +297,8 @@ function clones(): Model[] {
 }
 
 function cloneInHand(hand: Hand): Model | undefined {
-	const arm = player.Character?.FindFirstChild(hand === "Right" ? "Right Arm" : "Left Arm");
+	const character = player.Character;
+	const arm = character !== undefined ? activeArmOf(character, hand) : undefined;
 	return clones().find((m) => {
 		const grip = m.FindFirstChild("handle")?.FindFirstChild("ItemGrip") as Motor6D | undefined;
 		return grip !== undefined && grip.Part0 === arm && m.Name !== "TempLighter";
@@ -465,9 +467,14 @@ player.CharacterAdded.Connect((character) => {
 });
 
 function handOfModel(m: Model): Hand | undefined {
+	const character = player.Character;
 	const grip = m.FindFirstChild("handle")?.FindFirstChild("ItemGrip") as Motor6D | undefined;
-	if (grip === undefined) return undefined;
-	return grip.Part0?.Name === "Left Arm" ? "Left" : grip.Part0?.Name === "Right Arm" ? "Right" : undefined;
+	if (grip === undefined || character === undefined) return undefined;
+	const part = grip.Part0;
+	if (part === undefined) return undefined;
+	if (part === activeArmOf(character, "Left")) return "Left";
+	if (part === activeArmOf(character, "Right")) return "Right";
+	return undefined;
 }
 
 export function checkLoadout() {

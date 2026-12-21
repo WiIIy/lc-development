@@ -4,14 +4,16 @@ import React from "@rbxts/react";
 // eslint-disable-next-line prettier/prettier
 const every_bind_ever: string[] = [
 	"Tab - Inventory",
-	"Lmb - Light/Fire/Throw",
-	"Rmb - Heavy/Aim/Throwmode",
+	"Lmb - Use left/Fire/Light",
+	"Rmb - Use Right/Aim/Heavy",
 	"R - Parry/Insert Bullet",
 	"E - Interact",
 	"Q - Shove",
 	"G - Drop Item",
 	"X - Mag out",
 	"C - Mag in",
+	"T - Throw",
+	"Y - Medical Menu",
 	"V - Switch arms",
 	"B - Yell",
 	"Space - Dash",
@@ -21,7 +23,7 @@ const every_bind_ever: string[] = [
 	"0 - KillBind",
 	"Z - Mark",
 
-	"K - Commands",
+	"K - Chat Commands",
 	// "M   - GameMenu",
 	// "C   - Commands",
 	// "G   - Grenade",

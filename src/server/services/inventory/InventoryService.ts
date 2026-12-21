@@ -31,7 +31,7 @@ import { findItemBySlot, findFirstEmptySlotIndex } from "shared/utils/profile/fi
 import { FIREARM_SETTINGS } from "shared/data/items/stats/guns/gunStats";
 import { createEmptyItem } from "shared/utils/profile/createEmptyItem";
 import { AccessoryService } from "../player/AccessoryService";
-import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
+import { activeArmOf, HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
 import {
 	applyLimbMovement,
 	CRUTCH_HAND_ATTRIBUTE,
@@ -1038,4 +1038,5 @@ export class InventoryService implements OnStart {
 				this.dropSlot(player, "H" + profile.Data.currentSlot);
 		}
 	}
+
 }

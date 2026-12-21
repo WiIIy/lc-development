@@ -10,6 +10,7 @@ import {
 	CLIENT_CLONE_ATTRIBUTE,
 	prepareItemModel,
 	weldItemToHand,
+	activeArmOf,
 } from "shared/data/items/weldItems";
 import assets from "shared/assets";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
@@ -32,6 +33,8 @@ const UNIVERSAL_IDLE: { right: string; left?: string } = {
 	right: assets["anims/character/holdingItem.rbxm"],
 	left: assets["anims/character/holdingItem_left.rbxm"],
 };
+
+const gripArm = (m: Model) => (m.FindFirstChild("handle")?.FindFirstChild("ItemGrip") as Motor6D | undefined)?.Part0;
 
 let idleCurrent: AnimationTrack | undefined;
 
@@ -125,6 +128,16 @@ export function watchCharacter(character: Model) {
 	for (const attr of ["OffhandItem", "OffhandRole", "CrutchHand"]) {
 		character.GetAttributeChangedSignal(attr).Connect(updateHeldItem);
 	}
+	const hookTorso = (torso: Instance) => {
+		torso.ChildAdded.Connect((c) => {
+			if (c.IsA("Motor6D") && (c.Name === "Left Shoulder" || c.Name === "Right Shoulder")) {
+				task.defer(updateHeldItem);
+			}
+		});
+	};
+	const torso = character.FindFirstChild("Torso");
+	if (torso) hookTorso(torso);
+	else character.ChildAdded.Connect((c) => c.Name === "Torso" && hookTorso(c));
 	updateHeldItem();
 }
 
@@ -231,7 +244,8 @@ function syncHeldModel(character: Model, desired: string | undefined, handSide: 
 		held.character === character &&
 		held.name === desired &&
 		held.hand === handSide &&
-		held.model.Parent === character;
+		held.model.Parent === character &&
+		gripArm(held.model) === activeArmOf(character, handSide);
 	if (upToDate || (held === undefined && desired === undefined)) return;
 
 	held?.model.Destroy();
@@ -262,7 +276,8 @@ function syncOffhandModel(character: Model, mainHand: Hand) {
 		heldOff.character === character &&
 		heldOff.name === desired &&
 		heldOff.hand === side &&
-		heldOff.model.Parent === character;
+		heldOff.model.Parent === character &&
+		gripArm(heldOff.model) === activeArmOf(character, side);
 	if (upToDate || (heldOff === undefined && desired === undefined)) return;
 
 	heldOff?.model.Destroy();
