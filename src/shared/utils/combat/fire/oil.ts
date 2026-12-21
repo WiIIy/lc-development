@@ -159,6 +159,28 @@ function spawnFlame(oil: BasePart): BasePart {
 	return flame;
 }
 
+const FADE_TIME = 1.5;
+const FADE_STEPS = 15;
+
+//gradually shrinks fire particles before disappearing
+function shrinkParticles(root: Instance) {
+	const emitters = root
+		.GetDescendants()
+		.filter((d): d is ParticleEmitter => d.IsA("ParticleEmitter"))
+		.map((emitter) => ({ emitter, size: emitter.Size }));
+
+	for (let i = 1; i <= FADE_STEPS; i++) {
+		task.wait(FADE_TIME / FADE_STEPS);
+		if (root.Parent === undefined) return;
+		const scale = 1 - i / FADE_STEPS;
+		for (const { emitter, size } of emitters) {
+			emitter.Size = new NumberSequence(
+				size.Keypoints.map((k) => new NumberSequenceKeypoint(k.Time, k.Value * scale, k.Envelope * scale)),
+			);
+		}
+	}
+}
+
 export function igniteOil(part: BasePart, attacker: Entity, item: string) {
 	if (burning.has(part) || part.Parent === undefined) return;
 	burning.add(part);
@@ -169,10 +191,7 @@ export function igniteOil(part: BasePart, attacker: Entity, item: string) {
 	const flame = spawnFlame(part);
 	// whichever goes first takes the other with it
 	flame.Destroying.Once(() => part.Destroy());
-	part.Destroying.Once(() => {
-		burning.delete(part);
-		flame.Destroy();
-	});
+	part.Destroying.Once(() => burning.delete(part));
 
 	createFireZone({
 		part: flame,
@@ -186,6 +205,7 @@ export function igniteOil(part: BasePart, attacker: Entity, item: string) {
 	task.delay(OIL.chainDelay, () => {
 		for (const n of neighbours(part)) igniteOil(n, attacker, item);
 	});
+	task.delay(math.max(0, OIL.burnTime - FADE_TIME), () => shrinkParticles(flame));
 }
 
 /** contact point: lights every puddle within radius, the chain does the rest */
