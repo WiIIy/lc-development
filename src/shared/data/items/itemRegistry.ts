@@ -2,7 +2,13 @@
 import { Akimbo } from "shared/skills/gun/akimbo";
 import { ALL_FIREARMS, ALL_MELEE_WEAPONS } from "./all";
 import { SkillClass } from "./SkillRegistry";
-import { DEFAULT_THROW_DAMAGE, registerGeneratedThrowables, THROW_CONFIG, THROWABLE_STATS, ThrowStats } from "./playerStats/throwable";
+import {
+	DEFAULT_THROW_DAMAGE,
+	registerGeneratedThrowables,
+	THROW_CONFIG,
+	THROWABLE_STATS,
+	ThrowStats,
+} from "./playerStats/throwable";
 
 export type HandRequirement =
 	| "OneHanded" // Default: works normally in 1 arm
@@ -54,7 +60,7 @@ const RAW_ITEMS: Record<string, RawItemConfig> = {
 	Vag73: { displayName: "Gerasimenko Vag73", canBeDualWielded: true },
 
 	// Exceptions stand out immediately
-	M10: { displayName: "HAL M10", handRequirement: "OneHandedPenalty", canBeDualWielded: true },
+	M10: { displayName: "HAL M10", handRequirement: "OneHanded", canBeDualWielded: true },
 	Fireaxe: { handRequirement: "OneHandedPenalty", canBeCrutch: true },
 	R50: { displayName: "H&J R50", handRequirement: "TwoHandedRequired", canBeCrutch: true },
 	Sledgehammer: { canBeCrutch: true, handRequirement: "TwoHandedRequired" },
