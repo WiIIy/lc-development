@@ -30,20 +30,33 @@ export function syncBandages(character: Model | undefined, effects: StatusEffect
 		if (limb === undefined) continue;
 
 		// swap for ItemAssets.BandageWrap if you make a proper model
-		const wrap = new Instance("Part");
-		wrap.Name = "BandageWrap";
-		wrap.Size = new Vector3(1.05, 0.4, 1.05);
-		wrap.Color = Color3.fromRGB(232, 226, 208);
-		wrap.Material = Enum.Material.Fabric;
-		wrap.CanCollide = false;
-		wrap.CanQuery = true; //for mirroring
-		wrap.CanTouch = false;
-		wrap.Massless = true;
-		wrap.CFrame = limb.CFrame.mul(new CFrame(0, s.wound!.y, 0)); // offset by wound height
-		const weld = new Instance("WeldConstraint");
-		weld.Part0 = limb;
-		weld.Part1 = wrap;
-		weld.Parent = wrap;
+		const makeBand = (y: number, width: number) => {
+			const band = new Instance("Part");
+			band.Name = "BandageWrap";
+			band.Size = new Vector3(width, 0.25, width);
+			band.Color = Color3.fromRGB(232, 226, 208);
+			band.Material = Enum.Material.Fabric;
+			band.CanCollide = false;
+			band.CanQuery = true; // for mirroring
+			band.CanTouch = false;
+			band.Massless = true;
+			band.CFrame = limb.CFrame.mul(new CFrame(0, y, 0));
+			const weld = new Instance("WeldConstraint");
+			weld.Part0 = limb;
+			weld.Part1 = band;
+			weld.Parent = band;
+			return band;
+		};
+
+		let wrap: Part;
+		if (s.splintSide !== undefined) {
+			// two bands over the splint. Widen if the splint pokes through
+			wrap = makeBand(0.2, 1.05);
+			makeBand(-0.6, 1.05).Parent = wrap; // destroyed together
+		} else {
+			wrap = makeBand(s.wound!.y, 1.05);
+			wrap.Size = new Vector3(1.05, 0.4, 1.05);
+		}
 		wrap.Parent = character;
 		mine.set(key, wrap);
 	}

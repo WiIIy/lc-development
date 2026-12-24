@@ -13,6 +13,7 @@ const LIMBS = new Set<string>(["Left Arm", "Right Arm", "Left Leg", "Right Leg"]
 
 export function makeWound(effect: string, bodyPart: string | undefined): WoundData | undefined {
 	if (bodyPart === undefined || !WOUNDING.has(effect) || !LIMBS.has(bodyPart)) return undefined;
+	if (effect === "Fracture") return { side: "Front", y: -0.2, deep: true };
 	return {
 		side: SIDES[math.random(0, SIDES.size() - 1)],
 		y: WOUND_Y_MIN + math.random() * (WOUND_Y_MAX - WOUND_Y_MIN),
@@ -21,6 +22,7 @@ export function makeWound(effect: string, bodyPart: string | undefined): WoundDa
 
 /** [position, outward normal] in the limb part's local space */
 export function woundLocal(w: WoundData): [Vector3, Vector3] {
+	if (w.deep === true) return [new Vector3(0, w.y, 0), Vector3.zero];
 	if (w.side === "Right") return [new Vector3(0.52, w.y, 0), new Vector3(1, 0, 0)];
 	if (w.side === "Left") return [new Vector3(-0.52, w.y, 0), new Vector3(-1, 0, 0)];
 	return [new Vector3(0, w.y, -0.52), new Vector3(0, 0, -1)];

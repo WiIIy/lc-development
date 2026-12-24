@@ -10,7 +10,8 @@ type DebuffId =
 	| "Laceration"
 	| "Bullet"
 	| "Shrapnel"
-	| "Vegetative";
+	| "Vegetative"
+	| "Pain";
 
 /** "Both Eyes" is a wire-only pseudo part: the server expands it into a Left Eye + Right Eye effect */
 type DebuffBodyPart =

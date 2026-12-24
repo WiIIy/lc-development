@@ -24,6 +24,7 @@ export class ViewmodelController implements OnStart, OnRender {
 	private readonly fov = 90;
 
 	private armBase = new Map<Motor6D, CFrame>();
+	// private lARm ?: BasePart;
 
 	private cleanupWatch?: () => void;
 
@@ -68,6 +69,7 @@ export class ViewmodelController implements OnStart, OnRender {
 		this.character = character;
 		this.head = r6.Head;
 		this.torso = r6.Torso;
+		// this.lARm = r6["Left Arm"]
 
 		const [, startYaw] = r6.HumanoidRootPart.CFrame.ToOrientation();
 		this.yaw = startYaw;
@@ -83,6 +85,11 @@ export class ViewmodelController implements OnStart, OnRender {
 	onRender(dt: number): void {
 		const head = this.head;
 		const torso = this.torso;
+		// const lArm = this.lARm;
+		// if (lArm){
+		// 	lArm.LocalTransparencyModifier = 0.5;
+		// }
+		
 		if (head === undefined || torso === undefined || head.Parent === undefined) return;
 
 		// ViewmodelController.ts: update the medical branch (import medicalCam only, drop MEDICAL_CAM_OFFSET)

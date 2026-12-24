@@ -123,6 +123,9 @@ interface ClientToServerEvents {
 
 	jerrycanPour: (tilt: number) => void;
 	switchLeftArm: (target: Model) => void;
+
+	requestPlaceSplint: (bodyPart: string, side: string) => void;
+	requestAbortSplint: (cancelled: boolean) => void;
 }
 
 interface ServerToClientEvents {

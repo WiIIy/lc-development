@@ -9,12 +9,16 @@ import {
 	bandageSpinAtom,
 	medicalDragItem,
 	interventionPatient,
+	medicalWarningAtom,
+	unsecuredSplintAtom,
 } from "client/clientAtoms";
 import { useAtomValue } from "../hooks/useAtomValue";
 import { UICONSTS } from "../Uistyle";
 import { createDragGhost } from "../inventory/DragGhost";
 import { ITEM_ICON_MAP, PLACEHOLDER_BLTH_ICON } from "shared/data/items/icons";
 import { Action, KEYBINDS } from "shared/data/profile/defaultKeybinds";
+import { tryExitMedicalView } from "client/clientutils/medical/splintClient";
+import { RemoteEvents } from "client/network";
 
 // always shown, whether or not you own them (testing). Only Bandage does anything so far.
 const MEDICAL_ICONS = ["Splint", "Tourniquet", "Bandage", "Gauze", "Suture", "Bonesaw", "Stem"];
@@ -180,6 +184,8 @@ export function MedicalMenu(): Element {
 	const look = useAtomValue(medicalLookAround);
 
 	const healing = useAtomValue(interventionPatient) !== undefined;
+	const unsecured = useAtomValue(unsecuredSplintAtom);
+	const warning = useAtomValue(medicalWarningAtom);
 	
 	return (
 		<frame key="MedicalMenu" Size={UDim2.fromScale(1, 1)} BackgroundTransparency={1}>
@@ -226,13 +232,41 @@ export function MedicalMenu(): Element {
 				BackgroundTransparency={1}
 			>
 				<uigridlayout CellSize={healing ? new UDim2(0.5, -3, 1, 0) : new UDim2(0.5, -3, 0.5, -3)}  CellPadding={UDim2.fromOffset(6, 6)} SortOrder={Enum.SortOrder.LayoutOrder} />
-				<ControlButton text="Back" onClick={() => medicalViewActive(false)} />
+				<ControlButton text="Back" onClick={tryExitMedicalView} />
 				{!healing && <ControlButton text={sitting ? "Stand" : "Sit"} onClick={() => medicalSitting(!medicalSitting())} />}
 				<ControlButton text="Look Around" on={look} onClick={() => medicalLookAround(!medicalLookAround())} />
 				{!healing && <ControlButton text="Reset Arms" onClick={() => medicalResetNonce(medicalResetNonce() + 1)} />}
 			</frame>
 
 			<KeybindList />
+
+			{/*Unsecured Warning*/}
+			{unsecured && (
+				<frame key="CancelSplint" Size={UDim2.fromScale(0.2, 0.045)} AnchorPoint={new Vector2(1, 1)} Position={UDim2.fromScale(0.985, 0.86)} BackgroundTransparency={1}>
+					<textbutton
+						Size={UDim2.fromScale(1, 1)}
+						Text="Cancel Splint"
+						TextColor3={new Color3(1, 1, 1)}
+						BackgroundColor3={Color3.fromRGB(111, 36, 37)}
+						Event={{ MouseButton1Click: () => RemoteEvents.requestAbortSplint.fire(true) }}
+					>
+						<uicorner CornerRadius={new UDim(0, 4)} />
+					</textbutton>
+				</frame>
+			)}
+			{warning !== undefined && (
+				<textlabel
+					Size={UDim2.fromScale(0.5, 0.05)}
+					AnchorPoint={new Vector2(0.5, 1)}
+					Position={UDim2.fromScale(0.5, 0.9)}
+					BackgroundTransparency={1}
+					TextColor3={Color3.fromRGB(255, 90, 90)}
+					TextStrokeTransparency={0.4}
+					TextScaled
+					Text={warning}
+				/>
+			)}
+
 			<BandageSpin />
 		</frame>
 	);

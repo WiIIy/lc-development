@@ -19,6 +19,8 @@ import { ItemAssets } from "shared/data/items/modelassets";
 import { prepareItemModel, weldItemToHand } from "shared/data/items/weldItems";
 import { EQUIPPED_CLONE_ATTRIBUTE } from "shared/utils/npc/attack/npcHeldWeapon";
 import { InventoryService } from "../inventory/InventoryService";
+import { syncSplints } from "server/systems/medical/SplintModels";
+import { SPLINT_HEAL_DURATION, SPLINT_USELESS_DURATION } from "shared/data/medical/splintData";
 
 const LOG_MAX = 50;
 const POLL = 0.25;
@@ -145,7 +147,7 @@ export class MedicalService implements OnStart, OnTick {
 
 	// ---------- logging ----------
 
-	private emit(text: string) {
+	public emit(text: string) {
 		const entry: MedicalLogEntry = { time: os.time(), text };
 		this.logEntries.push(entry);
 		if (this.logEntries.size() > LOG_MAX) this.logEntries.remove(0);
@@ -189,13 +191,14 @@ export class MedicalService implements OnStart, OnTick {
 	}
 
 	/** every write in this service goes through here */
-	private writeEffects(e: Entity, list: StatusEffect[], reason: ChangeReason, actor?: Player) {
+	public writeEffects(e: Entity, list: StatusEffect[], reason: ChangeReason, actor?: Player) {
 		if (!this.snapshots.has(e)) this.snapshots.set(e, world.get(e, Components.ActiveStatusEffects) ?? []);
 		this.writing = true;
 		world.set(e, Components.ActiveStatusEffects, list); // observer runs inside this call and sees writing = true
 		this.writing = false;
 		reconcileArms(e);
 		syncBandages(world.get(e, Components.Humanoid)?.Parent as Model | undefined, list);
+		syncSplints(world.get(e, Components.Humanoid)?.Parent as Model | undefined, list);
 		
 		// const plr = world.get(e, Components.Player);
 		this.afterEffectsChanged(e);
@@ -241,7 +244,7 @@ export class MedicalService implements OnStart, OnTick {
 		this.writeEffects(e, Next, "removed", player);
 	}
 
-	private resolveTarget(player: Player, target: MedicalTarget, quiet = false): Entity | undefined {
+	public resolveTarget(player: Player, target: MedicalTarget, quiet = false): Entity | undefined {
 		if (target === "self") {
 			const playerEntity = ref.find(player);
 			if (playerEntity === undefined && !quiet) warn(`[MedicalService] no entity for ${player.Name}`);
@@ -309,17 +312,23 @@ export class MedicalService implements OnStart, OnTick {
 	private treatWound(player: Player, item: string, effect: string, bodyPart: string) {
 		if (!typeIs(item, "string") || !typeIs(effect, "string") || !typeIs(bodyPart, "string")) return;
 		if (item !== "Bandage") return; // other items aren't wired yet
-		if (effect !== "Bleeding" && effect !== "ProfuseBleeding" && effect !== "Laceration") return;
+		if (effect !== "Bleeding" && effect !== "ProfuseBleeding" && effect !== "Laceration" && effect !== "Fracture" && effect !== "Splint") return;
 		const e = this.intervention.isHealing(player)
 			? this.intervention.getPatientEntity(player)
 			: this.resolveTarget(player, "self");
 		if (e === undefined) return;
 		const list = world.get(e, Components.ActiveStatusEffects) ?? [];
-		const hit = (s: StatusEffect) => s.id === effect && (s.bodyPart as string) === bodyPart && s.treated !== true;
+		const hit = (s: StatusEffect) =>
+			(s.id as string) === effect &&
+			(s.bodyPart as string) === bodyPart &&
+			s.treated !== true &&
+			((effect !== "Fracture" && effect !== "Splint") || s.splintSide !== undefined); // no splint, no wrap
 		if (!list.some(hit)) return;
 		const now = os.time();
-		// reuse the existing timer: scheduleExpiry removes the effect (and syncBandages the wrap) when it runs out
-		const updated = list.map((s) => (hit(s) ? { ...s, treated: true, startTime: now, durationLeft: TREATED_DURATION } : s));
+		const duration = effect === "Fracture" ? SPLINT_HEAL_DURATION
+			: effect === "Splint" ? SPLINT_USELESS_DURATION
+			: TREATED_DURATION;
+		const updated = list.map((s) => (hit(s) ? { ...s, treated: true, startTime: now, durationLeft: duration } : s));
 		this.writeEffects(e, updated, "external", player);
 		this.emit(`[${this.nameOf(e)}] BANDAGE applied by ${player.Name} on ${bodyPart.upper()}, ${effect} treated`);
 	}
