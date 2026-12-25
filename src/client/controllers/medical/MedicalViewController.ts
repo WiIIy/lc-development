@@ -16,6 +16,9 @@ import {
 	unsecuredAtom,
 	tourniquetBusyAtom,
 	sutureBusyAtom,
+	stumpAtom,
+	medicalWarningAtom,
+	severedLimbItemsAtom,
 } from "client/clientAtoms";
 import { medicalCam, handReleaseListeners, getMedicalDefaultPitch } from "client/clientutils/medical/medicalViewState";
 import { predictEquip, predictSlot, resumeIdle } from "client/clientutils/heldItem";
@@ -38,6 +41,10 @@ import { TourniquetTool } from "client/clientutils/medical/TourniquetTool";
 import { bandageLaps, canBandage, unbandagedWarning, woundLabel } from "shared/data/medical/woundRules";
 import { SutureTool } from "client/clientutils/medical/SutureTool";
 import { canSuture } from "shared/data/medical/sutureData";
+import { SawTool } from "client/clientutils/medical/SawTool";
+import { jointFrames, LIMB_NAMES, limbNameOf, limbOf, stumpCFrame } from "shared/utils/medical/limbs";
+import { limbParts } from "shared/utils/medical/limbs";
+import { LIMB_DRAG_PREFIX } from "shared/data/medical/amputationData";
 
 // ---- camera tuning ----
 const CAM_OFFSET = new Vector3(0, 1, -1);
@@ -96,8 +103,8 @@ type Joints = {
 	root: BasePart;
 	torso: BasePart;
 	neck: Motor6D;
-	right: Motor6D;
-	left: Motor6D;
+	right?: Motor6D;
+	left?: Motor6D;
 	origNeck: CFrame;
 	origRight: CFrame;
 	origLeft: CFrame;
@@ -172,6 +179,9 @@ export class MedicalViewController implements OnStart, OnRender {
 	private tourniquet = new TourniquetTool();
 	private suture = new SutureTool();
 
+	private saw = new SawTool();
+	private rigDirty = false;
+
 	onStart(): void {
 		subscribe(medicalViewActive, (active) => (active ? this.enter() : this.exit()));
 		subscribe(medicalSitting, () => { if (medicalViewActive() && this.patient === undefined) this.playPose(); });
@@ -232,14 +242,14 @@ export class MedicalViewController implements OnStart, OnRender {
 		if (!char || !root || !torso) return medicalViewActive(false);
 
 		const neck = torso.FindFirstChild("Neck") as Motor6D;
-		const right = torso.FindFirstChild("Right Shoulder") as Motor6D;
-		const left = torso.FindFirstChild("Left Shoulder") as Motor6D;
+		const right = torso.FindFirstChild("Right Shoulder") as Motor6D | undefined;
+		const left = torso.FindFirstChild("Left Shoulder") as Motor6D | undefined;
 		const orig = getOriginalJointC0s();
 		this.joints = {
 			root, torso, neck, right, left,
 			origNeck: orig.neck ?? neck.C0,
-			origRight: orig.right ?? right.C0,
-			origLeft: orig.left ?? left.C0,
+			origRight: orig.right ?? right?.C0 ?? jointFrames("Right Arm")[0],
+			origLeft: orig.left ?? left?.C0 ?? jointFrames("Left Arm")[0],
 		};
 
 		this.legJoints.clear();
@@ -288,8 +298,8 @@ export class MedicalViewController implements OnStart, OnRender {
 		this.resetArms();
 		medicalLookAround(false);
 		medicalDragItem(undefined);
-		this.makeHandle("Right", char.FindFirstChild("Right Arm") as BasePart);
-		this.makeHandle("Left", char.FindFirstChild("Left Arm") as BasePart);
+		this.buildHandles();
+		this.watchRig(torso);
 		this.syncWounds();
 
 		this.bindClicks();
@@ -301,6 +311,8 @@ export class MedicalViewController implements OnStart, OnRender {
 		unsecuredAtom(undefined);
 		this.tourniquet.reset();
 		this.suture.reset();
+		this.saw.reset(); stumpAtom(undefined); this.rigDirty = false;
+		
 		resetSplintWarning();
 		this.patientEnt = undefined;
 		const mine = this.patient === undefined; // set in enter(), still valid even if interventionPatient() was cleared first
@@ -442,15 +454,14 @@ export class MedicalViewController implements OnStart, OnRender {
 		const params = new RaycastParams();
 		params.FilterType = Enum.RaycastFilterType.Include;
 		// only the four limbs can be hit, so accessories, held items and the torso never block the ray
-		const limbParts: Instance[] = [];
-		for (const name of LIMBS) {
-			const part = char.FindFirstChild(name);
-			if (part !== undefined) limbParts.push(part);
-		}
-		params.FilterDescendantsInstances = limbParts;
+		// const limbParts: Instance[] = [];
+		// for (const name of LIMBS) {
+			// const part = char.FindFirstChild(name);
+			// if (part !== undefined) limbParts.push(part);
+		// }
+		params.FilterDescendantsInstances = limbParts(char);
 		const hit = Workspace.Raycast(ray.Origin, ray.Direction.mul(200), params);
-		const name = hit?.Instance.Name;
-		this.setSelected(name !== undefined && LIMBS.includes(name) ? name : undefined);
+		this.setSelected(limbNameOf(hit?.Instance));
 	}
 
 	private setSelected(limb: string | undefined) {
@@ -464,7 +475,9 @@ export class MedicalViewController implements OnStart, OnRender {
 			if (limb === "Right Arm") this.freeMouseFrom("Right");
 			else if (limb === "Left Arm") this.freeMouseFrom("Left");
 		}
-		const part = this.viewChar()?.FindFirstChild(limb) as BasePart | undefined;
+		const char = this.viewChar();
+		const part = char !== undefined ? limbOf(char, limb) : undefined;
+
 		if (!part) return;
 
 		this.highlight = Make("Highlight", {
@@ -518,7 +531,8 @@ export class MedicalViewController implements OnStart, OnRender {
 			const torso = char.FindFirstChild("Torso");
 			const jointName = JOINT_OF[s.bodyPart as string];
 			const joint = jointName !== undefined ? (torso?.FindFirstChild(jointName) as Motor6D | undefined) : undefined;
-			const part = char.FindFirstChild(s.bodyPart) as BasePart | undefined;
+			
+			const part = limbOf(char, s.bodyPart as string);
 			if (!part) continue;
 			const [position, normal] = woundLocal(s.wound);
 			const key = `${s.id}|${s.bodyPart}`;
@@ -614,7 +628,7 @@ export class MedicalViewController implements OnStart, OnRender {
 			const origin = m.gui.AbsolutePosition.add(topLeft); // gui's origin in viewport space
 			m.dot.Position = UDim2.fromOffset(m.screen.X - origin.X, m.screen.Y - origin.Y);
 			m.visible = onScreen && (m.effect.wound?.deep === true || wn.Dot(camPos.sub(wp).Unit) > FACING_MIN);
-			m.gui.Enabled = m.visible && !this.suture.isActive();
+			m.gui.Enabled = m.visible && !this.suture.isActive() && !this.saw.isActive()
 
 
 			// const debugGui = Players.LocalPlayer.FindFirstChild("PlayerGui")?.GetChildren()
@@ -643,7 +657,7 @@ export class MedicalViewController implements OnStart, OnRender {
 		const item = medicalDragItem();
 		medicalDragItem(undefined);
 		if (item === undefined || this.spin !== undefined) return;
-		if (tourniquetBusyAtom() || this.suture.isActive()) return;
+		if (tourniquetBusyAtom() || this.suture.isActive() || this.saw.isActive()) return;
 		if (item === "Tourniquet") {
 			resetSplintWarning();
 			this.tourniquet.start();
@@ -660,25 +674,42 @@ export class MedicalViewController implements OnStart, OnRender {
 			this.refreshProp();
 			return;
 		}
-	if (item !== "Bandage" && item !== "Pincers" && item !== "Suture") return;
-	let best: Marker | undefined;
-	let bestDist = DROP_RADIUS;
-	for (const [, m] of this.markers) {
-		const fits =
-			item === "Bandage"
-				? canBandage(m.effect)
-				: item === "Suture"
-					? canSuture(m.effect)
-					: m.effect.treated !== true && EXTRACT_TARGETS.has(m.effect.id as string);
-		if (!m.visible || !fits) continue;
-		const d = m.screen.sub(mouse).Magnitude;
-		if (d < bestDist) { best = m; bestDist = d; }
-	}
-	if (best === undefined) return;
-	if (item === "Bandage") this.spin = { key: best.key, item, total: 0, goal: bandageLaps(best.effect) };
-	else if (item === "Suture") this.suture.start(best.key, best.effect.bodyPart as string);
-	else RemoteEvents.requestTreatWound.fire(item, best.effect.id as string, best.effect.bodyPart as string);
-	this.refreshProp();
+
+		if (item === "Bonesaw") {
+			const limb = this.limbAt(mouse);
+			if (limb !== undefined) this.saw.start(limb);
+			return this.refreshProp();
+		}
+		if (item === "Stem") {
+			const limb = this.limbAt(mouse);
+			if (limb !== undefined && this.effects().some((s) => s.id === "Unintegrated" && s.bodyPart === limb))
+				RemoteEvents.requestApplyStem.fire(limb);
+			return this.refreshProp();
+		}
+		if (item.find(LIMB_DRAG_PREFIX, 1, true)[0] === 1) {
+			this.dropLimb(item.sub(LIMB_DRAG_PREFIX.size() + 1), mouse);
+			return this.refreshProp();
+		}
+
+		if (item !== "Bandage" && item !== "Pincers" && item !== "Suture") return;
+		let best: Marker | undefined;
+		let bestDist = DROP_RADIUS;
+		for (const [, m] of this.markers) {
+			const fits =
+				item === "Bandage"
+					? canBandage(m.effect)
+					: item === "Suture"
+						? canSuture(m.effect)
+						: m.effect.treated !== true && EXTRACT_TARGETS.has(m.effect.id as string);
+			if (!m.visible || !fits) continue;
+			const d = m.screen.sub(mouse).Magnitude;
+			if (d < bestDist) { best = m; bestDist = d; }
+		}
+		if (best === undefined) return;
+		if (item === "Bandage") this.spin = { key: best.key, item, total: 0, goal: bandageLaps(best.effect) };
+		else if (item === "Suture") this.suture.start(best.key, best.effect.bodyPart as string);
+		else RemoteEvents.requestTreatWound.fire(item, best.effect.id as string, best.effect.bodyPart as string);
+		this.refreshProp();
 	}
 
 	private cancelSpin() {
@@ -717,6 +748,9 @@ export class MedicalViewController implements OnStart, OnRender {
 	// ---------- per frame ----------
 	onRender(dt: number): void {
 		if (!medicalViewActive()) return;
+
+		if (this.rigDirty) this.rebuildRig();
+
 		unsecuredAtom(unbandagedWarning(this.effects()));
 
 		const cam = Workspace.CurrentCamera!;
@@ -727,6 +761,9 @@ export class MedicalViewController implements OnStart, OnRender {
 		if (viewed !== undefined) this.tourniquet.step(viewed, mouse);
 
 		this.stepSuture(mouse);
+
+		this.saw.step(mouse);
+		this.updateStump();
 
 		if (this.patient !== undefined) return this.renderPatient(cam, mouse, dt);
 
@@ -769,13 +806,13 @@ export class MedicalViewController implements OnStart, OnRender {
 
 		// arms: the main arm follows the mouse, a dragged circle arm follows it too, everyone else stays put
 		const main = this.getMainArm();
-		const tightening = this.tourniquet.isPlaced() || this.suture.isActive();
+		const tightening = this.tourniquet.isPlaced() || this.suture.isActive() || this.saw.isActive();
 		for (const [hand, h] of this.handles) h.gui.Enabled = hand !== main && !tightening;
 		const follows = (hand: Hand) =>
 			!look && !tightening && (this.activeHand !== undefined ? hand === this.activeHand : hand === main);
 
-		j.right.C0 = j.right.C0.Lerp(this.armTarget("Right", j, cam, mouse, follows("Right")), armAlpha);
-		j.left.C0 = j.left.C0.Lerp(this.armTarget("Left", j, cam, mouse, follows("Left")), armAlpha);
+		if (j.right) j.right.C0 = j.right.C0.Lerp(this.armTarget("Right", j, cam, mouse, follows("Right")), armAlpha);
+		if (j.left) j.left.C0 = j.left.C0.Lerp(this.armTarget("Left", j, cam, mouse, follows("Left")), armAlpha);
 
 		// legs: ease the roll in/out through the hip's C1
 		for (const [limb, lj] of this.legJoints) {
@@ -789,7 +826,7 @@ export class MedicalViewController implements OnStart, OnRender {
 		this.sinceSent += dt;
 		if (this.sinceSent >= REPLICATION_RATE) {
 			this.sinceSent = 0;
-			RemoteEvents.neckMovement.fire(j.neck.C0, j.right.C0, j.left.C0);
+			RemoteEvents.neckMovement.fire(j.neck.C0, j.right?.C0, j.left?.C0);
 		}
 
 		const [, bodyYaw] = j.torso.CFrame.ToOrientation();
@@ -812,10 +849,10 @@ export class MedicalViewController implements OnStart, OnRender {
 		if (!following && heldLocal === undefined && step === 0) return origC0; // untouched arm
 
 		const joint = hand === "Right" ? j.right : j.left;
-		const c1 = joint.C1;
+		if (joint === undefined) return origC0;
 		const torsoCF = j.torso.CFrame;
 		const jointWorld = torsoCF.mul(origC0);
-		const restArm = jointWorld.mul(c1.Inverse());
+		const restArm = jointWorld.mul(joint.C1.Inverse());
 		const shoulder = jointWorld.Position.sub(new Vector3(0, SHOULDER_DROP, 0)); // lowered shoulder axis
 		const restDir = restArm.VectorToWorldSpace(new Vector3(0, -1, 0));
 
@@ -854,9 +891,9 @@ export class MedicalViewController implements OnStart, OnRender {
 		// roll about the arm's own long axis: +90 brings the +X side up, -90 the -X side (front -> right -> front -> left)
 		const orient = delta.mul(restArm.Rotation).mul(CFrame.Angles(0, ROLL_STEPS[step], 0));
 
-		const armPos = pivot.sub(orient.VectorToWorldSpace(c1.Position));
+		const armPos = pivot.sub(orient.VectorToWorldSpace(joint.C1.Position));
 		const armCF = new CFrame(armPos).mul(orient);
-		return torsoCF.Inverse().mul(armCF).mul(c1);
+		return torsoCF.Inverse().mul(armCF).mul(joint.C1);
 	}
 
 	private viewChar() { return this.patient ?? Players.LocalPlayer.Character; }
@@ -889,7 +926,8 @@ export class MedicalViewController implements OnStart, OnRender {
 	}
 
 	private refreshProp() {
-		const item = this.suture.isActive() ? "Suture" : this.spin?.item ?? medicalDragItem();
+		const raw = this.suture.isActive() ? "Suture" : this.spin?.item ?? medicalDragItem();
+		const item = raw?.find(LIMB_DRAG_PREFIX, 1, true)[0] === 1 ? undefined : raw;
 		if (item === this.propItem) return;
 		this.propItem = item;
 		RemoteEvents.requestMedicalProp.fire(item, this.getMainArm() ?? "Right");
@@ -903,6 +941,11 @@ export class MedicalViewController implements OnStart, OnRender {
 				if (tourniquetBusyAtom()) {
 					if (inp.UserInputType === Enum.UserInputType.MouseButton1) this.tourniquet.click();
 					else if (inp.UserInputType === Enum.UserInputType.MouseButton2) this.tourniquet.reset();
+					return;
+				}
+
+				if (this.saw.isActive()) {
+					if (inp.UserInputType === Enum.UserInputType.MouseButton2) this.saw.reset();
 					return;
 				}
 
@@ -942,8 +985,10 @@ export class MedicalViewController implements OnStart, OnRender {
 		this.legStep.clear();
 		this.legAngle.clear();
 		const pTorso = this.patient!.FindFirstChild("Torso");
-		if (pTorso !== undefined) {
 
+		if (pTorso !== undefined) this.watchRig(pTorso);
+
+		if (pTorso !== undefined) {
 			// this.poser.bind(pTorso);
 			const root = Players.LocalPlayer.Character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
 			if (root !== undefined) {
@@ -1084,8 +1129,98 @@ export class MedicalViewController implements OnStart, OnRender {
 		if (key === undefined) return;
 		const m = this.markers.get(key);
 		// Cancel button, or the wound went away mid-game
-		if (!sutureBusyAtom() || m === undefined || !canSuture(m.effect)) this.suture.reset();
+		if (!sutureBusyAtom()) this.suture.reset();
+		else if (this.suture.isReattach()) this.suture.step(mouse);
+		else if (m === undefined || !canSuture(m.effect)) this.suture.reset();
 		else this.suture.step(mouse);
+
 		if (!this.suture.isActive()) this.refreshProp();
+	}
+
+	private buildHandles() {
+		for (const [, h] of this.handles) { h.gui.Destroy(); h.tip.Destroy(); }
+		this.handles.clear();
+		const char = this.viewChar();
+		if (char === undefined) return;
+		for (const hand of ["Right", "Left"] as Hand[]) {
+			const arm = limbOf(char, `${hand} Arm`);
+			if (arm !== undefined) this.makeHandle(hand, arm);
+		}
+	}
+
+	private watchRig(torso: Instance) {
+		const mark = (c: Instance) => { if (c.IsA("Motor6D") && c.Name !== "Neck") this.rigDirty = true; };
+		this.connections.push(torso.ChildAdded.Connect(mark), torso.ChildRemoved.Connect(mark));
+	}
+
+	private rebuildRig() {
+		this.rigDirty = false;
+		const torso = this.viewChar()?.FindFirstChild("Torso");
+		if (torso === undefined) return;
+		for (const [, lj] of this.legJoints) lj.joint.C1 = lj.origC1;
+		this.legJoints.clear();
+		this.legAngle.clear();
+		this.legStep.clear();
+		const names = this.patient === undefined ? LEG_JOINTS : JOINT_OF;
+		for (const [limb, jointName] of pairs(names)) {
+			const joint = torso.FindFirstChild(jointName) as Motor6D | undefined;
+			if (joint !== undefined) this.legJoints.set(limb as string, { joint, origC1: joint.C1 });
+		}
+		if (this.patient === undefined && this.joints !== undefined) {
+			this.joints.right = torso.FindFirstChild("Right Shoulder") as Motor6D | undefined;
+			this.joints.left = torso.FindFirstChild("Left Shoulder") as Motor6D | undefined;
+			this.held.clear();
+			this.buildHandles();
+		}
+		this.setSelected(undefined);
+		this.syncWounds();
+	}
+
+	private limbAt(mouse: Vector2): string | undefined {
+		const char = this.viewChar();
+		const cam = Workspace.CurrentCamera;
+		if (!char || !cam) return undefined;
+		const ray = cam.ViewportPointToRay(mouse.X, mouse.Y);
+		const params = new RaycastParams();
+		params.FilterType = Enum.RaycastFilterType.Include;
+		params.FilterDescendantsInstances = limbParts(char);
+		return limbNameOf(Workspace.Raycast(ray.Origin, ray.Direction.mul(200), params)?.Instance);
+	}
+
+	private limbKindOf(itemName: string) {
+		return LIMB_NAMES.find((n) => itemName.find(n, 1, true)[0] !== undefined);
+	}
+
+	private stumpScreen(limb: string): Vector2 | undefined {
+		const char = this.viewChar();
+		const cf = char !== undefined ? stumpCFrame(char, limb) : undefined;
+		if (cf === undefined) return undefined;
+		const [p] = Workspace.CurrentCamera!.WorldToViewportPoint(cf.Position);
+		return new Vector2(p.X, p.Y);
+	}
+
+	private missing(limb: string) {
+		return this.effects().some((s) => s.id === "Amputated" && s.bodyPart === limb);
+	}
+
+	private updateStump() {
+		const drag = medicalDragItem();
+		const item = severedLimbItemsAtom().find((l) => LIMB_DRAG_PREFIX + l.id === drag);
+		const kind = item !== undefined ? this.limbKindOf(item.name) : undefined;
+		stumpAtom(kind !== undefined && this.missing(kind) ? this.stumpScreen(kind) : undefined);
+	}
+
+	private dropLimb(id: string, mouse: Vector2) {
+		const item = severedLimbItemsAtom().find((l) => l.id === id);
+		const kind = item !== undefined ? this.limbKindOf(item.name) : undefined;
+		if (item === undefined || kind === undefined || !this.missing(kind)) return;
+		if (item.name.find("Necrotic", 1, true)[0] === 1) {
+			medicalWarningAtom("this limb is necrotic");
+			task.delay(3, () => medicalWarningAtom(undefined));
+			return;
+		}
+		const at = this.stumpScreen(kind);
+		if (at === undefined || at.sub(mouse).Magnitude > 70) return;
+		this.suture.start(`reattach:${id}`, kind, () => RemoteEvents.requestReattach.fire(id));
 	}
 }

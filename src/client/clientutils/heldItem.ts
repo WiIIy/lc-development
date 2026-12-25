@@ -25,6 +25,7 @@ import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm
 import { getLocalPlayerEntity } from "./getLocalPlayerEntity";
 import { checkLoadout, mainSwitchBlocked } from "./items/throwController";
 import { beingTreatedBy, medicalViewActive } from "client/clientAtoms";
+import { HELD_LIMB_ATTRIBUTE } from "shared/data/medical/amputationData";
 
 const PREDICTION_TIMEOUT = 1;
 const HIDDEN_ATTRIBUTE = "LocallyHidden";
@@ -172,6 +173,16 @@ export function updateHeldItem() {
 		rebuildHeldGuns();
 		return;
 	}
+
+	if (character.GetAttribute(HELD_LIMB_ATTRIBUTE) !== undefined) {
+		stopIdleTrack(character, IDLE_OFF);
+		stopIdleTrack(character, IDLE_AKIMBO);
+		const id = effectiveHand === "Left" ? UNIVERSAL_IDLE.left! : UNIVERSAL_IDLE.right;
+		playIdle(character, IDLE, id, Enum.AnimationPriority.Idle);
+		rebuildHeldGuns();
+		return;
+	}
+
 	// nothing in hand = fists, which have their own idle in PlayerMeleeWeaponStats
 	const offRole = character.GetAttribute("OffhandRole");
 	const gunGun = offRole === "Akimbo" && isGun(held?.name) && isGun(heldOff?.name);

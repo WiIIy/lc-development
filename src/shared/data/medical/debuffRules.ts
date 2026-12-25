@@ -18,6 +18,8 @@ export const DEBUFF_RULES: Record<DebuffId, DebuffBodyPart[]> = {
 	Shrapnel: TORSO_LIMBS,
 	Vegetative: ["Torso"], // whole-body state, "Torso" is a stand-in. Swap if you have a "Body" part
 	Pain: LIMBS,
+	Amputated: LIMBS,
+	Unintegrated: LIMBS,
 };
 
 export const DEBUFF_IDS: DebuffId[] = [

@@ -1,6 +1,7 @@
 // src/client/clientutils/medical/splintClient.ts
 import { UserInputService, Workspace } from "@rbxts/services";
 import { medicalViewActive, medicalWarningAtom, unsecuredAtom } from "client/clientAtoms";
+import { limbParts } from "shared/utils/medical/limbs";
 
 let warned = false;
 
@@ -32,7 +33,7 @@ export function limbFaceAt(character: Model, mouse: Vector2): [string, "Front" |
 		const part = character.FindFirstChild(name);
 		if (part !== undefined) parts.push(part);
 	}
-	params.FilterDescendantsInstances = parts;
+	params.FilterDescendantsInstances = limbParts(character);
 	const hit = Workspace.Raycast(ray.Origin, ray.Direction.mul(200), params);
 	if (hit === undefined) return undefined;
 

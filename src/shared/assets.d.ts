@@ -105,6 +105,7 @@ declare const assets: {
 	"img/icons/medical/bandage.png": string
 	"img/icons/medical/bonesaw.png": string
 	"img/icons/medical/ifak.png": string
+	"img/icons/medical/limb.png": string
 	"img/icons/medical/pincer.png": string
 	"img/icons/medical/splint.png": string
 	"img/icons/medical/suture.png": string
@@ -112,6 +113,7 @@ declare const assets: {
 	"img/icons/throwable/brick.png": string
 	"img/icons/throwable/snowball.png": string
 	"img/icons/throwable/walkman.png": string
+	"img/medical/bonesaw.png": string
 	"sounds/items/firearms/vag73/fire.rbxm": string
 	"sounds/items/firearms/vag73/reload.rbxm": string
 }

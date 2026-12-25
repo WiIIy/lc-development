@@ -60,18 +60,16 @@ export class HeadMovementController implements OnStart, OnRender {
 			const neck = (torso.FindFirstChild("Neck") ||
 				character.FindFirstChild("Head")?.FindFirstChild("Neck")) as Motor6D;
 
-			const rightShoulder = torso.FindFirstChild("Right Shoulder") as Motor6D;
-			const leftShoulder = torso.FindFirstChild("Left Shoulder") as Motor6D;
+			const rightShoulder = torso.FindFirstChild("Right Shoulder") as Motor6D | undefined;
+			const leftShoulder = torso.FindFirstChild("Left Shoulder") as Motor6D | undefined;
+			if (!neck) return;
 
-			if (!neck || !rightShoulder || !leftShoulder) return;
-
-			// Initialization
 			if (!originalNeckC0) originalNeckC0 = neck.C0;
-			if (!originalRightShoulderC0) {
+			if (rightShoulder && !originalRightShoulderC0) {
 				originalRightShoulderC0 = rightShoulder.C0;
 				rightShoulderPitchAxis = originalRightShoulderC0.VectorToObjectSpace(Vector3.xAxis);
 			}
-			if (!originalLeftShoulderC0) {
+			if (leftShoulder && !originalLeftShoulderC0) {
 				originalLeftShoulderC0 = leftShoulder.C0;
 				leftShoulderPitchAxis = originalLeftShoulderC0.VectorToObjectSpace(Vector3.xAxis);
 			}
@@ -128,16 +126,17 @@ export class HeadMovementController implements OnStart, OnRender {
 				armPitch = clampedPitch < 0 ? math.max(clampedPitch, -90) : 0;
 			}
 
-			const rightRotation = CFrame.fromAxisAngle(rightShoulderPitchAxis!, armPitch + getArmTilt("Right") + jerrycanArmPitch("Right"));
-		const leftRotation = CFrame.fromAxisAngle(leftShoulderPitchAxis!, armPitch + getArmTilt("Left") + jerrycanArmPitch("Left"));
+			const targetRightC0 = originalRightShoulderC0 !== undefined
+				? new CFrame(0, 0, getArmPull("Right")).mul(originalRightShoulderC0.mul(CFrame.fromAxisAngle(
+					rightShoulderPitchAxis!, armPitch + getArmTilt("Right") + jerrycanArmPitch("Right"))))
+				: undefined;
+			const targetLeftC0 = originalLeftShoulderC0 !== undefined
+				? new CFrame(0, 0, getArmPull("Left")).mul(originalLeftShoulderC0.mul(CFrame.fromAxisAngle(
+					leftShoulderPitchAxis!, armPitch + getArmTilt("Left") + jerrycanArmPitch("Left"))))
+				: undefined;
 
-			const targetRightC0 = new CFrame(0, 0, getArmPull("Right")).mul(
-				originalRightShoulderC0!.mul(rightRotation),
-			);
-			const targetLeftC0 = new CFrame(0, 0, getArmPull("Left")).mul(originalLeftShoulderC0!.mul(leftRotation));
-
-			rightShoulder.C0 = rightShoulder.C0.Lerp(targetRightC0, SMOOTHNESS);
-			leftShoulder.C0 = leftShoulder.C0.Lerp(targetLeftC0, SMOOTHNESS);
+			if (rightShoulder && targetRightC0) rightShoulder.C0 = rightShoulder.C0.Lerp(targetRightC0, SMOOTHNESS);
+			if (leftShoulder && targetLeftC0) leftShoulder.C0 = leftShoulder.C0.Lerp(targetLeftC0, SMOOTHNESS);
 
 			// Replication
 			if (lastSentTime >= REPLICATION_RATE) {

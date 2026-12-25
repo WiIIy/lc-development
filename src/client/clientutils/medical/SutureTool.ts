@@ -29,6 +29,12 @@ function wave(): Vector2[] {
 	return pts;
 }
 
+function zigzag(): Vector2[] {
+	return [
+		[555, 543], [682, 543], [562, 607], [690, 608], [572, 675], [690, 672], [578, 732], [718, 732],
+	].map(([x, y]) => new Vector2(x, y));
+}
+
 function coil(): Vector2[] {
 	const pts: Vector2[] = [];
 	const axis = new Vector2(0.45, 0.89).Unit;
@@ -108,6 +114,7 @@ export class SutureTool {
 	private last?: Vector2; // only set while dragging
 	private runId = 0;
 	private dirty = false;
+	private onDone?: () => void;
 
 	getKey() {
 		return this.key;
@@ -117,13 +124,18 @@ export class SutureTool {
 		return this.key !== undefined;
 	}
 
-	start(key: string, bodyPart: string) {
+	isReattach() {
+		return this.key?.find("reattach:", 1, true)[0] === 1;
+	}
+
+	start(key: string, bodyPart: string, onDone?: () => void) {
 		this.reset();
+		this.onDone = onDone;
 		this.key = key;
 		this.bodyPart = bodyPart;
 
 		const view = Workspace.CurrentCamera!.ViewportSize;
-		const shape = PUZZLES[math.random(0, PUZZLES.size() - 1)]();
+		const shape = onDone !== undefined ? zigzag() : PUZZLES[math.random(0, PUZZLES.size() - 1)]();
 		this.points = layout(shape, view.div(2), math.min(SIZE, view.Y * 0.6));
 		for (let i = 0; i < this.points.size(); i += STITCH_EVERY) this.stitchAt.push(i);
 
@@ -135,6 +147,7 @@ export class SutureTool {
 
 	reset() {
 		this.key = undefined;
+		this.onDone = undefined;
 		this.points = [];
 		this.stitchAt = [];
 		this.hit.clear();
@@ -223,6 +236,11 @@ export class SutureTool {
 	}
 
 	private finish() {
+		if (this.onDone !== undefined) {
+			this.onDone();
+			return this.reset();
+		}
+
 		const accuracy = this.accuracy();
 		RemoteEvents.requestSuture.fire(this.bodyPart, accuracy);
 

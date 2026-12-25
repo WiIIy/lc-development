@@ -5,6 +5,7 @@ import { Workspace } from "@rbxts/services";
 import { pointedInstance, pointedItem } from "client/clientAtoms";
 import { mouseRaycast } from "shared/utils/input/mouseRaycast";
 import { HIGHLIGHTABLE_ITEMS } from "shared/data/items/highlightable";
+import { isLimbItemName } from "shared/data/medical/amputationData";
 
 const HIGHLIGHT_RANGE = 43;
 
@@ -37,6 +38,15 @@ function isHighlightable(instance: Instance): boolean {
 	return HIGHLIGHTABLE_ITEMS.includes(baseName);
 }
 
+/** a severed limb lying on the ground (not held, stored or attached) */
+function droppedLimbAt(hit: Instance): BasePart | undefined {
+	const part = hit.Name === "LimbCollider" ? hit.Parent : hit;
+	if (part === undefined || !part.IsA("BasePart")) return undefined;
+	if (!isLimbItemName(part.GetAttribute("LimbItemName") as string | undefined)) return undefined;
+	const collider = part.FindFirstChild("LimbCollider") as BasePart | undefined;
+	return collider?.CanCollide === true ? part : undefined; // only dropped limbs collide
+}
+
 @Controller()
 export class ObjectHighlighterController implements OnRender {
 	private elapsedTime: number = 0;
@@ -65,8 +75,16 @@ export class ObjectHighlighterController implements OnRender {
 
 			if (result && result.Instance && this.notCurrentObject(result.Instance)) {
 				const instance = result.Instance;
+				const limb = droppedLimbAt(instance);
 
-				if (instance.IsA("BasePart") && inWorkspace(instance) && isHighlightable(instance)) {
+				if (limb !== undefined) {
+					const name = limb.GetAttribute("LimbItemName") as string;
+					this.highlight.Parent = Workspace;
+					this.highlight.Adornee = limb;
+					this.currentObject = name;
+					pointedInstance(limb);
+					pointedItem(name);
+				} else if (instance.IsA("BasePart") && inWorkspace(instance) && isHighlightable(instance)) {
 					this.highlight.Parent = result.Instance;
 					this.highlight.Adornee = result.Instance;
 					this.currentObject = result.Instance.Name;

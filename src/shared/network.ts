@@ -129,6 +129,11 @@ interface ClientToServerEvents {
 	requestTourniquet: (bodyPart: string, y: number) => void;
 	requestRemoveTourniquet: () => void;
 	requestSuture: (bodyPart: string, accuracy: number) => void;
+
+	requestAmputate: (limb: string) => void;
+	requestReattach: (limbId: string) => void;
+	requestApplyStem: (limb: string) => void;
+	requestPickUpLimb: (part: Instance) => void;
 }
 
 interface ServerToClientEvents {
@@ -184,7 +189,7 @@ interface ClientToServerFunctions {
 	fetchViewportAccessoryOrFace: (accessoryId: number) => Accessory | SpecialMesh | undefined;
 }
 
-interface ServerToClientFunctions { }
+interface ServerToClientFunctions {}
 
 export const GlobalEvents = Networking.createEvent<ClientToServerEvents, ServerToClientEvents>();
 export const GlobalFunctions = Networking.createFunction<ClientToServerFunctions, ServerToClientFunctions>();

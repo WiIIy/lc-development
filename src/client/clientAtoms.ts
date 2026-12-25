@@ -119,3 +119,8 @@ export const sutureAtom = atom<
 	  }
 	| undefined
 >(undefined);
+
+export const sawBusyAtom = atom(false);
+export const sawAtom = atom<{ x: number; y: number; offset: number; cycles: number; goal: number } | undefined>(undefined);
+export const stumpAtom = atom<Vector2 | undefined>(undefined);
+export const severedLimbItemsAtom = atom<{ id: string; name: string; icon: string }[]>([]);

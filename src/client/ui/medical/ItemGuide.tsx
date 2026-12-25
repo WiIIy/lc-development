@@ -2,6 +2,7 @@
 import React, { Element, useEffect, useState } from "@rbxts/react";
 import { UserInputService } from "@rbxts/services";
 import { UICONSTS } from "../Uistyle";
+import { BONESAW_CYCLES, isLimbItemName, LIMB_FRESH_SECONDS } from "shared/data/medical/amputationData";
 
 const HOVER_DELAY = 1.5;
 const WIDTH = 260;
@@ -30,11 +31,34 @@ const GUIDES: Record<string, string[]> = {
 			"profuse bleeding",
 		)} with no working tourniquet, it only shortens the bleed.`,
 	],
+	Gauze: [`No use yet.`],
+	Suture: [
+		`Closes ${debuff("lacerations")}.`,
+		`Drag onto a wound dot, then hold LMB on the needle and drag it along the thread through the red points. RMB cancels.`,
+		`Sloppy stitching causes ${debuff("bleeding")}.`,
+		`${item("Bandage")} it afterwards.`,
+	],
+	Bonesaw: [
+		`Amputates a limb, taking its injuries with it.`,
+		`Drag onto a limb, then move your mouse left and right ${BONESAW_CYCLES} times. RMB cancels.`,
+		`The limb drops and can be picked up.`,
+	],
+	Stem: [
+		`Integrates a reattached limb.`,
+		`Drag onto the limb after stitching it on. Until then the limb is ${debuff("unusable")}.`,
+	],
 	// enable once these work in game
 	// Suture: [`Heals ${debuff("lacerations")}.`, `Reattaches limbs (${item("Stem")} required after joining).`],
 };
 
-export const hasGuide = (name: string) => GUIDES[name] !== undefined;
+const LIMB_GUIDE = [
+	`Drag onto the matching missing limb, stitch it on, then apply ${item("Stem")}.`,
+	`Turns ${debuff("necrotic")} ${LIMB_FRESH_SECONDS / 60} minutes after being cut off, and then can't be reattached.`,
+	`It keeps the injuries it had.`,
+];
+
+const guideFor = (name: string) => (isLimbItemName(name) ? LIMB_GUIDE : GUIDES[name]);
+export const hasGuide = (name: string) => guideFor(name) !== undefined;
 
 const isShiftDown = () =>
 	UserInputService.IsKeyDown(Enum.KeyCode.LeftShift) || UserInputService.IsKeyDown(Enum.KeyCode.RightShift);
@@ -102,7 +126,7 @@ export function ItemGuide({ name }: { name: string | undefined }): Element | und
 				BorderSizePixel={0}
 				ZIndex={11}
 			/>
-			{GUIDES[name].map((line, i) => (
+			{guideFor(name).map((line, i) => (
 				<textlabel
 					key={`Line_${i}`}
 					LayoutOrder={i + 2}

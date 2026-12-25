@@ -57,6 +57,7 @@ import { reconcileArms } from "server/systems/medical/DisableArm";
 import { EquipmentService, FISTS_ID } from "./EquipmentService";
 import { slotTypeOf } from "./slotType";
 import { Character } from "@rbxts/wcs";
+import { isLimbItemName } from "shared/data/medical/amputationData";
 
 /** Return true if handled. Used by PropService so InventoryService never imports it. */
 export type PickupInterceptor = (player: Player, playerEntity: Entity, instance: Instance) => boolean;
@@ -350,7 +351,10 @@ export class InventoryService implements OnStart {
 		this.notifySync(player, profile);
 
 		const currentSlotItem = findItemBySlot(profile.Data.Items, "H" + profile.Data.currentSlot) as ItemData;
-		const heldName = this.medicalHidden.has(player) ? EMPTY_ITEM_NAME : currentSlotItem.name ?? EMPTY_ITEM_NAME;
+		const heldName =
+			this.medicalHidden.has(player) || isLimbItemName(currentSlotItem.name)
+				? EMPTY_ITEM_NAME
+				: currentSlotItem.name ?? EMPTY_ITEM_NAME;
 		const playerEntity = ref.find(player);
 		const assetModel = ItemAssets[currentSlotItem.name];
 
@@ -616,6 +620,10 @@ export class InventoryService implements OnStart {
 		if (draggedSlot === OFFHAND_SLOT && target.name !== EMPTY_ITEM_NAME && !canGoOffhand(target.name))
 			return false;
 
+		//no limbs on offhand slot
+		if (targetSlot === OFFHAND_SLOT && isLimbItemName(dragged.name)) return false;
+		if (draggedSlot === OFFHAND_SLOT && isLimbItemName(target.name)) return false;
+
 		if (targetSlot === CHIP_SLOT && !isChip(dragged.name)) return false;
 		if (draggedSlot === CHIP_SLOT && target.name !== EMPTY_ITEM_NAME && !isChip(target.name)) return false;
 
@@ -770,6 +778,7 @@ export class InventoryService implements OnStart {
 
 	/** Turns a detached item entity into a world item at `cframe` (the models.ts monitor spawns the model). */
 	public dropEntityInWorld(entity: Entity, cframe: CFrame) {
+		if (isLimbItemName(world.get(entity, Name) as string | undefined)) return void world.delete(entity);
 		world.add(entity, Components.WorldItem);
 		world.set(entity, Components.Transform, cframe);
 	}
@@ -1001,6 +1010,12 @@ export class InventoryService implements OnStart {
 	}
 
 	public dropSlot(player: Player, slot: string) {
+		const item = this.getProfile(player)?.Data.Items.find((i) => i.slot === slot);
+		if (isLimbItemName(item?.name)) {
+			this.removeItemFromProfile(player, slot); // LimbService sees it's gone and drops the part
+			return;
+		}
+
 		const playerEntity = ref.find(player);
 		if (playerEntity === undefined || !this.getProfile(player)) return;
 		const inventory = world.get(playerEntity, Components.Inventory);
@@ -1037,6 +1052,19 @@ export class InventoryService implements OnStart {
 			if (held !== undefined && held.name !== EMPTY_ITEM_NAME)
 				this.dropSlot(player, "H" + profile.Data.currentSlot);
 		}
+	}
+
+	public addLimbItem(player: Player, name: string, icon: string, limbId: string): boolean {
+		const profile = this.getProfile(player);
+		if (!profile) return false;
+		const items = profile.Data.Items;
+		let index = items.findIndex((i) => i.slot === "H" + profile.Data.currentSlot && i.name === EMPTY_ITEM_NAME);
+		if (index === -1) index = findFirstEmptySlotIndex(items);
+		if (index === -1) return false;
+		items[index] = { slot: items[index].slot, slotType: items[index].slotType, name, icon, amount: 1, limbId };
+		this.makeItemToEntity(player, items[index], undefined);
+		this.syncClientInventory(player);
+		return true;
 	}
 
 }

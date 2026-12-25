@@ -13,4 +13,5 @@ type ItemData = {
 	droneDeployed?: boolean;
 	droneSpeed?: number;
 	condition?: number;
+	limbId?: string;
 };

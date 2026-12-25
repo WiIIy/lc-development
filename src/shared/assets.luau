@@ -105,6 +105,7 @@ local assets = {
 	["img/icons/medical/bandage.png"] = "rbxassetid://113070415736044",
 	["img/icons/medical/bonesaw.png"] = "rbxassetid://85813324921979",
 	["img/icons/medical/ifak.png"] = "rbxassetid://117210904376591",
+	["img/icons/medical/limb.png"] = "rbxassetid://92273151161314",
 	["img/icons/medical/pincer.png"] = "rbxassetid://122687270265886",
 	["img/icons/medical/splint.png"] = "rbxassetid://130524207613168",
 	["img/icons/medical/suture.png"] = "rbxassetid://101872559332110",
@@ -112,6 +113,7 @@ local assets = {
 	["img/icons/throwable/brick.png"] = "rbxassetid://77230799176887",
 	["img/icons/throwable/snowball.png"] = "rbxassetid://100038962056732",
 	["img/icons/throwable/walkman.png"] = "rbxassetid://77310132007838",
+	["img/medical/bonesaw.png"] = "rbxassetid://136330751434685",
 	["sounds/items/firearms/vag73/fire.rbxm"] = "rbxassetid://80733350028700",
 	["sounds/items/firearms/vag73/reload.rbxm"] = "rbxassetid://77472167969147",
 }

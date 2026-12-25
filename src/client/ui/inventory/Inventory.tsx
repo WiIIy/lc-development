@@ -20,7 +20,7 @@ import {
 	CHIP_SLOT_NUMBERS,
 	ALL_CHIPS,
 } from "shared/data/items/all";
-import { ITEM_ICON_MAP } from "shared/data/items/icons";
+import { getItemIcon, ITEM_ICON_MAP } from "shared/data/items/icons";
 import { SpareItemCategories } from "shared/data/items/stats/guns/ammoStats";
 import { useSlotLayouts } from "../hooks/useSlotLayouts";
 import { AMMO_TYPES, AMMO_LABEL, isShell } from "shared/data/items/stats/guns/ammoTypes";
@@ -367,7 +367,7 @@ export function Inventory({ previewMode = false }: InventoryProps): Element {
 				const isVisible =
 					isHotbar || isOffhand || ((item.slotType === "Backpack" || isChip) && backPackVisible);
 				// eslint-disable-next-line roblox-ts/lua-truthiness
-				const iconId = ITEM_ICON_MAP[item.name] || "";
+				const iconId = getItemIcon(item.name);
 
 				return (
 					<HotbarItem

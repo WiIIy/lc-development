@@ -1,3 +1,5 @@
+import { limbOf } from "shared/utils/medical/limbs";
+
 // src/server/systems/medical/WoundBandages.ts
 const wraps = new Map<Model, Map<string, Part>>();
 const LIMBS = new Set<string>(["Left Arm", "Right Arm", "Left Leg", "Right Leg"]);
@@ -64,7 +66,7 @@ export function syncBandages(character: Model | undefined, effects: StatusEffect
 	}
 	for (const [key, build] of wanted) {
 		if (mine.has(key)) continue;
-		const limb = character.FindFirstChild(key.split("|")[1]) as BasePart | undefined;
+		const limb = limbOf(character, key.split("|")[1]);
 		if (limb === undefined) continue;
 		const band = build(limb);
 		band.Parent = character;

@@ -1,5 +1,6 @@
 //src/shared/data/items/weldItems.ts
 import { getItemC0 } from "./c0offsets/c0offsets";
+import { limbOf } from "shared/utils/medical/limbs";
 
 export const HELD_HAND_ATTRIBUTE = "HeldHand";
 export const CLIENT_CLONE_ATTRIBUTE = "ClientHeldItem";
@@ -46,10 +47,5 @@ export function weldItemToHand(item: Model, character: Model, hand: Hand, role?:
 
 /** the arm actually attached to this character's shoulder right now (follows arm swaps) */
 export function activeArmOf(character: Model, hand: Hand): BasePart | undefined {
-	const name = hand === "Right" ? "Right" : "Left";
-	const motor = character.FindFirstChild("Torso")?.FindFirstChild(`${name} Shoulder`);
-	if (motor?.IsA("Motor6D") && motor.Part1?.IsA("BasePart")) return motor.Part1;
-
-	const arm = character.FindFirstChild(`${name} Arm`);
-	return arm?.IsA("BasePart") ? arm : undefined;
+	return limbOf(character, `${hand} Arm`);
 }

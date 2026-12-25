@@ -9,14 +9,21 @@ export class HeadMovementService implements OnStart {
 			if (!char) return;
 			const torso = char.FindFirstChild("Torso") as BasePart;
 			if (torso) {
-				(torso.FindFirstChild("Neck") as Motor6D).C0 = neckC0;
+				const neck = torso.FindFirstChild("Neck") as Motor6D | undefined;
+				const right = torso.FindFirstChild("Right Shoulder") as Motor6D | undefined;
+				const left = torso.FindFirstChild("Left Shoulder") as Motor6D | undefined;
+				if (neck) neck.C0 = neckC0;
+				if (rightShC0 && right) right.C0 = rightShC0;
+				if (leftShC0 && left) left.C0 = leftShC0;
 
-				if (rightShC0) {
-					(torso.FindFirstChild("Right Shoulder") as Motor6D).C0 = rightShC0;
-				}
-				if (leftShC0) {
-					(torso.FindFirstChild("Left Shoulder") as Motor6D).C0 = leftShC0;
-				}
+				// (torso.FindFirstChild("Neck") as Motor6D).C0 = neckC0;
+
+				// if (rightShC0) {
+				// 	(torso.FindFirstChild("Right Shoulder") as Motor6D).C0 = rightShC0;
+				// }
+				// if (leftShC0) {
+				// 	(torso.FindFirstChild("Left Shoulder") as Motor6D).C0 = leftShC0;
+				// }
 			}
 		});
 	}

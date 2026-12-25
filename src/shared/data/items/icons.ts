@@ -1,5 +1,6 @@
 import assets from "shared/assets";
 import { ALL_ITEMS } from "./all";
+import { isLimbItemName } from "../medical/amputationData";
 
 export const PLACEHOLDER_BLTH_ICON = "rbxassetid://140024170331628";
 
@@ -94,8 +95,8 @@ export const BUFF_ICONS: Readonly<Record<string, string>> = {
 
 export const STATUS_BACKGROUNDS = {
 	debuff: "rbxassetid://88850639803220",
-	buff: "rbxassetid://88850639803220",  //todo change
-	default: "rbxassetid://88850639803220" //todo change,
+	buff: "rbxassetid://88850639803220", //todo change
+	default: "rbxassetid://88850639803220", //todo change,
 } as const;
 
 export function getStatusEffectIcon(id: string, kind?: "buff" | "debuff"): string {
@@ -126,6 +127,19 @@ function createItemIconMap(
 	};
 }
 
-export const getStatusEffectIconColor = (id: string): Color3 => DEBUFF_ICON_COLORS[id] ?? new Color3(1, 1, 1)
+export const getStatusEffectIconColor = (id: string): Color3 => DEBUFF_ICON_COLORS[id] ?? new Color3(1, 1, 1);
 
 export const ITEM_ICON_MAP = createItemIconMap(ALL_ITEMS, EXPLICIT_ITEM_ICONS, PLACEHOLDER_BLTH_ICON);
+
+const LIMB_ICONS = {
+	arm: assets["img/icons/medical/limb.png"],
+	leg: assets["img/icons/medical/limb.png"],
+};
+
+export function getItemIcon(name: string): string {
+	if (isLimbItemName(name)) {
+		const [leg] = name.find("Leg (", 1, true);
+		return leg !== undefined ? LIMB_ICONS.leg : LIMB_ICONS.arm;
+	}
+	return ITEM_ICON_MAP[name] ?? "";
+}

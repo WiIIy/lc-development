@@ -6,7 +6,13 @@ import { BASE_STATS } from "shared/data/medical/medicalDefaults";
 import { getLimbMovement } from "./limbMovement";
 import { applyModifiers } from "./medicalStats";
 
-export const ARM_DISABLING = new Set<string>(["Fracture", "ProfuseBleeding", "Unsalvageable"]);
+export const ARM_DISABLING = new Set<string>([
+	"Fracture",
+	"ProfuseBleeding",
+	"Unsalvageable",
+	"Amputated",
+	"Unintegrated",
+]);
 
 const ARMS = ["Left Arm", "Right Arm"] as const;
 const LEGS = ["Left Leg", "Right Leg"] as const;
@@ -19,12 +25,13 @@ export function isArmDisabled(playerEntity: Entity, hand: Hand): boolean {
 	return effects.some((s) => ARM_DISABLING.has(s.id as string) && (s.bodyPart as string) === armName);
 }
 
-const LEG_DISABLING = new Set<string>(["Fracture", "Unsalvageable"]);
+const LEG_DISABLING = new Set<string>(["Fracture", "Unsalvageable", "Amputated", "Unintegrated"]);
 
 /** which side's leg is broken (right wins if both, then the crutch is simply on that side) */
 export function getBrokenLegSide(playerEntity: Entity): Hand | undefined {
 	const effects = world.get(playerEntity, Components.ActiveStatusEffects) ?? [];
-	const has = (part: string) => effects.some((s) => LEG_DISABLING.has(s.id as string) && (s.bodyPart as string) === part);
+	const has = (part: string) =>
+		effects.some((s) => LEG_DISABLING.has(s.id as string) && (s.bodyPart as string) === part);
 	if (has("Right Leg")) return "Right";
 	if (has("Left Leg")) return "Left";
 	return undefined;

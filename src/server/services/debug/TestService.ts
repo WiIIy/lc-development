@@ -5,6 +5,7 @@ import { ref } from "@willy/jecs-utils";
 import { RemoteEvents } from "server/network";
 import { activeArmOf } from "shared/data/items/weldItems";
 import { LIMB_OWNER } from "shared/utils/medical/limbOwner";
+import { limbOf } from "shared/utils/medical/limbs";
 
 const entityOf = (m: Model) => ref.find(Players.GetPlayerFromCharacter(m) ?? m);
 
@@ -56,7 +57,7 @@ export class TestService implements OnStart {
 	private currentLeftArm(model: Model): BasePart | undefined {
 		const motor = model.FindFirstChild("Torso")?.FindFirstChild("Left Shoulder");
 		if (motor?.IsA("Motor6D") && motor.Part1 !== undefined) return motor.Part1;
-		return model.FindFirstChild("Left Arm") as BasePart | undefined;
+		limbOf(model, "Left Arm");
 	}
 
 	/** tag the arm with its holder, or clear the tag if it's back on its original model */

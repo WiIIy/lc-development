@@ -70,7 +70,7 @@ export const BaseInteractionHandlers: Partial<
 		if (active) sprint?.startSprint();
 		else sprint?.stopSprint();
 	},
-	[Action.Crouch]: (char, input, active) => { },
+	[Action.Crouch]: (char, input, active) => {},
 	[Action.Dash]: (char, input, active) => active && char.GetSkillFromConstructor(Dash)?.Dash(),
 
 	[Action.Yell]: (char, input, active) => {
@@ -106,6 +106,23 @@ export const BaseInteractionHandlers: Partial<
 
 	[Action.PickupItem]: (char, input, active) => {
 		if (!active) return;
+
+		//limb pickups
+		const me = Players.LocalPlayer.Character;
+		const cam = Workspace.CurrentCamera!;
+		const params = new RaycastParams();
+		params.FilterType = Enum.RaycastFilterType.Exclude;
+		// exclude my body, but NOT my own severed limbs, which are still its children
+		params.FilterDescendantsInstances = me
+			? me.GetChildren().filter((c) => c.GetAttribute("LimbId") === undefined)
+			: [];
+		const hit = Workspace.Raycast(cam.CFrame.Position, cam.CFrame.LookVector.mul(12), params);
+		const part = hit?.Instance.Name === "LimbCollider" ? hit.Instance.Parent : hit?.Instance;
+		if (part !== undefined && part.GetAttribute("LimbId") !== undefined) {
+			RemoteEvents.requestPickUpLimb.fire(part);
+			return;
+		}
+
 		const target = pointedInstance();
 		if (target === undefined) return;
 		if (!ALL_PROPS.includes(target.Name) && !ALL_ITEMS.includes(target.Name)) return;

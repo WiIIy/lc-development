@@ -4,6 +4,7 @@ import { UserInputService, Workspace } from "@rbxts/services";
 import { tourniquetBusyAtom, tourniquetSpinAtom } from "client/clientAtoms";
 import { RemoteEvents } from "client/network";
 import { TOURNIQUET_TIGHTEN_LAPS, TOURNIQUET_Y_LIMIT } from "shared/data/medical/woundRules";
+import { limbParts } from "shared/utils/medical/limbs";
 
 const LIMBS = ["Right Arm", "Left Arm", "Right Leg", "Left Leg"];
 export const WINDLASS_SIZE = new Vector2(220, 40); // px
@@ -104,12 +105,13 @@ export class TourniquetTool {
 		const ray = cam.ViewportPointToRay(mouse.X, mouse.Y);
 		const params = new RaycastParams();
 		params.FilterType = Enum.RaycastFilterType.Include;
+		
 		const parts: Instance[] = [];
 		for (const name of LIMBS) {
 			const part = character.FindFirstChild(name);
 			if (part !== undefined) parts.push(part);
 		}
-		params.FilterDescendantsInstances = parts;
+		params.FilterDescendantsInstances = limbParts(character);
 		const hit = Workspace.Raycast(ray.Origin, ray.Direction.mul(200), params);
 		if (hit === undefined) {
 			this.limb = undefined;

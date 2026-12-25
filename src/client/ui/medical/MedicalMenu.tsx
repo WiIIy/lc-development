@@ -13,6 +13,8 @@ import {
 	unsecuredAtom,
 	tourniquetBusyAtom,
 	sutureBusyAtom,
+	sawBusyAtom,
+	severedLimbItemsAtom,
 } from "client/clientAtoms";
 import { useAtomValue } from "../hooks/useAtomValue";
 import { UICONSTS } from "../Uistyle";
@@ -24,22 +26,24 @@ import { RemoteEvents } from "client/network";
 import { ItemGuide } from "./ItemGuide";
 import { TourniquetSpin } from "./TourniquetSpin";
 import { SutureTrace } from "./SutureTrace";
+import { LIMB_DRAG_PREFIX } from "shared/data/medical/amputationData";
+import { SawMinigame } from "./SawMinigame";
 
 // always shown, whether or not you own them (testing). Only Bandage does anything so far.
 const MEDICAL_ICONS = ["Splint", "Tourniquet", "Bandage", "Gauze", "Suture", "Bonesaw", "Stem"];
 // Suture comes from owning the IFAK, Bonesaw's amputate-anyway rule is gated by MEDICAL_SETTINGS.malpractice (server)
 const ICON_SIZE = 56;
 
-function MedicalItemButton({ name, order, onHover }: {
-	name: string; order: number; onHover: (name: string, over: boolean) => void;
+function MedicalItemButton({ name, order, onHover, drag, image }: {
+	name: string; order: number; onHover: (name: string, over: boolean) => void; drag?: string; image?: string
 }): Element {
 	const [hovered, setHovered] = useState(false);
-	const icon = ITEM_ICON_MAP[name] ?? PLACEHOLDER_BLTH_ICON;
+	const icon = image ?? ITEM_ICON_MAP[name] ?? PLACEHOLDER_BLTH_ICON;
 
 	const startDrag = () => {
+		medicalDragItem(drag ?? name);
 		setHovered(false);
 		onHover(name, false); // hide the guide while dragging
-		medicalDragItem(name);
 		const ghost = createDragGhost(icon, ICON_SIZE);
 		const c = UserInputService.InputEnded.Connect((i) => {
 			if (i.UserInputType !== Enum.UserInputType.MouseButton1) return;
@@ -201,6 +205,9 @@ export function MedicalMenu(): Element {
 	const onHover = (name: string, over: boolean) =>
 	setGuideFor((cur) => (over ? name : cur === name ? undefined : cur));
 
+	const limbs = useAtomValue(severedLimbItemsAtom);
+	const sawing = useAtomValue(sawBusyAtom);
+
 	
 	return (
 		<frame key="MedicalMenu" Size={UDim2.fromScale(1, 1)} BackgroundTransparency={1}>
@@ -235,6 +242,10 @@ export function MedicalMenu(): Element {
 					{MEDICAL_ICONS.map((name, i) => (
 						<MedicalItemButton name={name} order={i} onHover={onHover} />
 					))}
+					{limbs.map((l, i) => (
+						<MedicalItemButton key={l.id} name={l.name} drag={LIMB_DRAG_PREFIX + l.id} image={l.icon}
+							order={MEDICAL_ICONS.size() + i} onHover={onHover} />
+					))}
 				</scrollingframe>
 			</frame>
 
@@ -256,7 +267,7 @@ export function MedicalMenu(): Element {
 			<KeybindList />
 
 			{/*Unsecured Warning*/}
-			{(unsecured !== undefined || busy || suturing) && (
+			{(unsecured !== undefined || busy || suturing || sawing ) && (
 				<frame key="Cancel" Size={UDim2.fromScale(0.2, 0.045)} AnchorPoint={new Vector2(1, 1)} Position={UDim2.fromScale(0.985, 0.86)} BackgroundTransparency={1}>
 					<textbutton
 						Size={UDim2.fromScale(1, 1)}
@@ -264,6 +275,7 @@ export function MedicalMenu(): Element {
 						TextColor3={new Color3(1, 1, 1)}
 						BackgroundColor3={Color3.fromRGB(111, 36, 37)}
 						Event={{ MouseButton1Click: () => {
+							if (sawBusyAtom()) return sawBusyAtom(false);
 							if (sutureBusyAtom()) return sutureBusyAtom(false);
 							if (tourniquetBusyAtom()) return tourniquetBusyAtom(false);
 							RemoteEvents.requestAbortSplint.fire(true);
@@ -291,6 +303,7 @@ export function MedicalMenu(): Element {
 			<BandageSpin />
 			<TourniquetSpin />
 			<SutureTrace />
+			<SawMinigame />
 			<ItemGuide name={guideFor} />
 		</frame>
 	);

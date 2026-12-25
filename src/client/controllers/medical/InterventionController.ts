@@ -20,12 +20,9 @@ import { resumeIdle } from "client/clientutils/heldItem";
 import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
 import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
 import { getHighlightColor } from "shared/data/settings/clientSettings";
-import world from "shared/world";
-import { ref } from "@willy/jecs-utils";
-import Components from "shared/components";
 
 export let lastRespondAt = 0;
-const HOLD_TIME = 2.5;
+const HOLD_TIME = 1.5;
 const PENDING_MAX = 15; // seconds. Keep this a bit longer than the server's prompt timeout;
 const REACH = 8;
 const FALLBACK_COLOR = Color3.fromRGB(120, 220, 140); // dummy and unknown

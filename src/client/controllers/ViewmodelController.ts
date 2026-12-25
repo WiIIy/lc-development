@@ -79,6 +79,13 @@ export class ViewmodelController implements OnStart, OnRender {
 		for (const child of character.GetChildren()) this.checkChild(child);
 
 		this.applyArmOffset(r6.Torso); // shoulder joints are recreated on every respawn
+		this.connections.push(
+			r6.Torso.ChildAdded.Connect((c) => {
+				if (!c.IsA("Motor6D") || (c.Name !== "Right Shoulder" && c.Name !== "Left Shoulder")) return;
+				const c0 = c.C0;
+				c.C0 = new CFrame(c0.X, c0.Y - 0.5, c0.Z).mul(c0.Rotation);
+			}),
+		);
 		hideUnhideAccessories(!isThirdPerson());
 	}
 
