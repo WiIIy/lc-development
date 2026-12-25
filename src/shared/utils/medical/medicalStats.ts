@@ -73,7 +73,7 @@ export function computeRegenRate(
 	effects: StatusEffect[] | undefined,
 ): number {
 	const blocking = REGEN_BLOCKING_DEBUFFS as string[];
-	for (const effect of effects ?? []) if (blocking.includes(effect.id)) return 0;
+	for (const effect of effects ?? []) if (effect.treated !== true && blocking.includes(effect.id)) return 0;
 
 	const vascular = math.clamp((blood.current - BLOOD_VOLUME_MIN) / (BLOOD_VOLUME_MAX - BLOOD_VOLUME_MIN), 0, 1);
 	const nourishment =

@@ -1,4 +1,4 @@
-// src/server/services/BloodDrainService.ts
+// src/server/services/medical/BloodDrainService.ts
 import { Service, OnStart } from "@flamework/core";
 import { Entity } from "@rbxts/jecs";
 import { RunService } from "@rbxts/services";

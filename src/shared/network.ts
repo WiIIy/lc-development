@@ -126,6 +126,8 @@ interface ClientToServerEvents {
 
 	requestPlaceSplint: (bodyPart: string, side: string) => void;
 	requestAbortSplint: (cancelled: boolean) => void;
+	requestTourniquet: (bodyPart: string, y: number) => void;
+	requestRemoveTourniquet: () => void;
 }
 
 interface ServerToClientEvents {

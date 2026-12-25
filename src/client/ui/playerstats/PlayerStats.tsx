@@ -23,21 +23,6 @@ import { formatDebuffName, StatusEffectIcon } from "../inventory/StatusEffectIco
 const width = 0.2;
 const leftOffset = 0.015;
 
-// export function formatDebuffName(status: StatusEffect): string {
-// 	if (status.bodyPart) {
-// 		const base = status.bodyPart ? `${status.id} (${status.bodyPart})` : status.id;
-// 		return status.treated === true ? `${base} (treated)` : base;
-// 	}
-// 	return status.id;
-// }
-
-// function formatBuffName(status: BuffStatus): string {
-// 	if (status.bodyPart) {
-// 		return `${status.id} (${status.bodyPart})`;
-// 	}
-// 	return status.id;
-// }
-
 const BP_LOW = 80;     // left limit (80/60)
 const BP_NORMAL = 120; // marker (120/80)
 const BP_HIGH = 180;   // right limit (180/120)

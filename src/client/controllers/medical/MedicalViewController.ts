@@ -2,7 +2,7 @@
 import { Controller, OnRender, OnStart } from "@flamework/core";
 import { subscribe } from "@rbxts/charm";
 import Make from "@rbxts/make";
-import { ContextActionService, Players, UserInputService, Workspace } from "@rbxts/services";
+import { ContextActionService, GuiService, Players, UserInputService, Workspace } from "@rbxts/services";
 import {
 	medicalViewActive,
 	medicalSitting,
@@ -13,7 +13,8 @@ import {
 	medicalDragItem,
 	interventionPatient,
 	isThirdPerson,
-	unsecuredSplintAtom,
+	unsecuredAtom,
+	tourniquetBusyAtom,
 } from "client/clientAtoms";
 import { medicalCam, handReleaseListeners, getMedicalDefaultPitch } from "client/clientutils/medical/medicalViewState";
 import { predictEquip, predictSlot, resumeIdle } from "client/clientutils/heldItem";
@@ -32,6 +33,8 @@ import { Entity } from "@rbxts/jecs";
 import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
 import { limbFaceAt, resetSplintWarning } from "client/clientutils/medical/splintClient";
 import { isUnsecured, SPLINT_WRAP_LAPS } from "shared/data/medical/splintData";
+import { TourniquetTool } from "client/clientutils/medical/TourniquetTool";
+import { bandageLaps, canBandage, unbandagedWarning, woundLabel } from "shared/data/medical/woundRules";
 
 // ---- camera tuning ----
 const CAM_OFFSET = new Vector3(0, 1, -1);
@@ -163,6 +166,8 @@ export class MedicalViewController implements OnStart, OnRender {
 	private kneelTrack?: AnimationTrack; // loaded once per session, reused for every leg selection
 	private kneeling = false;
 
+	private tourniquet = new TourniquetTool();
+
 	onStart(): void {
 		subscribe(medicalViewActive, (active) => (active ? this.enter() : this.exit()));
 		subscribe(medicalSitting, () => { if (medicalViewActive() && this.patient === undefined) this.playPose(); });
@@ -289,7 +294,8 @@ export class MedicalViewController implements OnStart, OnRender {
 
 	private exit() {
 		RemoteEvents.requestAbortSplint.fire(false); // anything unsecured falls off
-		unsecuredSplintAtom(false);
+		unsecuredAtom(undefined);
+		this.tourniquet.reset();
 		resetSplintWarning();
 		this.patientEnt = undefined;
 		const mine = this.patient === undefined; // set in enter(), still valid even if interventionPatient() was cleared first
@@ -537,7 +543,7 @@ export class MedicalViewController implements OnStart, OnRender {
 				TextColor3: s.treated === true ? TREATED_COLOR : Color3.fromRGB(255, 90, 90),
 				TextStrokeTransparency: 0.4,
 				TextSize: 9,
-				Text: s.treated === true ? `${s.id} (treated)` : s.id,
+				Text: woundLabel(s),
 				Visible: false,
 				Parent: dot,
 			});
@@ -546,6 +552,18 @@ export class MedicalViewController implements OnStart, OnRender {
 				key, limb: s.bodyPart, part, effect: s, position, normal, gui, att, label,
 				screen: Vector2.zero, visible: false, hovered: false, dot:dot
 			};
+
+			// TEMP debug: a sphere drawn by the engine at the exact wound point
+			// Make("SphereHandleAdornment", {
+			// 	Adornee: part,
+			// 	CFrame: new CFrame(position),
+			// 	Radius: 0.08,
+			// 	Color3: new Color3(0, 1, 1),
+			// 	AlwaysOnTop: true,
+			// 	ZIndex: 1,
+			// 	Parent: att, // removed along with the marker
+			// });
+			// print(s.id, s.bodyPart, "wound", s.wound.side, s.wound.y, "local", position, "size", part.Size);
 
 			// const debugGui = Make("ScreenGui", {
 			// 	Name: "WoundDebug",
@@ -587,7 +605,9 @@ export class MedicalViewController implements OnStart, OnRender {
 			const wn = m.part.CFrame.VectorToWorldSpace(m.normal);
 			const [vp, onScreen] = cam.WorldToViewportPoint(wp);
 			m.screen = new Vector2(vp.X, vp.Y);
-			m.dot.Position = UDim2.fromOffset(m.screen.X, m.screen.Y);
+			const [topLeft] = GuiService.GetGuiInset();
+			const origin = m.gui.AbsolutePosition.add(topLeft); // gui's origin in viewport space
+			m.dot.Position = UDim2.fromOffset(m.screen.X - origin.X, m.screen.Y - origin.Y);
 			m.visible = onScreen && (m.effect.wound?.deep === true || wn.Dot(camPos.sub(wp).Unit) > FACING_MIN);
 			m.gui.Enabled = m.visible;
 
@@ -618,6 +638,13 @@ export class MedicalViewController implements OnStart, OnRender {
 		const item = medicalDragItem();
 		medicalDragItem(undefined);
 		if (item === undefined || this.spin !== undefined) return;
+		if (tourniquetBusyAtom()) return;
+		if (item === "Tourniquet") {
+			resetSplintWarning();
+			this.tourniquet.start();
+			this.refreshProp();
+			return;
+		}
 		if (item === "Splint") {
 			const char = this.viewChar();
 			const face = char !== undefined ? limbFaceAt(char, mouse) : undefined;
@@ -628,22 +655,19 @@ export class MedicalViewController implements OnStart, OnRender {
 			this.refreshProp();
 			return;
 		}
-		const targets = item === "Bandage" ? BANDAGE_TARGETS : item === "Pincers" ? EXTRACT_TARGETS : undefined;
-		if (targets === undefined) return;
-
+		if (item !== "Bandage" && item !== "Pincers") return;
 		let best: Marker | undefined;
 		let bestDist = DROP_RADIUS;
 		for (const [, m] of this.markers) {
-			const splinted = item === "Bandage" && isUnsecured(m.effect);
-			if (!m.visible || m.effect.treated === true || (!targets.has(m.effect.id as string) && !splinted)) continue;
+			const fits = item === "Bandage"
+				? canBandage(m.effect)
+				: m.effect.treated !== true && EXTRACT_TARGETS.has(m.effect.id as string);
+			if (!m.visible || !fits) continue;
 			const d = m.screen.sub(mouse).Magnitude;
 			if (d < bestDist) { best = m; bestDist = d; }
 		}
-
 		if (best === undefined) return;
-		const goal = isUnsecured(best.effect) ? SPLINT_WRAP_LAPS : BANDAGE_SPIN_LAPS;
-		
-		if (item === "Bandage") this.spin = { key: best.key, item, total: 0, goal };
+		if (item === "Bandage") this.spin = { key: best.key, item, total: 0, goal: bandageLaps(best.effect) };
 		else RemoteEvents.requestTreatWound.fire(item, best.effect.id as string, best.effect.bodyPart as string);
 		this.refreshProp();
 	}
@@ -658,7 +682,7 @@ export class MedicalViewController implements OnStart, OnRender {
 		const s = this.spin;
 		if (s === undefined) return;
 		const m = this.markers.get(s.key);
-		if (m === undefined || m.effect.treated === true || !m.visible) return this.cancelSpin();
+		if (m === undefined || !canBandage(m.effect) || !m.visible) return this.cancelSpin();
 
 		const d = mouse.sub(m.screen);
 		const dist = d.Magnitude;
@@ -684,10 +708,14 @@ export class MedicalViewController implements OnStart, OnRender {
 	// ---------- per frame ----------
 	onRender(dt: number): void {
 		if (!medicalViewActive()) return;
-		unsecuredSplintAtom(this.effects().some(isUnsecured));
+		unsecuredAtom(unbandagedWarning(this.effects()));
+
 		const cam = Workspace.CurrentCamera!;
 		UserInputService.MouseBehavior = Enum.MouseBehavior.Default;
 		const mouse = UserInputService.GetMouseLocation();
+
+		const viewed = this.viewChar();
+		if (viewed !== undefined) this.tourniquet.step(viewed, mouse);
 
 		if (this.patient !== undefined) return this.renderPatient(cam, mouse, dt);
 
@@ -730,9 +758,11 @@ export class MedicalViewController implements OnStart, OnRender {
 
 		// arms: the main arm follows the mouse, a dragged circle arm follows it too, everyone else stays put
 		const main = this.getMainArm();
-		for (const [hand, h] of this.handles) h.gui.Enabled = hand !== main;
+		const tightening = this.tourniquet.isPlaced();
+		for (const [hand, h] of this.handles) h.gui.Enabled = hand !== main && !tightening;
 		const follows = (hand: Hand) =>
-			!look && (this.activeHand !== undefined ? hand === this.activeHand : hand === main);
+			!look && !tightening && (this.activeHand !== undefined ? hand === this.activeHand : hand === main);
+
 		j.right.C0 = j.right.C0.Lerp(this.armTarget("Right", j, cam, mouse, follows("Right")), armAlpha);
 		j.left.C0 = j.left.C0.Lerp(this.armTarget("Left", j, cam, mouse, follows("Left")), armAlpha);
 
@@ -753,12 +783,13 @@ export class MedicalViewController implements OnStart, OnRender {
 
 		const [, bodyYaw] = j.torso.CFrame.ToOrientation();
 		const bodyRot = CFrame.Angles(0, bodyYaw, 0);
-		const origin = j.torso.Position.add(new Vector3(0, 1.5, 0)).add(bodyRot.VectorToWorldSpace(medicalCam.offset));
+		const head = j.torso.Parent!.FindFirstChild("Head") as BasePart;
+		const origin = head.Position.add(bodyRot.VectorToWorldSpace(medicalCam.offset));
 		cam.CameraType = Enum.CameraType.Scriptable;
 		cam.CFrame = new CFrame(origin).mul(CFrame.Angles(0, bodyYaw + medicalCam.yaw, 0)).mul(CFrame.Angles(medicalCam.pitch, 0, 0));
 		cam.FieldOfView = medicalCam.fov;
 
-		this.updateMarkers(cam, mouse);
+		task.defer(() => this.updateMarkers(cam, mouse));
 		this.stepSpin(mouse);
 	}
 
@@ -857,6 +888,13 @@ export class MedicalViewController implements OnStart, OnRender {
 		this.connections.push(
 			UserInputService.InputBegan.Connect((inp, gp) => {
 				if (gp) return;
+
+				if (tourniquetBusyAtom()) {
+					if (inp.UserInputType === Enum.UserInputType.MouseButton1) this.tourniquet.click();
+					else if (inp.UserInputType === Enum.UserInputType.MouseButton2) this.tourniquet.reset();
+					return;
+				}
+
 				if (inp.UserInputType === Enum.UserInputType.MouseButton1) this.selectAtMouse();
 				else if (inp.UserInputType === Enum.UserInputType.MouseButton2) {
 					if (this.spin !== undefined) this.cancelSpin();

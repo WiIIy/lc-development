@@ -1,4 +1,4 @@
-// src/server/services/SplintService.ts
+// src/server/services/medical/SplintService.ts
 import { Service, OnStart, OnTick } from "@flamework/core";
 import { Entity, Name } from "@rbxts/jecs";
 import { Players } from "@rbxts/services";
@@ -9,8 +9,8 @@ import world from "shared/world";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { isSideWounded, isUnsecured, SPLINT_REQUIRES_ITEM } from "shared/data/medical/splintData";
 import { MedicalService } from "./MedicalService";
-import { MedicalInterventionService } from "./MedicalInterventionService";
 import { InventoryService } from "../inventory/InventoryService";
+import { MedicalInterventionService } from "./MedicalInterventionService";
 
 const isSplintable = (s: StatusEffect) => (s.id as string) === "Fracture" || (s.id as string) === "Splint";
 const LIMBS = new Set<string>(["Left Arm", "Right Arm", "Left Leg", "Right Leg"]);

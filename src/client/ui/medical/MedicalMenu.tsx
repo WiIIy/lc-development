@@ -10,7 +10,8 @@ import {
 	medicalDragItem,
 	interventionPatient,
 	medicalWarningAtom,
-	unsecuredSplintAtom,
+	unsecuredAtom,
+	tourniquetBusyAtom,
 } from "client/clientAtoms";
 import { useAtomValue } from "../hooks/useAtomValue";
 import { UICONSTS } from "../Uistyle";
@@ -19,18 +20,23 @@ import { ITEM_ICON_MAP, PLACEHOLDER_BLTH_ICON } from "shared/data/items/icons";
 import { Action, KEYBINDS } from "shared/data/profile/defaultKeybinds";
 import { tryExitMedicalView } from "client/clientutils/medical/splintClient";
 import { RemoteEvents } from "client/network";
+import { ItemGuide } from "./ItemGuide";
+import { TourniquetSpin } from "./TourniquetSpin";
 
 // always shown, whether or not you own them (testing). Only Bandage does anything so far.
 const MEDICAL_ICONS = ["Splint", "Tourniquet", "Bandage", "Gauze", "Suture", "Bonesaw", "Stem"];
 // Suture comes from owning the IFAK, Bonesaw's amputate-anyway rule is gated by MEDICAL_SETTINGS.malpractice (server)
 const ICON_SIZE = 56;
 
-function MedicalItemButton({ name, order }: { name: string; order: number }): Element {
+function MedicalItemButton({ name, order, onHover }: {
+	name: string; order: number; onHover: (name: string, over: boolean) => void;
+}): Element {
 	const [hovered, setHovered] = useState(false);
 	const icon = ITEM_ICON_MAP[name] ?? PLACEHOLDER_BLTH_ICON;
 
 	const startDrag = () => {
 		setHovered(false);
+		onHover(name, false); // hide the guide while dragging
 		medicalDragItem(name);
 		const ghost = createDragGhost(icon, ICON_SIZE);
 		const c = UserInputService.InputEnded.Connect((i) => {
@@ -48,8 +54,8 @@ function MedicalItemButton({ name, order }: { name: string; order: number }): El
 			AutoButtonColor={false}
 			BackgroundColor3={UICONSTS.color.darkgray}
 			Event={{
-				MouseEnter: () => setHovered(true),
-				MouseLeave: () => setHovered(false),
+				MouseEnter: () => { setHovered(true); onHover(name, true); },
+				MouseLeave: () => { setHovered(false); onHover(name, false); },
 				MouseButton1Down: startDrag,
 			}}
 		>
@@ -184,8 +190,14 @@ export function MedicalMenu(): Element {
 	const look = useAtomValue(medicalLookAround);
 
 	const healing = useAtomValue(interventionPatient) !== undefined;
-	const unsecured = useAtomValue(unsecuredSplintAtom);
+	const unsecured = useAtomValue(unsecuredAtom);
+	const busy = useAtomValue(tourniquetBusyAtom);
 	const warning = useAtomValue(medicalWarningAtom);
+
+	const [guideFor, setGuideFor] = useState<string>();
+	const onHover = (name: string, over: boolean) =>
+	setGuideFor((cur) => (over ? name : cur === name ? undefined : cur));
+
 	
 	return (
 		<frame key="MedicalMenu" Size={UDim2.fromScale(1, 1)} BackgroundTransparency={1}>
@@ -218,7 +230,7 @@ export function MedicalMenu(): Element {
 				>
 					<uigridlayout FillDirectionMaxCells={2} FillDirection={"Horizontal"} CellPadding={UDim2.fromOffset(8, 8)} SortOrder={Enum.SortOrder.LayoutOrder} HorizontalAlignment={"Center"} />
 					{MEDICAL_ICONS.map((name, i) => (
-						<MedicalItemButton name={name} order={i} />
+						<MedicalItemButton name={name} order={i} onHover={onHover} />
 					))}
 				</scrollingframe>
 			</frame>
@@ -241,14 +253,18 @@ export function MedicalMenu(): Element {
 			<KeybindList />
 
 			{/*Unsecured Warning*/}
-			{unsecured && (
-				<frame key="CancelSplint" Size={UDim2.fromScale(0.2, 0.045)} AnchorPoint={new Vector2(1, 1)} Position={UDim2.fromScale(0.985, 0.86)} BackgroundTransparency={1}>
+			{(unsecured !== undefined || busy) && (
+				<frame key="Cancel" Size={UDim2.fromScale(0.2, 0.045)} AnchorPoint={new Vector2(1, 1)} Position={UDim2.fromScale(0.985, 0.86)} BackgroundTransparency={1}>
 					<textbutton
 						Size={UDim2.fromScale(1, 1)}
-						Text="Cancel Splint"
+						Text="Cancel"
 						TextColor3={new Color3(1, 1, 1)}
 						BackgroundColor3={Color3.fromRGB(111, 36, 37)}
-						Event={{ MouseButton1Click: () => RemoteEvents.requestAbortSplint.fire(true) }}
+						Event={{ MouseButton1Click: () => () => {
+							if (tourniquetBusyAtom()) return tourniquetBusyAtom(false);
+							RemoteEvents.requestAbortSplint.fire(true);
+							RemoteEvents.requestRemoveTourniquet.fire();
+						}}}
 					>
 						<uicorner CornerRadius={new UDim(0, 4)} />
 					</textbutton>
@@ -268,6 +284,8 @@ export function MedicalMenu(): Element {
 			)}
 
 			<BandageSpin />
+			<TourniquetSpin />
+			<ItemGuide name={guideFor} />
 		</frame>
 	);
 }

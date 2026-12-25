@@ -106,23 +106,10 @@ export class ViewmodelController implements OnStart, OnRender {
 		}
 
 		if (medicalViewActive()) {
-
-			if (interventionPatient() !== undefined) {
-				head.LocalTransparencyModifier = 0;
-				torso.LocalTransparencyModifier = 0;
-				return;
-			}
-			if (this.cam.CameraType !== Enum.CameraType.Scriptable) this.cam.CameraType = Enum.CameraType.Scriptable;
+			const healing = interventionPatient() !== undefined;
 			head.LocalTransparencyModifier = 1;
-			torso.LocalTransparencyModifier = 0;
-			const [, bodyYaw] = torso.CFrame.ToOrientation();
-			const bodyRot = CFrame.Angles(0, bodyYaw, 0);
-			const origin = head.Position.add(bodyRot.VectorToWorldSpace(medicalCam.offset));
-			this.cam.CFrame = new CFrame(origin)
-				.mul(CFrame.Angles(0, bodyYaw + medicalCam.yaw, 0))
-				.mul(CFrame.Angles(medicalCam.pitch, 0, 0));
-			this.cam.FieldOfView = medicalCam.fov;
-			return;
+			torso.LocalTransparencyModifier = healing ? 1 : 0;
+			return; // MedicalViewController owns the camera
 		}
 
 		// re-apply every frame: the default camera / wall proximity resets LocalTransparencyModifier

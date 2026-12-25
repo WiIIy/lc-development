@@ -11,6 +11,8 @@ export const ARM_DISABLING = new Set<string>(["Fracture", "ProfuseBleeding", "Un
 const ARMS = ["Left Arm", "Right Arm"] as const;
 const LEGS = ["Left Leg", "Right Leg"] as const;
 
+const active = (e: Entity) => (world.get(e, Components.ActiveStatusEffects) ?? []).filter((s) => s.treated !== true);
+
 export function isArmDisabled(playerEntity: Entity, hand: Hand): boolean {
 	const armName = hand === "Right" ? "Right Arm" : "Left Arm";
 	const effects = world.get(playerEntity, Components.ActiveStatusEffects) ?? [];

@@ -1,4 +1,4 @@
-// src/server/services/MedicalService.ts
+// src/server/services/medical/MedicalService.ts
 import { Service, OnStart, OnTick } from "@flamework/core";
 import { Entity, Name } from "@rbxts/jecs";
 import { Players, Workspace } from "@rbxts/services";
@@ -21,6 +21,7 @@ import { EQUIPPED_CLONE_ATTRIBUTE } from "shared/utils/npc/attack/npcHeldWeapon"
 import { InventoryService } from "../inventory/InventoryService";
 import { syncSplints } from "server/systems/medical/SplintModels";
 import { SPLINT_HEAL_DURATION, SPLINT_USELESS_DURATION } from "shared/data/medical/splintData";
+import { canBandage, TOURNIQUET_HEAL_DURATION, BANDAGE_COVER_REDUCTION } from "shared/data/medical/woundRules";
 
 const LOG_MAX = 50;
 const POLL = 0.25;
@@ -311,26 +312,47 @@ export class MedicalService implements OnStart, OnTick {
 	/** Call from your item system when a bandage is used. */
 	private treatWound(player: Player, item: string, effect: string, bodyPart: string) {
 		if (!typeIs(item, "string") || !typeIs(effect, "string") || !typeIs(bodyPart, "string")) return;
-		if (item !== "Bandage") return; // other items aren't wired yet
-		if (effect !== "Bleeding" && effect !== "ProfuseBleeding" && effect !== "Laceration" && effect !== "Fracture" && effect !== "Splint") return;
+		if (item !== "Bandage") return;
 		const e = this.intervention.isHealing(player)
 			? this.intervention.getPatientEntity(player)
 			: this.resolveTarget(player, "self");
 		if (e === undefined) return;
 		const list = world.get(e, Components.ActiveStatusEffects) ?? [];
-		const hit = (s: StatusEffect) =>
-			(s.id as string) === effect &&
-			(s.bodyPart as string) === bodyPart &&
-			s.treated !== true &&
-			((effect !== "Fracture" && effect !== "Splint") || s.splintSide !== undefined); // no splint, no wrap
-		if (!list.some(hit)) return;
+		const wound = list.find(
+			(s) =>
+				(s.id as string) === effect &&
+				(s.bodyPart as string) === bodyPart &&
+				(effect === "Splint" ? s.splintSide !== undefined && s.treated !== true : canBandage(s)),
+		);
+		if (wound === undefined) return;
+
 		const now = os.time();
-		const duration = effect === "Fracture" ? SPLINT_HEAL_DURATION
-			: effect === "Splint" ? SPLINT_USELESS_DURATION
-			: TREATED_DURATION;
-		const updated = list.map((s) => (hit(s) ? { ...s, treated: true, startTime: now, durationLeft: duration } : s));
+		let changed: StatusEffect;
+		let secures = false;
+		if (effect === "Bleeding") {
+			changed = { ...wound, treated: true, startTime: now, durationLeft: TREATED_DURATION };
+		} else if (effect === "Fracture") {
+			changed = { ...wound, treated: true, startTime: now, durationLeft: SPLINT_HEAL_DURATION };
+		} else if (effect === "Splint") {
+			changed = { ...wound, treated: true, startTime: now, durationLeft: SPLINT_USELESS_DURATION };
+		} else if (effect === "ProfuseBleeding" && wound.tourniquetY !== undefined && wound.treated === true) {
+			secures = true;
+			changed = { ...wound, secured: true, startTime: now, durationLeft: TOURNIQUET_HEAL_DURATION };
+		} else {
+			// laceration, or profuse without a working tourniquet: shorter, still bleeding
+			const left = wound.durationLeft;
+			changed = {
+				...wound,
+				covered: true,
+				durationLeft: left !== undefined ? math.max(0, left - BANDAGE_COVER_REDUCTION) : undefined,
+			};
+		}
+
+		const updated = list
+			.filter((s) => !(secures && s.residual === true && (s.bodyPart as string) === bodyPart))
+			.map((s) => (s === wound ? changed : s));
 		this.writeEffects(e, updated, "external", player);
-		this.emit(`[${this.nameOf(e)}] BANDAGE applied by ${player.Name} on ${bodyPart.upper()}, ${effect} treated`);
+		this.emit(`[${this.nameOf(e)}] BANDAGE applied by ${player.Name} on ${bodyPart.upper()} (${effect})`);
 	}
 
 	private applyStat(e: Entity, input: Extract<MedicalAction, { kind: "setStat" }>) {

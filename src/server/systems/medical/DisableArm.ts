@@ -123,7 +123,7 @@ export function reconcileArms(playerEntity: Entity, characterOverride?: Model) {
 	for (const arm of ARMS) {
 		const disabled = isArmDisabled(playerEntity, arm === "Right Arm" ? "Right" : "Left");
 		if (disabled) stiff.set(STIFF_ANIMATION[arm], P.Action3);
-		else if (effects.some((s) => (s.bodyPart as string) === arm)) hurt.set(HURT_IDLE[arm], P.Movement);
+		else if (effects.some((s) => s.treated !== true && (s.bodyPart as string) === arm)) hurt.set(HURT_IDLE[arm], P.Movement);
 	}
 	setAnims(character, "limbStiff", stiff);
 	setAnims(character, "limbHurt", hurt);

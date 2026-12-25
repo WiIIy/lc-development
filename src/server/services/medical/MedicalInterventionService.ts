@@ -1,3 +1,4 @@
+//src/server/services/medical/MedicalInterventionService.ts
 import { Service, OnStart, OnTick } from "@flamework/core";
 import { Entity } from "@rbxts/jecs";
 import { Players, Workspace } from "@rbxts/services";

@@ -102,5 +102,10 @@ export const interventionCandidate = atom<Model | undefined>(undefined);
 export const interventionStatus = atom<"pending" | "denied" | "timeout" | undefined>(undefined); //healer prompt
 export const interventionCooldown = atom<{ userId: number; until: number } | undefined>(undefined);
 
-export const unsecuredSplintAtom = atom(false);
+// export const unsecuredSplintAtom = atom(false);
 export const medicalWarningAtom = atom<string | undefined>(undefined);
+export const unsecuredAtom = atom<string | undefined>(undefined); // warning text
+export const tourniquetBusyAtom = atom(false);
+export const tourniquetSpinAtom = atom<
+	{ x: number; y: number; angle: number; turns: number; goal: number } | undefined
+>(undefined);

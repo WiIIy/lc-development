@@ -1,6 +1,6 @@
 // src/client/clientutils/medical/splintClient.ts
 import { UserInputService, Workspace } from "@rbxts/services";
-import { medicalViewActive, medicalWarningAtom, unsecuredSplintAtom } from "client/clientAtoms";
+import { medicalViewActive, medicalWarningAtom, unsecuredAtom } from "client/clientAtoms";
 
 let warned = false;
 
@@ -11,9 +11,10 @@ export function resetSplintWarning() {
 
 /** use this instead of medicalViewActive(false) for any player-initiated exit */
 export function tryExitMedicalView() {
-	if (unsecuredSplintAtom() && !warned) {
+	const message = unsecuredAtom();
+	if (message !== undefined && !warned) {
 		warned = true;
-		medicalWarningAtom("you have not secured the splint in place with a bandage");
+		medicalWarningAtom(message);
 		task.delay(4, () => medicalWarningAtom(undefined));
 		return;
 	}

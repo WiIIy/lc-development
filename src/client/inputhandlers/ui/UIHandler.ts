@@ -11,6 +11,7 @@ import {
 } from "client/clientAtoms";
 import { predictEquip, updateHeldItem } from "client/clientutils/heldItem";
 import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
+import { tryExitMedicalView } from "client/clientutils/medical/splintClient";
 import { isBeingTreated, getInterventionCandidate, lastRespondAt } from "client/controllers/medical/InterventionController";
 import { RemoteEvents } from "client/network";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
@@ -44,15 +45,13 @@ export const UIHandlers: Partial<Record<Action, (char: Character, input: InputOb
 		predictEquip(undefined);
 	},
 	[Action.MedicalView]: (char, input, active) => {
-		// print("y pressed");
 		if (!active) return; // toggle on press only
 		if (os.clock() - lastRespondAt < 0.3) return;
-		// print(isBeingTreated(), interventionRequestFrom(), interventionCandidate());
 		if (isBeingTreated() || interventionRequestFrom() !== undefined || interventionCandidate() !== undefined)
 			return; // InterventionController owns Y here
-		// print(medicalViewActive(), medicalSitting());
-		if (!medicalViewActive()) medicalSitting(false); // standing by default
-		medicalViewActive(!medicalViewActive());
+		if (medicalViewActive()) return tryExitMedicalView();
+		medicalSitting(false); // standing by default
+		medicalViewActive(true);
 	},
 
 	// [Action.DebugTracks]: (char, input, active) => {

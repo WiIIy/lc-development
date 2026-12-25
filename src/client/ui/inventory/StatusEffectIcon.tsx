@@ -2,6 +2,8 @@ import React, { Element, useEffect, useState } from "@rbxts/react";
 import { Workspace } from "@rbxts/services";
 import { getStatusEffectIcon, getStatusEffectIconColor } from "shared/data/items/icons";
 
+const CORNER = new UDim(1, 0); // new UDim(1, 0) for a full circle
+
 export function formatDebuffName(status: StatusEffect): string {
 	if (status.bodyPart) {
 		const base = `${status.id} (${status.bodyPart})`;
@@ -17,7 +19,7 @@ interface Props {
 	textSize?: number;
 }
 
-export function StatusEffectIcon({ effect, size, showBackground, textSize = 11 }: Props): Element {
+export function StatusEffectIcon({ effect, size, showBackground, textSize = 9 }: Props): Element {
 	const timed = effect.durationLeft !== undefined && effect.startTime !== undefined;
 	const [hover, setHover] = useState(false);
 	const [now, setNow] = useState(Workspace.GetServerTimeNow());
@@ -50,24 +52,23 @@ export function StatusEffectIcon({ effect, size, showBackground, textSize = 11 }
 				Size={UDim2.fromScale(1, 1)}
 				BackgroundColor3={new Color3(0, 0, 0)}
 				BackgroundTransparency={showBackground ? 0 : 1}
-				ClipsDescendants={timed}
 				BorderSizePixel={0}
 			>
-				{timed && <uicorner CornerRadius={new UDim(1, 0)} />}
+				{timed && <uicorner CornerRadius={CORNER} />}
 				{timed && !showBackground && <uistroke Thickness={1} Transparency={0.4} Color={new Color3(1, 1, 1)} />}
 				{showBackground && (
-					<imagelabel
-						Size={UDim2.fromScale(1, 1)}
-						Image="rbxassetid://88850639803220"
-						BackgroundTransparency={1}
-					/>
+					<imagelabel Size={UDim2.fromScale(1, 1)} Image="rbxassetid://88850639803220" BackgroundTransparency={1}>
+						{timed && <uicorner CornerRadius={CORNER} />}
+					</imagelabel>
 				)}
 				<imagelabel
 					Size={UDim2.fromScale(1, 1)}
 					Image={getStatusEffectIcon(effect.id)}
 					ImageColor3={getStatusEffectIconColor(effect.id)}
 					BackgroundTransparency={1}
-				/>
+				>
+					{timed && <uicorner CornerRadius={CORNER} />}
+				</imagelabel>
 				{left !== undefined && (
 					<textlabel
 						Size={UDim2.fromScale(1, 1)}
