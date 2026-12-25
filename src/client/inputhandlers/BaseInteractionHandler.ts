@@ -21,7 +21,7 @@ import { predictEquip, toggleHand } from "client/clientutils/heldItem";
 import { ALL_PROPS, ALL_ITEMS, DRONE_ITEM, ALL_STACKABLE_ITEMS } from "shared/data/items/all";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { Sprint } from "shared/skills/base/sprint";
-import { ownerModelOf } from "shared/utils/combat/limbOwner";
+import { ownerModelOf } from "shared/utils/medical/limbOwner";
 
 export const BaseInteractionHandlers: Partial<
 	Record<Action, (char: Character, input: InputObject, active: boolean) => void>
@@ -70,7 +70,7 @@ export const BaseInteractionHandlers: Partial<
 		if (active) sprint?.startSprint();
 		else sprint?.stopSprint();
 	},
-	[Action.Crouch]: (char, input, active) => {},
+	[Action.Crouch]: (char, input, active) => { },
 	[Action.Dash]: (char, input, active) => active && char.GetSkillFromConstructor(Dash)?.Dash(),
 
 	[Action.Yell]: (char, input, active) => {

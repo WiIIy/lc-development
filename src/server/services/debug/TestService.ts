@@ -4,7 +4,7 @@ import { Players } from "@rbxts/services";
 import { ref } from "@willy/jecs-utils";
 import { RemoteEvents } from "server/network";
 import { activeArmOf } from "shared/data/items/weldItems";
-import { LIMB_OWNER } from "shared/utils/combat/limbOwner";
+import { LIMB_OWNER } from "shared/utils/medical/limbOwner";
 
 const entityOf = (m: Model) => ref.find(Players.GetPlayerFromCharacter(m) ?? m);
 
