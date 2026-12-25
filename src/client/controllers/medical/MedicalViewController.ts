@@ -19,6 +19,7 @@ import {
 	stumpAtom,
 	medicalWarningAtom,
 	severedLimbItemsAtom,
+	sawAtom,
 } from "client/clientAtoms";
 import { medicalCam, handReleaseListeners, getMedicalDefaultPitch } from "client/clientutils/medical/medicalViewState";
 import { predictEquip, predictSlot, resumeIdle } from "client/clientutils/heldItem";
@@ -44,7 +45,8 @@ import { canSuture } from "shared/data/medical/sutureData";
 import { SawTool } from "client/clientutils/medical/SawTool";
 import { jointFrames, LIMB_NAMES, limbNameOf, limbOf, stumpCFrame } from "shared/utils/medical/limbs";
 import { limbParts } from "shared/utils/medical/limbs";
-import { LIMB_DRAG_PREFIX } from "shared/data/medical/amputationData";
+import { BONESAW_TRAVEL, LIMB_DRAG_PREFIX } from "shared/data/medical/amputationData";
+import { ownerModelOf } from "shared/utils/medical/limbOwner";
 
 // ---- camera tuning ----
 const CAM_OFFSET = new Vector3(0, 1, -1);
@@ -66,6 +68,13 @@ const HAND_PLANE_DROP = 0.5;
 const ARM_SMOOTH = 14;
 const HANDLE_SIZE = 44;
 const DRAG_THRESHOLD = 6; // px before a press on the circle becomes a drag instead of a click
+const SAW_REACH = 0.6; // studs the arm slides each way
+
+const sawStroke = (joint: Motor6D, c0: CFrame) => {
+	const d = ((sawAtom()?.offset ?? 0) / BONESAW_TRAVEL) * SAW_REACH;
+	const t = joint.Transform;
+	return c0.mul(t).mul(new CFrame(0, d, 0)).mul(t.Inverse()); // -Y points to the hand
+};
 
 // right click cycle: front -> right -> front -> left -> front
 const ROLL_STEPS = [0, math.rad(90), 0, math.rad(-90)];
@@ -181,6 +190,11 @@ export class MedicalViewController implements OnStart, OnRender {
 
 	private saw = new SawTool();
 	private rigDirty = false;
+
+	private sawingHand?: Hand;
+	private healerSaw?: { joint: Motor6D; rest: CFrame };
+
+	private hiddenBody = new Set<BasePart>(); //so foreign limbs also get hidden
 
 	onStart(): void {
 		subscribe(medicalViewActive, (active) => (active ? this.enter() : this.exit()));
@@ -311,7 +325,10 @@ export class MedicalViewController implements OnStart, OnRender {
 		unsecuredAtom(undefined);
 		this.tourniquet.reset();
 		this.suture.reset();
-		this.saw.reset(); stumpAtom(undefined); this.rigDirty = false;
+		this.saw.reset();
+		this.stepHealerSaw(0);
+		stumpAtom(undefined);
+		this.rigDirty = false;
 		
 		resetSplintWarning();
 		this.patientEnt = undefined;
@@ -763,7 +780,13 @@ export class MedicalViewController implements OnStart, OnRender {
 		this.stepSuture(mouse);
 
 		this.saw.step(mouse);
+		this.refreshProp();
 		this.updateStump();
+
+		if (this.patient !== undefined) {
+			this.stepHealerSaw(dt);
+			return this.renderPatient(cam, mouse, dt);
+		}
 
 		if (this.patient !== undefined) return this.renderPatient(cam, mouse, dt);
 
@@ -811,8 +834,20 @@ export class MedicalViewController implements OnStart, OnRender {
 		const follows = (hand: Hand) =>
 			!look && !tightening && (this.activeHand !== undefined ? hand === this.activeHand : hand === main);
 
-		if (j.right) j.right.C0 = j.right.C0.Lerp(this.armTarget("Right", j, cam, mouse, follows("Right")), armAlpha);
-		if (j.left) j.left.C0 = j.left.C0.Lerp(this.armTarget("Left", j, cam, mouse, follows("Left")), armAlpha);
+		//keep saw on hand during minigame
+		const sawHand = this.sawHand();
+		if (this.sawingHand !== undefined && sawHand === undefined) this.held.delete(this.sawingHand); // let go
+		this.sawingHand = sawHand;
+		const sawPoint = cam.ViewportSize.div(2); // fixed: the arm no longer chases the mouse
+		const pose = (hand: Hand) => {
+			if (hand !== sawHand) return this.armTarget(hand, j, cam, mouse, follows(hand));
+			const base = this.armTarget(hand, j, cam, sawPoint, true);
+			const joint = hand === "Right" ? j.right : j.left;
+			return joint !== undefined ? sawStroke(joint, base) : base;
+		};
+
+		if (j.right) j.right.C0 = j.right.C0.Lerp(pose("Right"), armAlpha);
+		if (j.left) j.left.C0 = j.left.C0.Lerp(pose("Left"), armAlpha);
 
 		// legs: ease the roll in/out through the hip's C1
 		for (const [limb, lj] of this.legJoints) {
@@ -926,11 +961,15 @@ export class MedicalViewController implements OnStart, OnRender {
 	}
 
 	private refreshProp() {
-		const raw = this.suture.isActive() ? "Suture" : this.spin?.item ?? medicalDragItem();
-		const item = raw?.find(LIMB_DRAG_PREFIX, 1, true)[0] === 1 ? undefined : raw;
-		if (item === this.propItem) return;
-		this.propItem = item;
-		RemoteEvents.requestMedicalProp.fire(item, this.getMainArm() ?? "Right");
+		const sawHand = this.sawHand();
+		const raw = this.saw.isActive() ? "Bonesaw" : this.suture.isActive() ? "Suture" : this.spin?.item ?? medicalDragItem();
+		const isLimb = raw?.find(LIMB_DRAG_PREFIX, 1, true)[0] === 1;
+		const item = isLimb || (this.saw.isActive() && sawHand === undefined) ? undefined : raw;
+		const hand = sawHand ?? this.getMainArm() ?? "Right";
+		const key = item !== undefined ? `${item}|${hand}` : undefined;
+		if (key === this.propItem) return;
+		this.propItem = key;
+		RemoteEvents.requestMedicalProp.fire(item, hand);
 	}
 
 	private bindClicks() {
@@ -1033,6 +1072,7 @@ export class MedicalViewController implements OnStart, OnRender {
 	}
 
 	private renderPatient(cam: Camera, mouse: Vector2, dt: number) {
+		this.hideOwnBody(true);
 		const patient = this.patient!;
 		const root = patient.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
 		if (root === undefined || patient.Parent === undefined) { medicalViewActive(false); return; }
@@ -1111,17 +1151,44 @@ export class MedicalViewController implements OnStart, OnRender {
 		this.kneelTrack.Play(0.25);
 	}
 
+	/** everything on my body: my own parts, plus donor / held limbs that are only jointed to me */
+	private bodyParts(char: Model): Set<BasePart> {
+		const found = new Set<BasePart>();
+		const queue = char.GetDescendants().filter((d): d is BasePart => d.IsA("BasePart"));
+
+		while (queue.size() > 0) {
+			const part = queue.pop()!;
+			if (found.has(part)) continue;
+
+			const prop = part.FindFirstAncestorWhichIsA("Model");
+			if (prop !== undefined && prop !== char && prop.GetAttribute("MedicalProp") === true) continue; // keep the bandage visible
+
+			// my old limb worn or held by someone else isn't part of my body
+			const owner = ownerModelOf(part);
+			if (part.IsDescendantOf(char) && owner !== char) continue;
+
+			found.add(part);
+
+			// follow motors outward to foreign limbs (torso -> donor limb, arm -> held limb)
+			for (const joint of part.GetJoints()) {
+				if (!joint.IsA("Motor6D") || joint.Part0 !== part) continue;
+				const other = joint.Part1;
+				if (other !== undefined && !other.IsDescendantOf(char)) queue.push(other);
+			}
+		}
+		return found;
+	}
+
 	private hideOwnBody(hide: boolean) {
 		const char = Players.LocalPlayer.Character;
-		if (char === undefined) return;
-		const apply = (d: Instance) => {
-			if (!d.IsA("BasePart")) return;
-			const prop = d.FindFirstAncestorWhichIsA("Model");
-			if (prop !== undefined && prop !== char && prop.GetAttribute("MedicalProp") === true) return; // keep the bandage visible
-			d.LocalTransparencyModifier = hide ? 1 : 0;
-		};
-		char.GetDescendants().forEach(apply);
-		if (hide) this.connections.push(char.DescendantAdded.Connect(apply)); // late accessories and props
+		const current = hide && char !== undefined ? this.bodyParts(char) : new Set<BasePart>();
+
+		// restore anything that left my body (dropped, amputated) or everything on exit
+		for (const part of this.hiddenBody) {
+			if (!current.has(part)) part.LocalTransparencyModifier = 0;
+		}
+		for (const part of current) part.LocalTransparencyModifier = 1;
+		this.hiddenBody = current;
 	}
 
 	private stepSuture(mouse: Vector2) {
@@ -1222,5 +1289,42 @@ export class MedicalViewController implements OnStart, OnRender {
 		const at = this.stumpScreen(kind);
 		if (at === undefined || at.sub(mouse).Magnitude > 70) return;
 		this.suture.start(`reattach:${id}`, kind, () => RemoteEvents.requestReattach.fire(id));
+	}
+
+	private sawHand(): Hand | undefined {
+		const limb = this.saw.getLimb();
+		if (limb === undefined) return undefined;
+		const main = this.getMainArm();
+		if (this.patient !== undefined || main === undefined || limb !== `${main} Arm`) return main;
+		const other: Hand = main === "Right" ? "Left" : "Right";
+		const e = getLocalPlayerEntity();
+		return e !== undefined && !isArmDisabled(e, other) ? other : undefined;
+	}
+
+	private stepHealerSaw(dt: number) {
+		const torso = Players.LocalPlayer.Character?.FindFirstChild("Torso");
+		const hand = this.sawHand();
+		if (hand !== undefined && this.healerSaw === undefined) {
+			const joint = torso?.FindFirstChild(`${hand} Shoulder`) as Motor6D | undefined;
+			const orig = getOriginalJointC0s();
+			if (joint) this.healerSaw = { joint, rest: (hand === "Right" ? orig.right : orig.left) ?? joint.C0 };
+		}
+		const s = this.healerSaw;
+		if (s === undefined) return;
+
+		const swing = (sawAtom()?.offset ?? 0) / BONESAW_TRAVEL;
+		const axis = s.rest.VectorToObjectSpace(Vector3.xAxis);
+		s.joint.C0 = hand !== undefined
+			? sawStroke(s.joint, s.rest.mul(CFrame.fromAxisAngle(axis, math.rad(70))))
+			: s.rest;
+
+		this.sinceSent += dt;
+		const neck = torso?.FindFirstChild("Neck") as Motor6D | undefined;
+		if (neck && (hand === undefined || this.sinceSent >= REPLICATION_RATE)) {
+			this.sinceSent = 0;
+			const isRight = s.joint.Name === "Right Shoulder";
+			RemoteEvents.neckMovement.fire(neck.C0, isRight ? s.joint.C0 : undefined, isRight ? undefined : s.joint.C0);
+		}
+		if (hand === undefined) this.healerSaw = undefined;
 	}
 }

@@ -42,6 +42,7 @@ const GUIDES: Record<string, string[]> = {
 		`Amputates a limb, taking its injuries with it.`,
 		`Drag onto a limb, then move your mouse left and right ${BONESAW_CYCLES} times. RMB cancels.`,
 		`The limb drops and can be picked up.`,
+		`Use ${item("Stem")} on the newly reattached limb to make it functional`,
 	],
 	Stem: [
 		`Integrates a reattached limb.`,
@@ -113,7 +114,7 @@ export function ItemGuide({ name }: { name: string | undefined }): Element | und
 				BackgroundTransparency={1}
 				RichText
 				Text={item(name)}
-				TextSize={16}
+				TextSize={12}
 				TextColor3={UICONSTS.color.white}
 				TextXAlignment={Enum.TextXAlignment.Left}
 				ZIndex={11}
@@ -136,7 +137,7 @@ export function ItemGuide({ name }: { name: string | undefined }): Element | und
 					RichText
 					TextWrapped
 					Text={line}
-					TextSize={13}
+					TextSize={10}
 					TextColor3={Color3.fromRGB(200, 200, 200)}
 					TextXAlignment={Enum.TextXAlignment.Left}
 					ZIndex={11}

@@ -104,6 +104,7 @@ function KeybindList(): Element {
 		["LMB", "move arm / select limb"],
 		["RMB", "rotate selected limb"],
 		["Drag item to wound", "treat it"],
+		["Shift + Hover on Item", "item use description"],
 		[exitKey, "exit medical view"],
 	];
 	return (
