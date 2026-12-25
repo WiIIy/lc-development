@@ -12,6 +12,7 @@ import {
 	medicalWarningAtom,
 	unsecuredAtom,
 	tourniquetBusyAtom,
+	sutureBusyAtom,
 } from "client/clientAtoms";
 import { useAtomValue } from "../hooks/useAtomValue";
 import { UICONSTS } from "../Uistyle";
@@ -22,6 +23,7 @@ import { tryExitMedicalView } from "client/clientutils/medical/splintClient";
 import { RemoteEvents } from "client/network";
 import { ItemGuide } from "./ItemGuide";
 import { TourniquetSpin } from "./TourniquetSpin";
+import { SutureTrace } from "./SutureTrace";
 
 // always shown, whether or not you own them (testing). Only Bandage does anything so far.
 const MEDICAL_ICONS = ["Splint", "Tourniquet", "Bandage", "Gauze", "Suture", "Bonesaw", "Stem"];
@@ -195,6 +197,7 @@ export function MedicalMenu(): Element {
 	const warning = useAtomValue(medicalWarningAtom);
 
 	const [guideFor, setGuideFor] = useState<string>();
+	const suturing = useAtomValue(sutureBusyAtom);
 	const onHover = (name: string, over: boolean) =>
 	setGuideFor((cur) => (over ? name : cur === name ? undefined : cur));
 
@@ -253,14 +256,15 @@ export function MedicalMenu(): Element {
 			<KeybindList />
 
 			{/*Unsecured Warning*/}
-			{(unsecured !== undefined || busy) && (
+			{(unsecured !== undefined || busy || suturing) && (
 				<frame key="Cancel" Size={UDim2.fromScale(0.2, 0.045)} AnchorPoint={new Vector2(1, 1)} Position={UDim2.fromScale(0.985, 0.86)} BackgroundTransparency={1}>
 					<textbutton
 						Size={UDim2.fromScale(1, 1)}
 						Text="Cancel"
 						TextColor3={new Color3(1, 1, 1)}
 						BackgroundColor3={Color3.fromRGB(111, 36, 37)}
-						Event={{ MouseButton1Click: () => () => {
+						Event={{ MouseButton1Click: () => {
+							if (sutureBusyAtom()) return sutureBusyAtom(false);
 							if (tourniquetBusyAtom()) return tourniquetBusyAtom(false);
 							RemoteEvents.requestAbortSplint.fire(true);
 							RemoteEvents.requestRemoveTourniquet.fire();
@@ -280,11 +284,13 @@ export function MedicalMenu(): Element {
 					TextStrokeTransparency={0.4}
 					TextScaled
 					Text={warning}
+					TextSize={11}
 				/>
 			)}
 
 			<BandageSpin />
 			<TourniquetSpin />
+			<SutureTrace />
 			<ItemGuide name={guideFor} />
 		</frame>
 	);

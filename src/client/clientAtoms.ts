@@ -86,6 +86,7 @@ export const selectedPreviewDossier = atom<DossierData>(DossierStore.getEquipped
 export const currentlyEditedDossierData = atom<DossierData>(); //currently edited only
 export const currentlyEditedDossierActivePage = atom<"1" | "2">("1");
 
+// === medical ================
 export const medicalViewActive = atom<boolean>(false);
 export const medicalSitting = atom<boolean>(false); // false = standing (default)
 
@@ -102,10 +103,19 @@ export const interventionCandidate = atom<Model | undefined>(undefined);
 export const interventionStatus = atom<"pending" | "denied" | "timeout" | undefined>(undefined); //healer prompt
 export const interventionCooldown = atom<{ userId: number; until: number } | undefined>(undefined);
 
-// export const unsecuredSplintAtom = atom(false);
 export const medicalWarningAtom = atom<string | undefined>(undefined);
 export const unsecuredAtom = atom<string | undefined>(undefined); // warning text
 export const tourniquetBusyAtom = atom(false);
 export const tourniquetSpinAtom = atom<
 	{ x: number; y: number; angle: number; turns: number; goal: number } | undefined
+>(undefined);
+export const sutureBusyAtom = atom(false);
+export const sutureAtom = atom<
+	| {
+			id: number;
+			points: Vector2[];
+			stitches: { position: Vector2; hit: boolean; passed: boolean }[];
+			progress: number;
+	  }
+	| undefined
 >(undefined);

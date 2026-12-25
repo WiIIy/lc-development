@@ -14,6 +14,7 @@ const every_bind_ever: string[] = [
 	"C - Mag in",
 	"T - Throw",
 	"Y - Medical Menu",
+	"Y (hold) - Ally Medical Menu",
 	"V - Switch arms",
 	"B - Yell",
 	"Space - Dash",

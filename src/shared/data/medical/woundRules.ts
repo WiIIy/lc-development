@@ -16,7 +16,7 @@ export function canBandage(s: StatusEffect): boolean {
 	const id = s.id as string;
 	if (id === "Bleeding") return s.treated !== true;
 	if (id === "Fracture") return isUnsecured(s);
-	if (id === "Laceration") return s.treated !== true && s.covered !== true;
+	if (id === "Laceration") return s.covered !== true && (s.treated !== true || s.sutured === true);
 	if (id === "ProfuseBleeding") return s.secured !== true && (s.tourniquetY !== undefined || s.covered !== true);
 	return false;
 }

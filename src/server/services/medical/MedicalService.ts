@@ -23,6 +23,7 @@ import { syncSplints } from "server/systems/medical/SplintModels";
 import { SPLINT_HEAL_DURATION, SPLINT_USELESS_DURATION } from "shared/data/medical/splintData";
 import { canBandage, TOURNIQUET_HEAL_DURATION, BANDAGE_COVER_REDUCTION } from "shared/data/medical/woundRules";
 
+
 const LOG_MAX = 50;
 const POLL = 0.25;
 const FRIENDLY_WILLY_NAME = "FriendlyWilly"; // the practice dummy model in Workspace
@@ -198,7 +199,10 @@ export class MedicalService implements OnStart, OnTick {
 		world.set(e, Components.ActiveStatusEffects, list); // observer runs inside this call and sees writing = true
 		this.writing = false;
 		reconcileArms(e);
-		syncBandages(world.get(e, Components.Humanoid)?.Parent as Model | undefined, list);
+		syncBandages(
+			world.get(e, Components.Humanoid)?.Parent as Model | undefined,
+			list.filter((s) => !(s.sutured === true && s.covered !== true)),
+		);
 		syncSplints(world.get(e, Components.Humanoid)?.Parent as Model | undefined, list);
 		
 		// const plr = world.get(e, Components.Player);

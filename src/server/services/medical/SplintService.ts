@@ -190,12 +190,4 @@ export class SplintService implements OnStart, OnTick {
 	private consume(p: Pending) {
 		if (p.item !== undefined && world.contains(p.item)) world.delete(p.item);
 	}
-
-	/** splint used on a healthy limb: the item is gone, nothing else happens */
-	private waste(healer: Player) {
-		const slot = this.inventory.getProfile(healer)?.Data.Items.find((i) => i.name === "Splint")?.slot;
-		if (slot === undefined) return;
-		const item = this.inventory.takeOne(healer, slot, true);
-		if (item !== undefined && world.contains(item)) world.delete(item);
-	}
 }

@@ -15,6 +15,7 @@ import {
 	isThirdPerson,
 	unsecuredAtom,
 	tourniquetBusyAtom,
+	sutureBusyAtom,
 } from "client/clientAtoms";
 import { medicalCam, handReleaseListeners, getMedicalDefaultPitch } from "client/clientutils/medical/medicalViewState";
 import { predictEquip, predictSlot, resumeIdle } from "client/clientutils/heldItem";
@@ -35,6 +36,8 @@ import { limbFaceAt, resetSplintWarning } from "client/clientutils/medical/splin
 import { isUnsecured, SPLINT_WRAP_LAPS } from "shared/data/medical/splintData";
 import { TourniquetTool } from "client/clientutils/medical/TourniquetTool";
 import { bandageLaps, canBandage, unbandagedWarning, woundLabel } from "shared/data/medical/woundRules";
+import { SutureTool } from "client/clientutils/medical/SutureTool";
+import { canSuture } from "shared/data/medical/sutureData";
 
 // ---- camera tuning ----
 const CAM_OFFSET = new Vector3(0, 1, -1);
@@ -167,6 +170,7 @@ export class MedicalViewController implements OnStart, OnRender {
 	private kneeling = false;
 
 	private tourniquet = new TourniquetTool();
+	private suture = new SutureTool();
 
 	onStart(): void {
 		subscribe(medicalViewActive, (active) => (active ? this.enter() : this.exit()));
@@ -296,6 +300,7 @@ export class MedicalViewController implements OnStart, OnRender {
 		RemoteEvents.requestAbortSplint.fire(false); // anything unsecured falls off
 		unsecuredAtom(undefined);
 		this.tourniquet.reset();
+		this.suture.reset();
 		resetSplintWarning();
 		this.patientEnt = undefined;
 		const mine = this.patient === undefined; // set in enter(), still valid even if interventionPatient() was cleared first
@@ -609,7 +614,7 @@ export class MedicalViewController implements OnStart, OnRender {
 			const origin = m.gui.AbsolutePosition.add(topLeft); // gui's origin in viewport space
 			m.dot.Position = UDim2.fromOffset(m.screen.X - origin.X, m.screen.Y - origin.Y);
 			m.visible = onScreen && (m.effect.wound?.deep === true || wn.Dot(camPos.sub(wp).Unit) > FACING_MIN);
-			m.gui.Enabled = m.visible;
+			m.gui.Enabled = m.visible && !this.suture.isActive();
 
 
 			// const debugGui = Players.LocalPlayer.FindFirstChild("PlayerGui")?.GetChildren()
@@ -638,7 +643,7 @@ export class MedicalViewController implements OnStart, OnRender {
 		const item = medicalDragItem();
 		medicalDragItem(undefined);
 		if (item === undefined || this.spin !== undefined) return;
-		if (tourniquetBusyAtom()) return;
+		if (tourniquetBusyAtom() || this.suture.isActive()) return;
 		if (item === "Tourniquet") {
 			resetSplintWarning();
 			this.tourniquet.start();
@@ -655,21 +660,25 @@ export class MedicalViewController implements OnStart, OnRender {
 			this.refreshProp();
 			return;
 		}
-		if (item !== "Bandage" && item !== "Pincers") return;
-		let best: Marker | undefined;
-		let bestDist = DROP_RADIUS;
-		for (const [, m] of this.markers) {
-			const fits = item === "Bandage"
+	if (item !== "Bandage" && item !== "Pincers" && item !== "Suture") return;
+	let best: Marker | undefined;
+	let bestDist = DROP_RADIUS;
+	for (const [, m] of this.markers) {
+		const fits =
+			item === "Bandage"
 				? canBandage(m.effect)
-				: m.effect.treated !== true && EXTRACT_TARGETS.has(m.effect.id as string);
-			if (!m.visible || !fits) continue;
-			const d = m.screen.sub(mouse).Magnitude;
-			if (d < bestDist) { best = m; bestDist = d; }
-		}
-		if (best === undefined) return;
-		if (item === "Bandage") this.spin = { key: best.key, item, total: 0, goal: bandageLaps(best.effect) };
-		else RemoteEvents.requestTreatWound.fire(item, best.effect.id as string, best.effect.bodyPart as string);
-		this.refreshProp();
+				: item === "Suture"
+					? canSuture(m.effect)
+					: m.effect.treated !== true && EXTRACT_TARGETS.has(m.effect.id as string);
+		if (!m.visible || !fits) continue;
+		const d = m.screen.sub(mouse).Magnitude;
+		if (d < bestDist) { best = m; bestDist = d; }
+	}
+	if (best === undefined) return;
+	if (item === "Bandage") this.spin = { key: best.key, item, total: 0, goal: bandageLaps(best.effect) };
+	else if (item === "Suture") this.suture.start(best.key, best.effect.bodyPart as string);
+	else RemoteEvents.requestTreatWound.fire(item, best.effect.id as string, best.effect.bodyPart as string);
+	this.refreshProp();
 	}
 
 	private cancelSpin() {
@@ -717,6 +726,8 @@ export class MedicalViewController implements OnStart, OnRender {
 		const viewed = this.viewChar();
 		if (viewed !== undefined) this.tourniquet.step(viewed, mouse);
 
+		this.stepSuture(mouse);
+
 		if (this.patient !== undefined) return this.renderPatient(cam, mouse, dt);
 
 		const j = this.joints;
@@ -758,7 +769,7 @@ export class MedicalViewController implements OnStart, OnRender {
 
 		// arms: the main arm follows the mouse, a dragged circle arm follows it too, everyone else stays put
 		const main = this.getMainArm();
-		const tightening = this.tourniquet.isPlaced();
+		const tightening = this.tourniquet.isPlaced() || this.suture.isActive();
 		for (const [hand, h] of this.handles) h.gui.Enabled = hand !== main && !tightening;
 		const follows = (hand: Hand) =>
 			!look && !tightening && (this.activeHand !== undefined ? hand === this.activeHand : hand === main);
@@ -878,7 +889,7 @@ export class MedicalViewController implements OnStart, OnRender {
 	}
 
 	private refreshProp() {
-		const item = this.spin?.item ?? medicalDragItem();
+		const item = this.suture.isActive() ? "Suture" : this.spin?.item ?? medicalDragItem();
 		if (item === this.propItem) return;
 		this.propItem = item;
 		RemoteEvents.requestMedicalProp.fire(item, this.getMainArm() ?? "Right");
@@ -892,6 +903,15 @@ export class MedicalViewController implements OnStart, OnRender {
 				if (tourniquetBusyAtom()) {
 					if (inp.UserInputType === Enum.UserInputType.MouseButton1) this.tourniquet.click();
 					else if (inp.UserInputType === Enum.UserInputType.MouseButton2) this.tourniquet.reset();
+					return;
+				}
+
+				if (this.suture.isActive()) {
+					if (inp.UserInputType === Enum.UserInputType.MouseButton1) this.suture.click(UserInputService.GetMouseLocation());
+					else if (inp.UserInputType === Enum.UserInputType.MouseButton2) {
+						this.suture.reset(); // RMB cancels
+						this.refreshProp();
+					}
 					return;
 				}
 
@@ -1057,5 +1077,15 @@ export class MedicalViewController implements OnStart, OnRender {
 		};
 		char.GetDescendants().forEach(apply);
 		if (hide) this.connections.push(char.DescendantAdded.Connect(apply)); // late accessories and props
+	}
+
+	private stepSuture(mouse: Vector2) {
+		const key = this.suture.getKey();
+		if (key === undefined) return;
+		const m = this.markers.get(key);
+		// Cancel button, or the wound went away mid-game
+		if (!sutureBusyAtom() || m === undefined || !canSuture(m.effect)) this.suture.reset();
+		else this.suture.step(mouse);
+		if (!this.suture.isActive()) this.refreshProp();
 	}
 }

@@ -128,6 +128,7 @@ interface ClientToServerEvents {
 	requestAbortSplint: (cancelled: boolean) => void;
 	requestTourniquet: (bodyPart: string, y: number) => void;
 	requestRemoveTourniquet: () => void;
+	requestSuture: (bodyPart: string, accuracy: number) => void;
 }
 
 interface ServerToClientEvents {

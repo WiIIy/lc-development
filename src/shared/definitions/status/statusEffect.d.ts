@@ -18,5 +18,6 @@ type StatusEffect = {
 	secured?: boolean; // tourniquet bandaged
 	covered?: boolean; // bandaged, but not treated
 	residual?: boolean; // the Bleeding left behind by a tourniquet
+	sutured?: boolean;
 	//if durationleft variable exists it will display with a ui corner radius (circular status icons indicate that it's timed)
 };
