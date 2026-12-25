@@ -97,6 +97,7 @@ export const SPECIFIC_ITEM_ACTIONS: Record<string, ItemActionDefinition[]> = {
 	Molotov: [{ trigger: { type: "Action", action: Action.ItemUse }, description: "Light (needs lighter)" }],
 	Lighter: [{ trigger: { type: "Action", action: Action.ItemUse }, description: "Open / Close" }],
 	Walkman: [{ trigger: { type: "Action", action: Action.ItemUse }, description: "Choose Track" }],
+	Tablet: [{ trigger: { type: "Action", action: Action.TabletOpen }, description: "Open Feed" }],
 };
 
 const A = (

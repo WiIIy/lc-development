@@ -26,6 +26,7 @@ import { BROKEN_BLOCKS_FIRE, wearPerShot } from "shared/data/items/wear";
 import { SHELL_COSMETICS } from "shared/data/items/stats/guns/shellCosmetics";
 import { fireFlare } from "shared/utils/combat/fire/flare";
 import { firePellet, stunIfNeeded } from "shared/utils/akimbo/shellFire";
+import { playHandlingSound } from "shared/utils/akimbo/handlingSounds";
 
 @SkillDecorator
 export class Akimbo extends Skill {
@@ -211,6 +212,12 @@ export class Akimbo extends Skill {
 		}
 		world.set(c.gun.entity, Components.ChamberedAmmo, have + 1);
 		publishNextShell(c.character, c.hand, c.gun.name, c.gun.entity, have + 1);
+
+		//reload sound
+		const model = getHandModel(c.character, c.gun.name, c.gun.offhand);
+		const handle = model !== undefined ? getHandle(model) : undefined;
+		if (handle !== undefined) playHandlingSound(handle, c.gun.name, "reload");
+
 		inv.updateClientInventory(c.player);
 		return true;
 	}

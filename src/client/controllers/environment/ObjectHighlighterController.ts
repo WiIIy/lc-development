@@ -6,8 +6,18 @@ import { pointedInstance, pointedItem } from "client/clientAtoms";
 import { mouseRaycast } from "shared/utils/input/mouseRaycast";
 import { HIGHLIGHTABLE_ITEMS } from "shared/data/items/highlightable";
 import { isLimbItemName } from "shared/data/medical/amputationData";
+import { LAPTOP_NAME, LAPTOP_REACH } from "shared/data/camera/cameraData";
 
 const HIGHLIGHT_RANGE = 43;
+
+function laptopAt(hit: Instance): Model | undefined {
+	let cur: Instance | undefined = hit;
+	while (cur !== undefined) {
+		if (cur.IsA("Model") && cur.Name === LAPTOP_NAME) return cur;
+		cur = cur.Parent;
+	}
+	return undefined;
+}
 
 const highlight = Make("Highlight", {
 	Parent: Workspace,
@@ -77,7 +87,18 @@ export class ObjectHighlighterController implements OnRender {
 				const instance = result.Instance;
 				const limb = droppedLimbAt(instance);
 
-				if (limb !== undefined) {
+				const laptop =
+					result.Position.sub(Workspace.CurrentCamera!.CFrame.Position).Magnitude <= LAPTOP_REACH
+						? laptopAt(instance)
+						: undefined;
+
+				if (laptop !== undefined) {
+					this.highlight.Parent = Workspace;
+					this.highlight.Adornee = laptop;
+					this.currentObject = laptop.Name;
+					pointedInstance(laptop);
+					pointedItem(undefined);
+				} else if (limb !== undefined) {
 					const name = limb.GetAttribute("LimbItemName") as string;
 					this.highlight.Parent = Workspace;
 					this.highlight.Adornee = limb;

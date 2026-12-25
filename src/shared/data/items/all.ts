@@ -90,6 +90,7 @@ export const FLASHLIGHT = ["Flashlight"];
 export const JERRYCAN = ["Jerrycan"];
 export const LIGHTER = ["Lighter"];
 export const ANTLER = ["Antler"];
+export const TABLET = ["Tablet"];
 export const DRONE = ["Droneremote"]; //the droneremote is the main functionality item thats welded to the right arm/main. the drone wll be welded to the left arm in the drone skill
 
 export const ALL_MISC_ITEM = [
@@ -104,6 +105,7 @@ export const ALL_MISC_ITEM = [
 	...ANTLER,
 	...ALL_CHIPS,
 	...AMMO_ITEM_NAMES,
+	...TABLET,
 ];
 
 //-- MISC ---------------------------------------------------------------------

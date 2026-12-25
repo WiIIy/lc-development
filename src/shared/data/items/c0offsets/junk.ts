@@ -16,4 +16,9 @@ export const JUNK_OFFSETS: Record<string, C0Offset> = {
 		orientation: new Vector3(0, 175, 12),
 		leftSpin: new Vector3(),
 	},
+	Tablet: {
+		position: new Vector3(-0.046, -1.252, -0.491),
+		orientation: new Vector3(0, -90, 90),
+		leftSpin: new Vector3(),
+	},
 };

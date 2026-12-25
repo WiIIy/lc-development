@@ -169,7 +169,7 @@ type ReactiveGrants = { relative: boolean; action: boolean };
 type BurstOption = { shots: number; weight: number }; // weights are relative, they don't need to sum to 100
 
 type FirearmCosmetics = {
-	sounds?: { fire?: Sound[]; reload?: Sound[]; jammed?: Sound[] }; // cloned into the handle once, on equip
+	sounds?: { fire?: Sound[]; reload?: Sound[]; empty?: Sound[]; jammed?: Sound[] }; // cloned into the handle once, on equip // cloned into the handle once, on equip
 	flashes?: BasePart[]; // transparent part with ParticleEmitter and/or Light
 	flashDuration?: number;
 	smoke?: BasePart[];

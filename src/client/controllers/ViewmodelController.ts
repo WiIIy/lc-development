@@ -3,7 +3,7 @@ import { Controller, OnRender, OnStart } from "@flamework/core";
 import { Entity } from "@rbxts/jecs";
 import { promiseR6 } from "@rbxts/promise-character";
 import { Players, UserInputService, Workspace } from "@rbxts/services";
-import { beingTreatedBy, interventionPatient, isThirdPerson, medicalViewActive } from "client/clientAtoms";
+import { beingTreatedBy, cameraViewAtom, interventionPatient, isThirdPerson, medicalViewActive } from "client/clientAtoms";
 import { applyAim } from "client/clientutils/guns/aimRig";
 import { hideUnhideAccessories, registerAccessory, watchCharacter } from "client/clientutils/hideUnhideAccessories";
 import { medicalCam } from "client/clientutils/medical/medicalViewState";
@@ -98,6 +98,12 @@ export class ViewmodelController implements OnStart, OnRender {
 		// }
 		
 		if (head === undefined || torso === undefined || head.Parent === undefined) return;
+
+		if (cameraViewAtom() !== undefined) {
+			head.LocalTransparencyModifier = 0;
+			torso.LocalTransparencyModifier = 0;
+			return; // CameraViewController owns the camera
+		}
 
 		// ViewmodelController.ts: update the medical branch (import medicalCam only, drop MEDICAL_CAM_OFFSET)
 

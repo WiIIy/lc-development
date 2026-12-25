@@ -22,6 +22,8 @@ import { ALL_PROPS, ALL_ITEMS, DRONE_ITEM, ALL_STACKABLE_ITEMS } from "shared/da
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { Sprint } from "shared/skills/base/sprint";
 import { ownerModelOf } from "shared/utils/medical/limbOwner";
+import { lookedAtLaptop, openCameras } from "client/clientutils/camera/cameraActions";
+import { LAPTOP_NAME } from "shared/data/camera/cameraData";
 
 export const BaseInteractionHandlers: Partial<
 	Record<Action, (char: Character, input: InputObject, active: boolean) => void>
@@ -106,6 +108,10 @@ export const BaseInteractionHandlers: Partial<
 
 	[Action.PickupItem]: (char, input, active) => {
 		if (!active) return;
+
+		//camera
+		const pointed = pointedInstance();
+		if (pointed?.IsA("Model") && pointed.Name === LAPTOP_NAME) return openCameras("laptop", pointed);
 
 		//limb pickups
 		const me = Players.LocalPlayer.Character;

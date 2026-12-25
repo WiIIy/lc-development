@@ -20,6 +20,7 @@ import { pressHandUse, releaseThrow } from "../items/throwController";
 import { PLAYER_FIREARM_COSMETICS } from "shared/data/items/stats/guns/playerFirearmCosmetics";
 import { ShellStats, getShell } from "shared/data/items/stats/guns/shellStats";
 import { SHELL_COSMETICS } from "shared/data/items/stats/guns/shellCosmetics";
+import { playHandlingSound } from "shared/utils/akimbo/handlingSounds";
 
 const lastFire: Record<Hand, number> = { Left: 0, Right: 0 };
 const held: Record<Hand, boolean> = { Left: false, Right: false };
@@ -84,13 +85,17 @@ function tryFire(wcs: Character, hand: Hand): Result {
 	const head = char?.FindFirstChild("Head") as BasePart | undefined;
 	if (gun === undefined || char === undefined || head === undefined) return "nogun";
 
-	if (anyMagOut()) return "dry";
-
 	const stats = getFireStats(gun.name);
 	const now = os.clock();
 	if (now - lastFire[hand] < stats.delay) return "cooldown";
+
 	const ammo = char.GetAttribute(`Ammo${hand}`);
-	if (!typeIs(ammo, "number") || ammo <= 0) return "dry"; //TODO click sound to indicate empty
+	if (!typeIs(ammo, "number") || ammo <= 0) {
+		const emptyHandle = getHandle(gun.model);
+		if (emptyHandle !== undefined) playHandlingSound(emptyHandle, gun.name, "empty"); //click sound to indicate empty
+		return "dry";
+	}
+	if (anyMagOut()) return "dry"; // still has a round, just blocked: no click
 
 	lastFire[hand] = now;
 	const target = crosshairTarget(char);

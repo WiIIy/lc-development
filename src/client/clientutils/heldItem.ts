@@ -26,6 +26,7 @@ import { getLocalPlayerEntity } from "./getLocalPlayerEntity";
 import { checkLoadout, mainSwitchBlocked } from "./items/throwController";
 import { beingTreatedBy, medicalViewActive } from "client/clientAtoms";
 import { HELD_LIMB_ATTRIBUTE } from "shared/data/medical/amputationData";
+import { playEquipSound } from "shared/data/items/equipSounds";
 
 const PREDICTION_TIMEOUT = 1;
 const HIDDEN_ATTRIBUTE = "LocallyHidden";
@@ -259,6 +260,7 @@ function syncHeldModel(character: Model, desired: string | undefined, handSide: 
 		gripArm(held.model) === activeArmOf(character, handSide);
 	if (upToDate || (held === undefined && desired === undefined)) return;
 
+	const isNewEquip = held === undefined || held.character !== character || held.name !== desired;
 	held?.model.Destroy();
 	held = undefined;
 	if (desired === undefined) return;
@@ -272,6 +274,7 @@ function syncHeldModel(character: Model, desired: string | undefined, handSide: 
 		return;
 	}
 	held = { character, name: desired, hand: handSide, model: clone };
+	if (isNewEquip) playEquipSound(clone, desired);
 }
 
 function syncOffhandModel(character: Model, mainHand: Hand) {
@@ -291,6 +294,7 @@ function syncOffhandModel(character: Model, mainHand: Hand) {
 		gripArm(heldOff.model) === activeArmOf(character, side);
 	if (upToDate || (heldOff === undefined && desired === undefined)) return;
 
+	const isNewEquip = heldOff === undefined || heldOff.character !== character || heldOff.name !== desired;
 	heldOff?.model.Destroy();
 	heldOff = undefined;
 	if (desired === undefined) return;
@@ -304,6 +308,7 @@ function syncOffhandModel(character: Model, mainHand: Hand) {
 		return;
 	}
 	heldOff = { character, name: desired, hand: side, model: clone };
+	if (isNewEquip) playEquipSound(clone, desired);
 }
 
 export function resumeIdle() {

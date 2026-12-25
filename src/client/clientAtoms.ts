@@ -1,6 +1,7 @@
 //src/client/clientAtoms.ts
 import { atom } from "@rbxts/charm";
 import { DossierStore } from "./ui/stores/DossierStore";
+import { CameraView } from "shared/data/camera/cameraData";
 
 export const pointedItem = atom<string | undefined>("");
 
@@ -124,3 +125,5 @@ export const sawBusyAtom = atom(false);
 export const sawAtom = atom<{ x: number; y: number; offset: number; cycles: number; goal: number } | undefined>(undefined);
 export const stumpAtom = atom<Vector2 | undefined>(undefined);
 export const severedLimbItemsAtom = atom<{ id: string; name: string; icon: string }[]>([]);
+
+export const cameraViewAtom = atom<CameraView | undefined>(undefined);

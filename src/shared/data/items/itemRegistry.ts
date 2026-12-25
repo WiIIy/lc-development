@@ -9,6 +9,8 @@ import {
 	THROWABLE_STATS,
 	ThrowStats,
 } from "./playerStats/throwable";
+import assets from "shared/assets";
+import { ReplicatedStorage } from "@rbxts/services";
 
 export type HandRequirement =
 	| "OneHanded" // Default: works normally in 1 arm
@@ -115,6 +117,7 @@ export function canGoOffhand(name: string): boolean {
 	return m !== undefined && (m.canBeDualWielded || m.canBeCrutch);
 }
 
+ReplicatedStorage.LCAssets.sounds.ItemSounds.Throwable.Rat.equip
 /** crutchHand is defined only when a leg is broken, the offhand item can be a crutch, and that arm works */
 export function getOffhandRole(
 	main: string | undefined,

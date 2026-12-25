@@ -101,6 +101,7 @@ export enum Action {
 	ItemUse = "ItemUse",
 
 	TestSwitchArm = "TestSwitchArm",
+	TabletOpen = "TabletOpen", //LMB
 }
 
 export function inputIsKey(inp: InputObject, keycode: Enum.KeyCode | Enum.UserInputType) {
@@ -150,6 +151,8 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.DroneTurnOnCloseUp]: [Enum.UserInputType.MouseButton1],
 	[Action.DroneDeployPickUp]: [Enum.KeyCode.F],
 	[Action.DroneUnfocusFeed]: [Enum.KeyCode.X],
+
+	[Action.TabletOpen]: [Enum.UserInputType.MouseButton1],
 
 	//UI
 	[Action.OpenBackpack]: [Enum.KeyCode.Tab],

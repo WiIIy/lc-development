@@ -9,6 +9,7 @@ import {
 	interventionRequestFrom,
 	interventionCandidate,
 } from "client/clientAtoms";
+import { openCameras } from "client/clientutils/camera/cameraActions";
 import { predictEquip, updateHeldItem } from "client/clientutils/heldItem";
 import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
 import { tryExitMedicalView } from "client/clientutils/medical/splintClient";
@@ -16,6 +17,7 @@ import { isBeingTreated, getInterventionCandidate, lastRespondAt } from "client/
 import { RemoteEvents } from "client/network";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { ClientContext } from "shared/ClientContext";
+import { TABLET_NAME } from "shared/data/camera/cameraData";
 import { EMPTY_ITEM_NAME, OFFHAND_SLOT } from "shared/data/items/all";
 import { Action } from "shared/data/profile/defaultKeybinds";
 import { debugMenuDisplaying } from "shared/sharedAtoms";
@@ -53,6 +55,13 @@ export const UIHandlers: Partial<Record<Action, (char: Character, input: InputOb
 		medicalSitting(false); // standing by default
 		medicalViewActive(true);
 	},
+
+	[Action.TabletOpen]: (_char, _input, active) => {
+		if (!active) return;
+		if (InventoryStore.getHotbarItemName() !== TABLET_NAME) return;
+		openCameras("tablet");
+	},
+
 
 	// [Action.DebugTracks]: (char, input, active) => {
 	// 	if (!active) return;

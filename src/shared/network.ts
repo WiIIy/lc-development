@@ -134,6 +134,9 @@ interface ClientToServerEvents {
 	requestReattach: (limbId: string) => void;
 	requestApplyStem: (limb: string) => void;
 	requestPickUpLimb: (part: Instance) => void;
+
+	requestViewCamera: (part: BasePart | undefined, laptop: Model | undefined) => void;
+	requestPanCamera: (direction: number) => void;
 }
 
 interface ServerToClientEvents {

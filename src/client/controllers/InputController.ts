@@ -10,6 +10,7 @@ import {
 	hideViewmodel,
 	medicalViewActive,
 	beingTreatedBy,
+	cameraViewAtom,
 } from "client/clientAtoms";
 import { KEYBINDS, inputIsKey, Action, BIND_OPTIONS, isActionAllowedInMode } from "shared/data/profile/defaultKeybinds";
 import { antlerDebuggerDisplaying, debugMenuDisplaying, isAiming } from "shared/sharedAtoms";
@@ -217,7 +218,7 @@ const ITEM_USE = new Set<Action>([
 	Action.WalkmanChangeMode, Action.WalkmanChangeSongs, Action.WalkmanThrow, Action.NeedlegunCrossbow,
 	Action.NeedlegunAdministerTeam, Action.NeedlegunAdministerEnemy, Action.DroneTurnOnCloseUp,
 	Action.DroneDeployPickUp, Action.LeftHandUse, Action.RightHandUse, Action.DualAimMiddle,
-	Action.AimMiddle, Action.DualEjectEmptiest, Action.DualEjectBoth, Action.ItemUse,
+	Action.AimMiddle, Action.DualEjectEmptiest, Action.DualEjectBoth, Action.ItemUse, Action.TabletOpen,
 ]);
 
 
@@ -305,6 +306,7 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 		if (ch?.GetAttribute("CannotUseItems") === true && ITEM_USE.has(action)) continue;
 		if (ch?.GetAttribute("Vegetative") === true && (action === Action.Dash || action === Action.ToggleSprint)) continue;
 
+		if (cameraViewAtom() !== undefined && action !== Action.DebugMenu && action !== Action.DebugMenuAlt) continue;
 		if ((medicalViewActive() || beingTreatedBy() !== undefined) && !MEDICAL_ALLOWED.has(action)) continue;
 		if (!isActionAllowedInMode(action, mode)) continue;
 		if ((action === Action.Parry || action === Action.DualAimMiddle) && anyMagOut()) continue; // R loads a round instead

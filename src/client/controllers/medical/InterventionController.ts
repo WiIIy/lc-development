@@ -4,6 +4,7 @@ import { ContextActionService, Players, UserInputService, Workspace } from "@rbx
 import { RemoteEvents } from "client/network";
 import {
 	beingTreatedBy,
+	cameraViewAtom,
 	interventionCandidate,
 	interventionCooldown,
 	interventionHold,
@@ -102,7 +103,7 @@ export class InterventionController implements OnStart, OnRender {
 	private lockedRoot?: BasePart;
 
 	private updateCandidate() {
-		const busy = medicalViewActive() || isBeingTreated() || interventionPatient() !== undefined;
+		const busy = medicalViewActive() || isBeingTreated() || interventionPatient() || cameraViewAtom() !== undefined;
 		const can = busy ? undefined : getInterventionCandidate();
 
 		if (can !== undefined) {

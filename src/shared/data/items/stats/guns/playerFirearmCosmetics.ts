@@ -2,6 +2,11 @@
 import { ReplicatedStorage } from "@rbxts/services";
 import { PLACEHOLDER_BLTH_ICON } from "../../icons";
 
+export const DEFAULT_FIREARM_SOUNDS = {
+	reload: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.A300.reload],
+	empty: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.A300.empty],
+};
+
 export const PLAYER_FIREARM_COSMETICS: Record<string, FirearmCosmetics> = {
 	Vag73: {
 		sounds: {
@@ -52,7 +57,7 @@ export const PLAYER_FIREARM_COSMETICS: Record<string, FirearmCosmetics> = {
 	M10: {
 		sounds: {
 			fire: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.M10.fire],
-			reload: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.Vag73.reload],
+			reload: [ReplicatedStorage.LCAssets.sounds.ItemSounds.Firearm.A300.empty],
 			//todo, add pump, add reload, add empty
 		},
 		flashes: [ReplicatedStorage.LCAssets.effects.particles.Flash1],
