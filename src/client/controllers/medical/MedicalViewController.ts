@@ -22,7 +22,7 @@ import {
 	sawAtom,
 } from "client/clientAtoms";
 import { medicalCam, handReleaseListeners, getMedicalDefaultPitch } from "client/clientutils/medical/medicalViewState";
-import { predictEquip, predictSlot, resumeIdle } from "client/clientutils/heldItem";
+import { predictEquip, predictSlot, resumeIdle } from "client/clientutils/visual/heldItem";
 import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { RemoteEvents } from "client/network";
@@ -35,7 +35,7 @@ import { getOriginalJointC0s } from "../visual/HeadMovementController";
 import world from "shared/world";
 import Components from "shared/components";
 import { Entity } from "@rbxts/jecs";
-import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
+import { hideUnhideAccessories } from "client/clientutils/visual/hideUnhideAccessories";
 import { limbFaceAt, resetSplintWarning } from "client/clientutils/medical/splintClient";
 import { isUnsecured, SPLINT_WRAP_LAPS } from "shared/data/medical/splintData";
 import { TourniquetTool } from "client/clientutils/medical/TourniquetTool";
@@ -329,7 +329,7 @@ export class MedicalViewController implements OnStart, OnRender {
 		this.stepHealerSaw(0);
 		stumpAtom(undefined);
 		this.rigDirty = false;
-		
+
 		resetSplintWarning();
 		this.patientEnt = undefined;
 		const mine = this.patient === undefined; // set in enter(), still valid even if interventionPatient() was cleared first
@@ -473,8 +473,8 @@ export class MedicalViewController implements OnStart, OnRender {
 		// only the four limbs can be hit, so accessories, held items and the torso never block the ray
 		// const limbParts: Instance[] = [];
 		// for (const name of LIMBS) {
-			// const part = char.FindFirstChild(name);
-			// if (part !== undefined) limbParts.push(part);
+		// const part = char.FindFirstChild(name);
+		// if (part !== undefined) limbParts.push(part);
 		// }
 		params.FilterDescendantsInstances = limbParts(char);
 		const hit = Workspace.Raycast(ray.Origin, ray.Direction.mul(200), params);
@@ -548,7 +548,7 @@ export class MedicalViewController implements OnStart, OnRender {
 			const torso = char.FindFirstChild("Torso");
 			const jointName = JOINT_OF[s.bodyPart as string];
 			const joint = jointName !== undefined ? (torso?.FindFirstChild(jointName) as Motor6D | undefined) : undefined;
-			
+
 			const part = limbOf(char, s.bodyPart as string);
 			if (!part) continue;
 			const [position, normal] = woundLocal(s.wound);
@@ -586,7 +586,7 @@ export class MedicalViewController implements OnStart, OnRender {
 
 			const marker: Marker = {
 				key, limb: s.bodyPart, part, effect: s, position, normal, gui, att, label,
-				screen: Vector2.zero, visible: false, hovered: false, dot:dot
+				screen: Vector2.zero, visible: false, hovered: false, dot: dot
 			};
 
 			// TEMP debug: a sphere drawn by the engine at the exact wound point
@@ -635,7 +635,7 @@ export class MedicalViewController implements OnStart, OnRender {
 			// 	: m.part.CFrame;
 			// const wp = cf.PointToWorldSpace(m.position);
 			// const wn = cf.VectorToWorldSpace(m.normal);
-			
+
 			//more accurate hitbox
 			const wp = m.att.WorldPosition; // exactly where the dot is drawn
 			const wn = m.part.CFrame.VectorToWorldSpace(m.normal);
@@ -1055,7 +1055,7 @@ export class MedicalViewController implements OnStart, OnRender {
 
 		medicalDragItem(undefined);
 
-		
+
 		const animator = Players.LocalPlayer.Character?.FindFirstChildOfClass("Humanoid")?.FindFirstChildOfClass("Animator");
 		if (animator !== undefined) {
 			this.stopOthers(animator);

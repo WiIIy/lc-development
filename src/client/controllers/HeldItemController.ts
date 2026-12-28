@@ -5,7 +5,7 @@ import { Entity, Wildcard, pair } from "@rbxts/jecs";
 import world from "shared/world";
 import Components from "shared/components";
 import { observer, monitor, ref } from "@willy/jecs-utils";
-import { predictEquip, updateHeldItem, watchCharacter } from "client/clientutils/heldItem";
+import { predictEquip, updateHeldItem, watchCharacter } from "client/clientutils/visual/heldItem";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 
 @Controller()

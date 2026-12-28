@@ -5,7 +5,7 @@ import { ContextActionService, Lighting, Players, UserInputService, Workspace } 
 import { beingTreatedBy, cameraViewAtom, isThirdPerson, medicalViewActive } from "client/clientAtoms";
 import { closeCameras, cycleCamera, cameraOpenedAt } from "client/clientutils/camera/cameraActions";
 import { clearAim } from "client/clientutils/guns/aimState";
-import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
+import { hideUnhideAccessories } from "client/clientutils/visual/hideUnhideAccessories";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
 import { PAN_ATTRIBUTE, TABLET_NAME } from "shared/data/camera/cameraData";

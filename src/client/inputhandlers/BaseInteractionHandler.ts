@@ -17,7 +17,7 @@ import { mouseRaycast } from "shared/utils/input/mouseRaycast";
 import { sayMonologue } from "shared/utils/ui/sayMonologue";
 import { MeleeBlock } from "shared/skills/base/block";
 import { MeleeShove } from "shared/skills/base/shove";
-import { predictEquip, toggleHand } from "client/clientutils/heldItem";
+import { predictEquip, toggleHand } from "client/clientutils/visual/heldItem";
 import { ALL_PROPS, ALL_ITEMS, DRONE_ITEM, ALL_STACKABLE_ITEMS } from "shared/data/items/all";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { Sprint } from "shared/skills/base/sprint";
@@ -72,7 +72,7 @@ export const BaseInteractionHandlers: Partial<
 		if (active) sprint?.startSprint();
 		else sprint?.stopSprint();
 	},
-	[Action.Crouch]: (char, input, active) => {},
+	[Action.Crouch]: (char, input, active) => { },
 	[Action.Dash]: (char, input, active) => active && char.GetSkillFromConstructor(Dash)?.Dash(),
 
 	[Action.Yell]: (char, input, active) => {

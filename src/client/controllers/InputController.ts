@@ -16,7 +16,7 @@ import { KEYBINDS, inputIsKey, Action, BIND_OPTIONS, isActionAllowedInMode } fro
 import { antlerDebuggerDisplaying, debugMenuDisplaying, isAiming } from "shared/sharedAtoms";
 import { getCoverSpotsInRadius } from "shared/utils/npc/pathfinding/getCoverSpotInRadius";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
-import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
+import { hideUnhideAccessories } from "client/clientutils/visual/hideUnhideAccessories";
 import {
 	BaseInteractionHandlers,
 	GunInteractionHandlers,
@@ -182,7 +182,7 @@ const ActionHandlers = {
 	...AkimboInteractionHandlers,
 	...SkillHandlers,
 
-	
+
 	[Action.Chainsaw]: (char, input, active) => {
 		// if (!active) return;
 		// const chainsawSkill = char.GetSkillFromConstructor(Chainsaw);
@@ -279,7 +279,7 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 
 		// no actions while the lighting animation plays
 		if (isLighting() && action !== Action.DebugMenu && action !== Action.DebugMenuAlt) continue;
-		
+
 		// LMB belongs to the throw when something is throwable (knife tap = light attack, handled there)
 		// if (
 		// 	(action === Action.LightAttack || action === Action.FireGun) &&

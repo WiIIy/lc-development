@@ -2,7 +2,7 @@
 import { Character } from "@rbxts/wcs";
 import { clearAim, setAim, setMiddleAim } from "client/clientutils/guns/aimState";
 import { akimboUse } from "client/clientutils/guns/akimboFire";
-import { getHeldGuns } from "client/clientutils/heldItem";
+import { getHeldGuns } from "client/clientutils/visual/heldItem";
 import { getMode } from "client/clientutils/loadoutMode";
 import { anyMagOut, isMagOut, predictMag } from "client/clientutils/guns/magOut";
 import { Action } from "shared/data/profile/defaultKeybinds";

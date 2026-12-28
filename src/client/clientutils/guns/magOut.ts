@@ -2,7 +2,7 @@
 import { Players, RunService } from "@rbxts/services";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm";
-import { getHeldGuns } from "../heldItem";
+import { getHeldGuns } from "../visual/heldItem";
 import { watchLoadout } from "../watchLoadout";
 import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
 

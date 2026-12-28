@@ -1,7 +1,7 @@
 import { Players, Workspace } from "@rbxts/services";
 import { RemoteEvents } from "client/network";
 import { CLIENT_SETTING_DEFAULTS, SETTING_ATTR, getHighlightColor } from "shared/data/settings/clientSettings";
-import { setupWithRetry, waitPath, bindOnce } from "../waitForButtons";
+import { setupWithRetry, waitPath, bindOnce } from "./waitForButtons";
 
 type LabelPart = Part & { SurfaceGui: SurfaceGui & { Frame: Frame & { TextLabel: TextLabel } } };
 type BoxPart = Part & { SurfaceGui: SurfaceGui & { Frame: Frame & { TextBox: TextBox } } };

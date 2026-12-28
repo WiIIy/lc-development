@@ -137,6 +137,8 @@ interface ClientToServerEvents {
 
 	requestViewCamera: (part: BasePart | undefined, laptop: Model | undefined) => void;
 	requestPanCamera: (direction: number) => void;
+
+	requestRegionSync: () => void;
 }
 
 interface ServerToClientEvents {
@@ -189,6 +191,8 @@ interface ServerToClientEvents {
 	//grappling hook
 	hookStart(userId: number, target: BasePart, offset: Vector3, travel: number): void;
 	hookStop(userId: number, retract: number, caught: boolean): void;
+
+	regionChanged: (region?: string) => void;
 }
 
 interface ClientToServerFunctions {

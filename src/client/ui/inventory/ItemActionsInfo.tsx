@@ -13,7 +13,7 @@ import { getDisplayStringForAction } from "shared/utils/input/getDisplayStringFr
 import { getItemActions } from "shared/utils/input/getItemActions";
 import { ref } from "@willy/jecs-utils";
 import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
-import { getHeldGuns } from "client/clientutils/heldItem";
+import { getHeldGuns } from "client/clientutils/visual/heldItem";
 import { getHandItems, getMode } from "client/clientutils/loadoutMode";
 import { AKIMBO_ACTIONS, MAG_OUT_ACTIONS } from "shared/data/items/itemActionsConfig";
 import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";

@@ -6,7 +6,7 @@ import { RemoteEvents } from "client/network";
 import Components from "shared/components";
 import { DEBUFF_RULES } from "shared/data/medical/debuffRules";
 import world from "shared/world";
-import { setupWithRetry, waitPath } from "../waitForButtons";
+import { setupWithRetry, waitPath } from "./waitForButtons";
 
 type LabelButton = Part & {
 	ClickDetector: ClickDetector;

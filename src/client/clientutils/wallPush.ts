@@ -1,7 +1,7 @@
 import { Players, Workspace } from "@rbxts/services";
 import { getHandle } from "shared/utils/akimbo/akimboHands";
 import { BULLET_CONTAINER, findAnchor } from "shared/utils/npc/attack/firearmEffects";
-import { getHeldGuns, getHeldItems } from "./heldItem";
+import { getHeldGuns, getHeldItems } from "./visual/heldItem";
 import { ITEM_METADATA } from "shared/data/items/itemRegistry";
 import { ALL_FIREARMS, ALL_MELEE_WEAPONS } from "shared/data/items/all";
 
@@ -54,7 +54,7 @@ function approach(cur: number, target: number, dt: number) {
 	return cur + (target - cur) * (1 - math.exp(-rate * dt));
 }
 
- let filteredChar: Model | undefined;
+let filteredChar: Model | undefined;
 
 const wantPull: Record<Hand, number> = { Left: 0, Right: 0 };
 const wantTilt: Record<Hand, number> = { Left: 0, Right: 0 };
@@ -64,21 +64,21 @@ const isWeapon = (n: string) => ALL_FIREARMS.includes(n) || (ALL_MELEE_WEAPONS a
 
 
 export function stepWallPush(dt: number) {
-    wantPull.Left = 0; wantPull.Right = 0;
-    wantTilt.Left = 0; wantTilt.Right = 0;
-    reaches.clear();
+	wantPull.Left = 0; wantPull.Right = 0;
+	wantTilt.Left = 0; wantTilt.Right = 0;
+	reaches.clear();
 
 	const char = Players.LocalPlayer.Character;
 	const cam = Workspace.CurrentCamera;
 	if (char === undefined || cam === undefined) return;
-	 if (filteredChar !== char) {
-        filteredChar = char;
-        params.FilterDescendantsInstances = [char, BULLET_CONTAINER];
-    };  
+	if (filteredChar !== char) {
+		filteredChar = char;
+		params.FilterDescendantsInstances = [char, BULLET_CONTAINER];
+	};
 
 	const guns = getHeldItems().filter((g) => isWeapon(g.name));
 	let maxReach = 0;
-	
+
 	for (const g of guns) {
 		const handle = getHandle(g.model);
 		if (handle === undefined) continue;
@@ -105,14 +105,14 @@ export function stepWallPush(dt: number) {
 		}
 	}
 
-    const role = char.GetAttribute("OffhandRole");
-    const offFree = role === undefined || role === "None" || role === "";
-    if (guns.size() === 1 && offFree && usesBothHands(guns[0].name)) {
-        const gunHand = guns[0].hand;
-        const other: Hand = gunHand === "Right" ? "Left" : "Right";
-        wantPull[other] = wantPull[gunHand];
-        wantTilt[other] = wantTilt[gunHand];
-}
+	const role = char.GetAttribute("OffhandRole");
+	const offFree = role === undefined || role === "None" || role === "";
+	if (guns.size() === 1 && offFree && usesBothHands(guns[0].name)) {
+		const gunHand = guns[0].hand;
+		const other: Hand = gunHand === "Right" ? "Left" : "Right";
+		wantPull[other] = wantPull[gunHand];
+		wantTilt[other] = wantTilt[gunHand];
+	}
 
 	for (const h of ["Left", "Right"] as Hand[]) {
 		pull[h] = approach(pull[h], wantPull[h], dt);

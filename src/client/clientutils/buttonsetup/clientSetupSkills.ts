@@ -1,6 +1,6 @@
 import { Players, Workspace } from "@rbxts/services";
 import { PlayerSkillId, skillAttribute } from "shared/data/skills/skillRegistry";
-import { setupWithRetry, waitPath, bindOnce } from "../waitForButtons";
+import { setupWithRetry, waitPath, bindOnce } from "./waitForButtons";
 
 const ON = Color3.fromRGB(5, 97, 36);
 const OFF = Color3.fromRGB(111, 36, 37);

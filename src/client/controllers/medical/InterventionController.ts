@@ -17,9 +17,9 @@ import {
 } from "client/clientAtoms";
 import Make from "@rbxts/make";
 import { LimbPoser } from "client/clientutils/medical/limbPose";
-import { resumeIdle } from "client/clientutils/heldItem";
+import { resumeIdle } from "client/clientutils/visual/heldItem";
 import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
-import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
+import { hideUnhideAccessories } from "client/clientutils/visual/hideUnhideAccessories";
 import { getHighlightColor } from "shared/data/settings/clientSettings";
 
 export let lastRespondAt = 0;

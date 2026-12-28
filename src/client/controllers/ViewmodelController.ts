@@ -5,7 +5,7 @@ import { promiseR6 } from "@rbxts/promise-character";
 import { Players, UserInputService, Workspace } from "@rbxts/services";
 import { beingTreatedBy, cameraViewAtom, interventionPatient, isThirdPerson, medicalViewActive } from "client/clientAtoms";
 import { applyAim } from "client/clientutils/guns/aimRig";
-import { hideUnhideAccessories, registerAccessory, watchCharacter } from "client/clientutils/hideUnhideAccessories";
+import { hideUnhideAccessories, registerAccessory, watchCharacter } from "client/clientutils/visual/hideUnhideAccessories";
 import { medicalCam } from "client/clientutils/medical/medicalViewState";
 import { compensateRecoil, getArmKick, stepRecoil } from "client/clientutils/guns/recoil";
 
@@ -96,7 +96,7 @@ export class ViewmodelController implements OnStart, OnRender {
 		// if (lArm){
 		// 	lArm.LocalTransparencyModifier = 0.5;
 		// }
-		
+
 		if (head === undefined || torso === undefined || head.Parent === undefined) return;
 
 		if (cameraViewAtom() !== undefined) {

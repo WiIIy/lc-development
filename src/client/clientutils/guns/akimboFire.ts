@@ -10,7 +10,7 @@ import { launchVisualBullet } from "shared/utils/akimbo/shotFx";
 import { buildPattern, ejectName, getMuzzleCount, MAX_HOLES, MAX_VISUAL_PELLETS, muzzleCF } from "shared/utils/akimbo/shotPattern";
 // import { spawnBreathFx } from "shared/utils/akimbo/shotgunFire";
 import { isMultiAmmo } from "shared/data/items/stats/guns/ammoTypes";
-import { getHeldGuns } from "../heldItem";
+import { getHeldGuns } from "../visual/heldItem";
 import { pulseStance } from "./aimState";
 import "./ownShotFilter";
 import { anyMagOut } from "./magOut";
@@ -52,8 +52,8 @@ function playLocalFx(
 		const cf = muzzleCF(handle, m, name);
 		// if (breath) spawnBreathFx(handle, cf); // TODO particles live in spawnBreathFx
 		// else {
-			spawnMuzzleEffects(handle, cf, cosmetics);
-			ejectCasing(handle, cosmetics, ejectName(m, name));
+		spawnMuzzleEffects(handle, cf, cosmetics);
+		ejectCasing(handle, cosmetics, ejectName(m, name));
 		// }
 	}
 	if (breath) return;
@@ -74,7 +74,7 @@ function playLocalFx(
 		const muzzlePos = clipToView(head.Position, muzzleCF(handle, ray.muzzle, name).Position, [char]);
 		launchVisualBullet({
 			character: char, muzzle: muzzlePos, target, cosmetics,
-			velocity: shell?.velocity ?? stats.velocity, maxDistance: range,gravity: ballistic ? new Vector3(0, -shell!.gravity!, 0) : stats.gravity,
+			velocity: shell?.velocity ?? stats.velocity, maxDistance: range, gravity: ballistic ? new Vector3(0, -shell!.gravity!, 0) : stats.gravity,
 		});
 	});
 }

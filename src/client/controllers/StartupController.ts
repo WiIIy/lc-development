@@ -21,7 +21,7 @@ import { setupJabby } from "shared/systems/jabby";
 import { setupEvilWilly } from "client/clientutils/buttonsetup/clientSetupEvilWilly";
 import assets from "shared/assets";
 import { setupFriendlyWilly } from "client/clientutils/buttonsetup/clientSetupFriendlyWilly";
-import { predictSlot } from "client/clientutils/heldItem";
+import { predictSlot } from "client/clientutils/visual/heldItem";
 import { ref } from "@willy/jecs-utils";
 import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
 import { assistantSay } from "client/clientutils/assistants/assistantSay";

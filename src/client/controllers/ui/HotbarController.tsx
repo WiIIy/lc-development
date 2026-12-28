@@ -1,7 +1,7 @@
 //src/client/controllers/ui/HotbarController.ts
 import { Controller, OnInit } from "@flamework/core";
 import { ContextActionService } from "@rbxts/services";
-import { predictSlot } from "client/clientutils/heldItem";
+import { predictSlot } from "client/clientutils/visual/heldItem";
 import { mainSwitchBlocked } from "client/clientutils/items/throwController";
 import { RemoteEvents } from "client/network";
 import { InventoryStore } from "client/ui/stores/InventoryStore";

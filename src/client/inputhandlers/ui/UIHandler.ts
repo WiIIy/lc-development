@@ -10,8 +10,8 @@ import {
 	interventionCandidate,
 } from "client/clientAtoms";
 import { openCameras } from "client/clientutils/camera/cameraActions";
-import { predictEquip, updateHeldItem } from "client/clientutils/heldItem";
-import { hideUnhideAccessories } from "client/clientutils/hideUnhideAccessories";
+import { predictEquip, updateHeldItem } from "client/clientutils/visual/heldItem";
+import { hideUnhideAccessories } from "client/clientutils/visual/hideUnhideAccessories";
 import { tryExitMedicalView } from "client/clientutils/medical/splintClient";
 import { isBeingTreated, getInterventionCandidate, lastRespondAt } from "client/controllers/medical/InterventionController";
 import { RemoteEvents } from "client/network";

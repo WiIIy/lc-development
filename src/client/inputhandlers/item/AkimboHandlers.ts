@@ -6,7 +6,7 @@ import { Action } from "shared/data/profile/defaultKeybinds";
 import { Akimbo } from "shared/skills/gun/akimbo";
 import { gunHands } from "./GunInteractionHandler";
 import { Players } from "@rbxts/services";
-import { getHeldGuns } from "client/clientutils/heldItem";
+import { getHeldGuns } from "client/clientutils/visual/heldItem";
 import { anyMagOut, isMagOut, predictMag } from "client/clientutils/guns/magOut";
 
 function eject(c: Character, both: boolean) {

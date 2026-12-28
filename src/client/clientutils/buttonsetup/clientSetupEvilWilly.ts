@@ -7,7 +7,7 @@ import Components from "shared/components";
 import { RemoteEvents } from "client/network";
 import { EVIL_WILLY_DEFAULT_POSITION } from "shared/data/npcs/stats/evilWillyDefaults";
 import { BASE_WEAPON_IDS } from "shared/data/npcs/weaponsData";
-import { setupWithRetry, waitPath } from "../waitForButtons";
+import { setupWithRetry, waitPath } from "./waitForButtons";
 
 type Button = Part & { ClickDetector: ClickDetector };
 type Difficulty = "easy" | "normal" | "hard";

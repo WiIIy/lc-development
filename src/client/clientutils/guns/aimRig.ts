@@ -1,7 +1,7 @@
 //src/client/clientUtils/aimRig.ts
 import { Players } from "@rbxts/services";
 import { AnimationUtils } from "shared/utils/visual/animationUtil";
-import { getHeldGuns, onHeldChanged } from "../heldItem";
+import { getHeldGuns, onHeldChanged } from "../visual/heldItem";
 import { isHandAiming, stepBlend, anyAiming, isMiddleAim, isHandStance, aimIdle } from "./aimState";
 import { AKIMBO_ANIMS, getGunAnims } from "shared/data/items/playerStats/firearm";
 import { getMode } from "../loadoutMode";
