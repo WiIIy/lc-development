@@ -78,7 +78,7 @@ export const ALL_FIREARMS = ["Pistol", ...ALL_PISTOLS, ...ALL_SMGS, ...ALL_SHOTG
 
 //-- THROWABLE ---------------------------------------------------------------------
 export const EMBEDDED_THROWABLES = ["Knife", "Kabar", "Detonator"]; //fixed trajectory weight and length
-export const NONEMBEDDED_THROWABLES = ["Rat", "Grenade", "Brick", "Snowball"];
+export const NONEMBEDDED_THROWABLES = ["Rat", "Grenade", "Brick", "Snowball", "Tablet"];
 export const ALL_THROWABLES = [...EMBEDDED_THROWABLES, ...NONEMBEDDED_THROWABLES];
 
 //-- MISC ---------------------------------------------------------------------

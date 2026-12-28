@@ -86,6 +86,8 @@ const RAW_ITEMS: Record<string, RawItemConfig> = {
 	Jerrycan: { hasFuel: true },
 	Chainsaw: { hasFuel: true, canOverheat: true },
 	Rat: { handRequirement: "OneHanded", canBeDualWielded: true },
+
+	Tablet: { handRequirement: "OneHanded", canBeDualWielded: false },
 };
 
 // Resolved registry with guaranteed defaults

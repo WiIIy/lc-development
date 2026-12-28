@@ -60,7 +60,7 @@ export const LIGHTER_ANIMS = {
 // const LIGHTER_RIGHT: ThrowAnims: {}
 
 const BASE: ThrowStats = {
-	chargeTime: 3,
+	chargeTime: 1.8,
 	minSpeed: 35,
 	maxSpeed: 90,
 	gravity: new Vector3(0, -35, 0),
@@ -81,7 +81,7 @@ export const THROWABLE_STATS: Record<string, ThrowStats | undefined> = {
 	// 20 -> 40 full charge -> 50 full charge headshot
 	Knife: {
 		...BASE,
-		chargeTime: 2,
+		chargeTime: 1.5,
 		minSpeed: 50,
 		maxSpeed: 120,
 		gravity: new Vector3(0, -25, 0),
@@ -92,7 +92,8 @@ export const THROWABLE_STATS: Record<string, ThrowStats | undefined> = {
 	},
 	Brick: { ...BASE, minSpeed: 25, maxSpeed: 65, damage: 15, fractureChance: 0.3 },
 	Rat: { ...BASE, maxSpeed: 80 },
-	Lighter: { ...BASE, chargeTime: 2 },
+	Lighter: { ...BASE, chargeTime: 1 },
+	Tablet: { ...BASE, chargeTime: 1 },
 	Walkman: { ...BASE, damage: 4 },
 	Molotov: {
 		...BASE,
@@ -112,6 +113,8 @@ export const THROW_CONFIG: Record<string, { throwable?: boolean; damage?: number
 	// Fireaxe: { throwable: true },   // opt a OneHandedPenalty item in
 	// Vag73: { throwable: false },    // opt an item out
 };
+
+//Weapons only (ALL_FIREARMS and ALL_MELEE_WEAPONS): Non-weapon "OneHanded" items in ITEM_METADATA—such as Bandage, Lighter, Walkman, Molotov, Rat, and Tablet—are not included in the generated candidate list. They only become throwable if they already have a manual entry in THROWABLE_STATS (like Molotov, Rat, Lighter, Walkman) or are explicitly opted in via THROW_CONFIG
 
 /** Called once by itemRegistry with the eligible item names. Hand-written THROWABLE_STATS entries are never overwritten. */
 export function registerGeneratedThrowables(candidates: readonly string[]) {
