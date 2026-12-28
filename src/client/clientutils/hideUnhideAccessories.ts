@@ -1,10 +1,13 @@
 //src/client/clientUtils/hideUnhideAccessories.ts
-import { beingTreatedBy, interventionPatient, isThirdPerson } from "client/clientAtoms";
+import { beingTreatedBy, cameraViewAtom, interventionPatient, isThirdPerson } from "client/clientAtoms";
 
 //accessories that checkChild flagged as head/face/hair gear
 const trackedAccessories = new Set<Accessory>();
 
-const shouldHide = () => interventionPatient() !== undefined || (!isThirdPerson() && beingTreatedBy() === undefined);
+const shouldHide = () => {
+	if (cameraViewAtom() !== undefined) return false; // tablet/laptop feed: show everything
+	return interventionPatient() !== undefined || (!isThirdPerson() && beingTreatedBy() === undefined);
+};
 
 function applyAccessoryTransparency(accessory: Accessory, hidden: boolean) {
 	const value = hidden ? 1 : 0;

@@ -7,7 +7,7 @@ import { ALL_ITEMS, ItemAliases } from "shared/data/items/all";
 import { ITEM_ICON_MAP } from "shared/data/items/icons";
 import { BASE_WEAPON_IDS } from "shared/data/npcs/weaponsData";
 import { getSetting } from "shared/data/settings/serverSettings";
-import { ADMIN_ATTRIBUTE, COMMANDS, DEFAULT_ADMINS } from "shared/data/commands";
+import { ADMIN_ATTRIBUTE, CommandInfo, COMMANDS, DEFAULT_ADMINS } from "shared/data/commands";
 import {
 	deleteNpc,
 	getEnemyContainer,
@@ -21,6 +21,7 @@ import { parseDuration, resolvePlayers, tokenize } from "./commandParsing";
 import { Effect, releaseTimeout, setEffect, startCharacterEffects, timeout } from "./characterEffects";
 import { KEYBIND_CAUSE, StatCounterService } from "../player/StatCounterService";
 import { AmmoReserveService } from "../inventory/AmmoReserveService";
+import { listLandmarks, teleport } from "./teleport";
 
 const DIFFICULTIES = ["easy", "normal", "hard"];
 const MAX_SPAWN = 300;
@@ -66,6 +67,8 @@ export class CommandService implements OnStart {
 				if (info.admin && !this.isAdmin(player)) return this.reply(player, "you are not an admin");
 				const args = tokenize(message);
 				args.shift(); // the command itself
+				const flag = args[0]?.lower();
+				if (flag === "-h" || flag === "-help") return this.help(player, info);
 				this.run(info.name, player, args);
 			});
 		}
@@ -82,6 +85,16 @@ export class CommandService implements OnStart {
 
 	private announce(text: string) {
 		RemoteEvents.systemMessage.broadcast(text);
+	}
+
+	private help(player: Player, info: CommandInfo) {
+		const lines = [...info.syntax];
+		if (this.isAdmin(player)) for (const line of info.adminSyntax ?? []) lines.push(line);
+		if (info.name === "tp") {
+			const names = listLandmarks();
+			lines.push(`Landmarks: ${names.size() > 0 ? names.join(", ") : "none found"}`);
+		}
+		this.reply(player, lines.join("\n"));
 	}
 
 	private targets(caller: Player, query: string | undefined): Player[] | undefined {
@@ -400,48 +413,10 @@ export class CommandService implements OnStart {
 	}
 
 	// ---------- teleport ----------
-	/** exact name/display name wins, then prefix, then anywhere in the name. "me"/"self" = caller */
-	private findPlayer(caller: Player, query: string): Player | undefined {
-		const q = query.lower();
-		if (q === "me" || q === "self") return caller;
-
-		const prefix: Player[] = [];
-		const partial: Player[] = [];
-		for (const player of Players.GetPlayers()) {
-			const name = player.Name.lower();
-			const display = player.DisplayName.lower();
-			if (name === q || display === q) return player;
-			if (name.sub(1, q.size()) === q || display.sub(1, q.size()) === q) prefix.push(player);
-			else if (name.find(q, 1, true)[0] !== undefined) partial.push(player);
-		}
-
-		const matches = prefix.size() > 0 ? prefix : partial;
-		if (matches.size() === 0) {
-			this.reply(caller, `no player matches "${query}"`);
-			return undefined;
-		}
-		if (matches.size() > 1) {
-			this.reply(caller, `"${query}" matches: ${matches.map((p) => p.Name).join(", ")}`);
-			return undefined;
-		}
-		return matches[0];
-	}
-
 	private teleport(caller: Player, args: string[]) {
-		if (args[0] === undefined) return this.reply(caller, "usage: /tp [player] or /tp [player1] [player2]");
-
-		// one argument: caller goes to it. two: first goes to second
-		const subject = args[1] === undefined ? caller : this.findPlayer(caller, args[0]);
-		const destination = this.findPlayer(caller, args[1] ?? args[0]);
-		if (subject === undefined || destination === undefined) return;
-		if (subject === destination) return this.reply(caller, "that is the same player");
-
-		const character = subject.Character;
-		const target = destination.Character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
-		if (character === undefined || target === undefined) return this.reply(caller, "character not loaded");
-
-		character.PivotTo(target.CFrame.mul(new CFrame(0, 0, 4))); // 4 studs behind the destination
-		this.announce(`${subject.Name} was teleported to ${destination.Name}`);
+		const result = teleport(caller, args);
+		if (result.success) this.announce(result.message);
+		else this.reply(caller, result.message);
 	}
 
 	private infAmmo(caller: Player, args: string[]) {

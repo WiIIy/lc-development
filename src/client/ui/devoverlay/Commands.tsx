@@ -1,6 +1,9 @@
+//src/client/ui/devoverlay/Commands.tsx (currently bound to show on pressing K)
 import React, { useEffect, useState } from "@rbxts/react";
 import { Players, UserInputService } from "@rbxts/services";
 import { ADMIN_ATTRIBUTE, COMMANDS } from "shared/data/commands";
+
+const GROUP_SIZE = 7;
 
 export function CmdList(): React.Element {
 	const player = Players.LocalPlayer;
@@ -20,11 +23,14 @@ export function CmdList(): React.Element {
 		};
 	}, []);
 
-	const lines: string[] = [];
+	const lines = ["Add -h to a command for details, ex: /tp -h"];
+	let count = 0;
 	for (const command of COMMANDS) {
 		if (command.admin && !isAdmin) continue;
-		for (const line of command.syntax) lines.push(line);
-		if (isAdmin) for (const line of command.adminSyntax ?? []) lines.push(line);
+		if (count % GROUP_SIZE === 0) lines.push(""); // blank line between groups
+		count++;
+		const summary = isAdmin ? (command.adminSummary ?? command.summary) : command.summary;
+		lines.push(`${count}. ${summary}`);
 	}
 
 	return (
@@ -38,21 +44,18 @@ export function CmdList(): React.Element {
 			AutomaticCanvasSize={"Y"}
 			ScrollingDirection={"Y"}
 		>
-			<uilistlayout SortOrder={"LayoutOrder"} Padding={new UDim(0, 1)} />
-			{lines.map((line, i) => (
-				<textlabel
-					key={line}
-					LayoutOrder={i}
-					Text={line}
-					Size={new UDim2(1, -12, 0, 0)}
-					AutomaticSize={"Y"}
-					BackgroundTransparency={1}
-					TextWrapped={true}
-					TextXAlignment={"Left"}
-					TextSize={9}
-					// Font={Enum.Font.Code}
-				/>
-			))}
+			<uipadding PaddingLeft={new UDim(0, 6)} PaddingTop={new UDim(0, 6)} PaddingBottom={new UDim(0, 6)} />
+			<textlabel
+				Text={lines.join("\n")}
+				Size={new UDim2(1, -12, 0, 0)}
+				AutomaticSize={"Y"}
+				BackgroundTransparency={1}
+				TextWrapped={true}
+				TextXAlignment={"Left"}
+				TextYAlignment={"Top"}
+				TextSize={9}
+				// Font={Enum.Font.Code}
+			/>
 		</scrollingframe>
 	);
 }
