@@ -32,12 +32,6 @@ export enum Action {
 	CockGun = "CockGun", //C
 	LightLighter = "LightLighter", //LMB
 
-	//items, some missing atm
-	WalkmanPlayStop = "WalkmanPlay", //LMB
-	WalkmanChangeMode = "WalkmanChangeMode", //RMB
-	WalkmanChangeSongs = "WalkmanChangeSongs", //MB3
-	WalkmanThrow = "WalkmanThrow", //F
-
 	NeedlegunScrollAmpoules = "NeedlegunScrollAmpoules", //mousewheel
 	NeedlegunSelectAmpoule = "NeedlegunSelectAmpoule", //LMB
 	NeedlegunThrowAmpoule = "NeedlegunThrowAmpoule", //LMB
@@ -134,11 +128,6 @@ export const KEYBINDS: Record<Action, (Enum.KeyCode | Enum.UserInputType)[]> = {
 	[Action.PourOil]: [Enum.UserInputType.MouseButton1],
 	[Action.StopPourOil]: [Enum.UserInputType.MouseButton2],
 	[Action.LightLighter]: [Enum.UserInputType.MouseButton1],
-
-	[Action.WalkmanChangeMode]: [Enum.UserInputType.MouseButton2],
-	[Action.WalkmanPlayStop]: [Enum.UserInputType.MouseButton1],
-	[Action.WalkmanThrow]: [Enum.KeyCode.F],
-	[Action.WalkmanChangeSongs]: [Enum.UserInputType.MouseButton3],
 
 	[Action.NeedlegunScrollAmpoules]: [Enum.UserInputType.MouseWheel],
 	[Action.NeedlegunSelectAmpoule]: [Enum.UserInputType.MouseButton1],

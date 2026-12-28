@@ -59,12 +59,15 @@ const RAW_ITEMS: Record<string, RawItemConfig> = {
 	Bandage: {},
 	Knife: { canBeDualWielded: true },
 	Hammer: { canBeDualWielded: true },
-	Vag73: { displayName: "Gerasimenko Vag73", canBeDualWielded: true },
 
 	// Exceptions stand out immediately
+	Vag73: { displayName: "Gerasimenko Vag73", canBeDualWielded: true },
 	M10: { displayName: "HAL M10", handRequirement: "OneHanded", canBeDualWielded: true },
-	Fireaxe: { handRequirement: "OneHandedPenalty", canBeCrutch: true },
 	R50: { displayName: "H&J R50", handRequirement: "TwoHandedRequired", canBeCrutch: true },
+	Serpent: { displayName: "Gilboa Snake", handRequirement: "TwoHandedRequired", canBeCrutch: true },
+	A300: { handRequirement: "TwoHandedRequired", canBeCrutch: true },
+
+	Fireaxe: { handRequirement: "OneHandedPenalty", canBeCrutch: true },
 	Sledgehammer: { canBeCrutch: true, handRequirement: "TwoHandedRequired" },
 	Teeth: { handRequirement: "TwoHandedRequired" },
 	ArmImplant: { displayName: "Prosthetic Arm", handRequirement: "NoHandsAllowed" },
@@ -82,9 +85,7 @@ const RAW_ITEMS: Record<string, RawItemConfig> = {
 
 	Jerrycan: { hasFuel: true },
 	Chainsaw: { hasFuel: true, canOverheat: true },
-
-	Serpent: { displayName: "Gilboa Snake", handRequirement: "TwoHandedRequired", canBeCrutch: true },
-	A300: { handRequirement: "TwoHandedRequired", canBeCrutch: true },
+	Rat: { handRequirement: "OneHanded", canBeDualWielded: true },
 };
 
 // Resolved registry with guaranteed defaults
@@ -117,7 +118,6 @@ export function canGoOffhand(name: string): boolean {
 	return m !== undefined && (m.canBeDualWielded || m.canBeCrutch);
 }
 
-ReplicatedStorage.LCAssets.sounds.ItemSounds.Throwable.Rat.equip
 /** crutchHand is defined only when a leg is broken, the offhand item can be a crutch, and that arm works */
 export function getOffhandRole(
 	main: string | undefined,

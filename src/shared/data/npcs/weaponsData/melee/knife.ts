@@ -1,3 +1,4 @@
+//src/shared/data/npcs/weaponsData/melee/knife.ts
 import assets from "shared/assets";
 import { defineNpcWeapon } from "shared/utils/npc/attack/defineNpcWeapon";
 import { KNIFE_BOX } from "../../stats/blockcasts";

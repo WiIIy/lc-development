@@ -1,3 +1,4 @@
+//src/shared/data/npcs/weaponsData/index.ts
 import { createDifficultyVariants } from "shared/utils/ecs/createDifficultyVariants.";
 import { NPC_DIFFICULTY_OVERRIDES } from "../stats/difficultyOverrides";
 import { baseMeleeWeapons } from "./melee";

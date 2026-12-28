@@ -180,7 +180,7 @@ export function ItemActionsInfo(): Element {
 				// // if (!has((a) => a.key === interactKeyString)) {
 				// // 	newActions.push({ key: interactKeyString, name: "interact" });
 				// // }
-				newActions.push({ key: "L", name: "binds list" });
+				newActions.push({ key: "L", name: "keybinds" });
 			}
 
 			const currentJson = HttpService.JSONEncode(newActions);

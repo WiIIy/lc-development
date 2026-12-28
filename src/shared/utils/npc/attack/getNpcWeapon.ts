@@ -1,3 +1,4 @@
+//src/shared/utils/npc/attack/getNpcWeapon.ts
 import { Entity, pair } from "@rbxts/jecs";
 import world from "shared/world";
 import { Components } from "shared/components";
