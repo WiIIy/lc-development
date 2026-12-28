@@ -106,8 +106,22 @@ export const COMMANDS: CommandInfo[] = [
 	{
 		name: "give",
 		admin: true,
-		summary: "/give [item] - gives you an item",
-		syntax: ["/give [item] - give yourself an item (partial names work)"],
+		summary: "/give [player] [item] - gives you or a player an item",
+		syntax: [
+			"/give [item] - give yourself an item, e.g. /give vag73",
+			"/give [player/all] [item] - give it to someone else",
+			"Usernames can be shortened to a unique prefix; partial item names work",
+		],
+	},
+	{
+		name: "spawnItem",
+		admin: true,
+		summary: "/spawnItem [player] [item] - drops an item in front of you or a player",
+		syntax: [
+			"/spawnItem [item] - drop an item in front of you",
+			"/spawnItem [player/all] [item] - drop it in front of someone else",
+			"Usernames can be shortened to a unique prefix; partial item names work",
+		],
 	},
 	{
 		name: "tp",

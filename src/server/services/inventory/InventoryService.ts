@@ -1086,4 +1086,28 @@ export class InventoryService implements OnStart {
 		instance.Destroy();
 		return true;
 	}
+
+	/** creates a brand new item lying in the world. false = this item can't be spawned */
+	public spawnWorldItem(itemName: string, cframe: CFrame): boolean {
+		if (isLimbItemName(itemName) || ItemAssets[itemName] === undefined) return false;
+
+		const entity = world.entity();
+		world.set(entity, Name, itemName);
+
+		// same starting state as a new inventory item
+		if (ITEM_METADATA[itemName]?.hasWear) world.set(entity, Components.Condition, 100);
+		if (CHAINSAW.includes(itemName)) {
+			world.set(entity, Components.Chainsaw, { fuel: 50, temp: 30, overheated: false });
+		}
+		if (ALL_FIREARMS.includes(itemName)) {
+			const capacity = FIREARM_SETTINGS[itemName as keyof typeof FIREARM_SETTINGS].CAPACITY;
+			world.set(entity, Components.ChamberedAmmo, capacity);
+		}
+		if (DRONE.includes(itemName)) {
+			world.set(entity, Components.Drone, { deployed: false, speed: 15, cframe: new CFrame(), instance: undefined });
+		}
+
+		this.dropEntityInWorld(entity, cframe);
+		return true;
+	}
 }

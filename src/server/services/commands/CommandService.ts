@@ -151,6 +151,8 @@ export class CommandService implements OnStart {
 				return this.teleport(caller, args);
 			case "infammo":
 				return this.infAmmo(caller, args);
+			case "spawnItem":
+				return this.spawnItem(caller, args);
 		}
 	}
 
@@ -403,12 +405,60 @@ export class CommandService implements OnStart {
 		return best;
 	}
 
+	/** "[item]" = yourself, "[player] [item]" = someone else */
+	private parseItemArgs(caller: Player, args: string[], usage: string): [Player[], string] | undefined {
+		if (args.size() === 0) {
+			this.reply(caller, usage);
+			return undefined;
+		}
+
+		// the whole text as an item first, so names with spaces still work
+		const own = this.resolveItemName(args.join(" "));
+		if (own !== undefined) return [[caller], own];
+
+		const rest = args.filter((_, i) => i > 0).join(" ");
+		const item = rest !== "" ? this.resolveItemName(rest) : undefined;
+		if (item === undefined) {
+			this.reply(caller, "item not found");
+			return undefined;
+		}
+		const targets = this.targets(caller, args[0]);
+		return targets !== undefined ? [targets, item] : undefined;
+	}
+
 	private give(caller: Player, args: string[]) {
-		const item = args.size() > 0 ? this.resolveItemName(args.join(" ")) : undefined;
-		const icon = item !== undefined ? ITEM_ICON_MAP[item] : undefined;
-		if (item === undefined || !icon) return this.reply(caller, "item not found");
-		if (!this.inventoryService.addItemToProfile(caller, item, icon, undefined)) {
-			this.reply(caller, "inventory full");
+		const parsed = this.parseItemArgs(caller, args, "usage: /give [item] or /give [player] [item]");
+		if (parsed === undefined) return;
+		const [targets, item] = parsed;
+		const icon = ITEM_ICON_MAP[item];
+		if (!icon) return this.reply(caller, "item not found");
+
+		for (const player of targets) {
+			if (!this.inventoryService.addItemToProfile(player, item, icon, undefined)) {
+				this.reply(caller, `${player.Name}'s inventory is full`);
+			} else if (player !== caller) {
+				this.reply(caller, `Gave ${item} to ${player.Name}`);
+			}
+		}
+	}
+
+	private spawnItem(caller: Player, args: string[]) {
+		const parsed = this.parseItemArgs(caller, args, "usage: /spawnItem [item] or /spawnItem [player] [item]");
+		if (parsed === undefined) return;
+		const [targets, item] = parsed;
+
+		for (const player of targets) {
+			const root = player.Character?.PrimaryPart;
+			if (root === undefined) {
+				this.reply(caller, `${player.Name}'s character is not loaded`);
+				continue;
+			}
+			// same spot as a normal item drop
+			const cframe = root.CFrame.mul(new CFrame(0, 0.5, -4));
+			if (!this.inventoryService.spawnWorldItem(item, cframe)) {
+				return this.reply(caller, `${item} can't be spawned`);
+			}
+			this.reply(caller, `Spawned ${item} in front of ${player.Name}`);
 		}
 	}
 
