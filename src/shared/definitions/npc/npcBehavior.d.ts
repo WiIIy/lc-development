@@ -124,6 +124,7 @@ type NpcWeapon = {
 	leftHandChance?: number; // omitted = 0.1. Only used if leftAnimations exists
 	leftAnimations?: NpcWeapon["animations"];
 	firearm?: NpcFirearm;
+	pullBehavior?: import("shared/data/skills/hookConfig").PullBehavior;
 };
 
 /** what a brain asks for. Consumed (accepted or rejected) in the same frame, so it is never a queue */

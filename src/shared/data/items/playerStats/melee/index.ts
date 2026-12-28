@@ -6,6 +6,9 @@ import { FISTS_STATS } from "./fists";
 import { HAMMER_STATS } from "./hammer";
 import { ALL_MELEE_WEAPONS } from "../../all";
 import { KNIFE_STATS } from "./knife";
+import { SLEDGEHAMMER_STATS } from "./sledgehammer";
+import { BASEBALLBAT_STATS } from "./baseballbat";
+import { FIREAXE_STATS } from "./fireaxe";
 
 export const DEFAULT_PARRY_STUN = 1.5;
 export const DEFAULT_SHOVE_STUN = 1.5;
@@ -67,6 +70,9 @@ export const PlayerMeleeWeaponStats: { [id: string]: PlayerMeleeWeapon } = {
 	[FISTS_STATS.id]: FISTS_STATS,
 	[HAMMER_STATS.id]: HAMMER_STATS,
 	[KNIFE_STATS.id]: KNIFE_STATS,
+	[SLEDGEHAMMER_STATS.id]: SLEDGEHAMMER_STATS,
+	[BASEBALLBAT_STATS.id]: BASEBALLBAT_STATS,
+	[FIREAXE_STATS.id]: FIREAXE_STATS,
 };
 
 export function getMeleeStats(id: string): PlayerMeleeWeapon {

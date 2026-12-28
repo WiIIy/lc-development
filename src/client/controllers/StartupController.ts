@@ -27,6 +27,8 @@ import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter
 import { assistantSay } from "client/clientutils/assistants/assistantSay";
 import { Assistant_Lines } from "shared/data/assistants/assistantLines";
 import { setupPersonalSettings } from "client/clientutils/buttonsetup/clientSetupPersonalSettings";
+import { setupSkillButtons } from "client/clientutils/buttonsetup/clientSetupSkills";
+import { setupHookVisuals } from "client/clientutils/skills/hookVisuals";
 
 @Controller({})
 export class StartUpController implements OnStart {
@@ -187,6 +189,9 @@ export class StartUpController implements OnStart {
 		setupEvilWilly();
 		setupFriendlyWilly();
 		setupPersonalSettings();
+
+		setupSkillButtons();
+		setupHookVisuals();
 
 		task.delay(5, () => {
 			print("say");

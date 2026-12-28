@@ -9,7 +9,7 @@ import Components from "shared/components";
 import { ItemAssets } from "shared/data/items/modelassets";
 import { HELD_HAND_ATTRIBUTE, prepareItemModel, weldItemToHand } from "shared/data/items/weldItems";
 import { crutchHandOf, resolveHeldHand } from "shared/utils/medical/armState";
-import { getSkillsForItem, SkillClass } from "shared/data/items/SkillRegistry";
+import { getSkillsForItem, SkillClass } from "shared/data/items/ItemSkillRegistry";
 import { EQUIPPED_CLONE_ATTRIBUTE } from "shared/utils/npc/attack/npcHeldWeapon";
 import { publishHandAmmo } from "shared/utils/akimbo/akimboHands";
 
@@ -63,8 +63,8 @@ export class EquipmentService implements OnStart {
 			? opts.role === "Crutch" && crutchHand !== undefined
 				? crutchHand
 				: mainHand === "Right"
-				? "Left"
-				: "Right"
+					? "Left"
+					: "Right"
 			: mainHand;
 		if (!opts?.offhand) character.SetAttribute(HELD_HAND_ATTRIBUTE, hand);
 		else model.SetAttribute("OffhandModel", true);

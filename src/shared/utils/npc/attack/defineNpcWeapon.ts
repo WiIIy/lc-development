@@ -21,6 +21,8 @@ type Definition<K extends string> = {
 	leftHandChance?: number;
 	leftAnimations?: NpcWeapon["animations"];
 	firearm?: NpcFirearm;
+	pullBehavior?: import("shared/data/skills/hookConfig").PullBehavior;
+	//pullBehavior: "anchor" on big enemies, Unset means "nudge".
 };
 
 const RESERVED = ["idle", "parry", "shove", "weaponMove", "any", "shoot", "focus", "focusShoot", "reload"];

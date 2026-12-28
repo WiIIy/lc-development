@@ -185,6 +185,10 @@ interface ServerToClientEvents {
 	medicalInterventionPromptClosed(): void; // dismisses the patient's prompt when it times out
 	patientPose(limb: string | undefined): void;
 	medicalInterventionCooldown(patientUserId: number, seconds: number): void;
+
+	//grappling hook
+	hookStart(userId: number, target: BasePart, offset: Vector3, travel: number): void;
+	hookStop(userId: number, retract: number, caught: boolean): void;
 }
 
 interface ClientToServerFunctions {

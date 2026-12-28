@@ -30,6 +30,8 @@ declare const assets: {
 	"anims/character/item/guns/vag73/right/vag73_parry.rbxm": string
 	"anims/character/item/guns/vag73/right/vag73_shoot.rbxm": string
 	"anims/character/item/guns/vag73/vag73_reload.rbxm": string
+	"anims/character/item/melee/baseballbat/parry.rbxm": string
+	"anims/character/item/melee/fireaxe/parry.rbxm": string
 	"anims/character/item/melee/fists/fistsblock.rbxm": string
 	"anims/character/item/melee/fists/fistsheavy.rbxm": string
 	"anims/character/item/melee/fists/fistsheavy_left.rbxm": string
@@ -41,6 +43,7 @@ declare const assets: {
 	"anims/character/item/melee/hammer/hammeridle_right.rbxm": string
 	"anims/character/item/melee/knife/parryL.rbxm": string
 	"anims/character/item/melee/knife/parryR.rbxm": string
+	"anims/character/item/melee/sledgehammer/parry.rbxm": string
 	"anims/character/item/throwable/default/left/charge.rbxm": string
 	"anims/character/item/throwable/default/left/hold.rbxm": string
 	"anims/character/item/throwable/default/left/throw.rbxm": string
@@ -72,6 +75,9 @@ declare const assets: {
 	"anims/character/npc/takehit/ow2.rbxm": string
 	"anims/character/npc/takehit/ow3.rbxm": string
 	"anims/character/sit.rbxm": string
+	"anims/character/skill/hook/hookGrab.rbxm": string
+	"anims/character/skill/hook/hookHold.rbxm": string
+	"anims/character/skill/hook/hookSend.rbxm": string
 	"effects/environment/explosion.rbxm": string
 	"effects/environment/fire.rbxm": string
 	"effects/environment/poison_cloud.rbxm": string

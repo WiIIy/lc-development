@@ -44,6 +44,8 @@ import { getGunStats } from "shared/data/items/playerStats/firearm";
 import { setBlockOverride, PLAYER_WEAPON_ATTRIBUTE } from "shared/utils/combat/playerAnimations";
 import { getMeleeStats } from "shared/data/items/playerStats/melee";
 import { holdingJerrycan, jerrycanTilt } from "./items/FireController";
+import { Hook } from "shared/skills/hook/hook";
+import { SkillHandlers } from "client/inputhandlers/item/SkillHandlers";
 
 // Helper to handle Left/Right modifier key variants seamlessly
 function isModifierActive(keyCode: Enum.KeyCode): boolean {
@@ -178,12 +180,9 @@ const ActionHandlers = {
 	...DossierHandlers,
 	...UIHandlers,
 	...AkimboInteractionHandlers,
+	...SkillHandlers,
 
-	[Action.GrapplingHook]: (char, input, active) => {
-		// if (!active) return;
-		// const grappleSkill = char.GetSkillFromConstructor(GrapplingHook);
-		// grappleSkill?.Hook();
-	},
+	
 	[Action.Chainsaw]: (char, input, active) => {
 		// if (!active) return;
 		// const chainsawSkill = char.GetSkillFromConstructor(Chainsaw);
@@ -216,7 +215,7 @@ const ITEM_USE = new Set<Action>([
 	Action.ThrowMolotov, Action.PourOil, Action.LightLighter, Action.NeedlegunCrossbow,
 	Action.NeedlegunAdministerTeam, Action.NeedlegunAdministerEnemy, Action.DroneTurnOnCloseUp,
 	Action.DroneDeployPickUp, Action.LeftHandUse, Action.RightHandUse, Action.DualAimMiddle,
-	Action.AimMiddle, Action.DualEjectEmptiest, Action.DualEjectBoth, Action.ItemUse, Action.TabletOpen,
+	Action.AimMiddle, Action.DualEjectEmptiest, Action.DualEjectBoth, Action.ItemUse, Action.TabletOpen, Action.SkillHook
 ]);
 
 
@@ -302,6 +301,9 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 		//disable item use if vegetative or two broken arms
 		const ch = Players.LocalPlayer.Character;
 		if (ch?.GetAttribute("CannotUseItems") === true && ITEM_USE.has(action)) continue;
+		// SkillHook stays allowed, otherwise you couldn't unhook the grapple
+		//never mind this means you cant do it with grappling hook
+		// if (ch?.GetAttribute("Hooking") === true && action !== Action.SkillHook && ITEM_USE.has(action)) continue;
 		if (ch?.GetAttribute("Vegetative") === true && (action === Action.Dash || action === Action.ToggleSprint)) continue;
 
 		if (cameraViewAtom() !== undefined && action !== Action.DebugMenu && action !== Action.DebugMenuAlt) continue;

@@ -1,5 +1,6 @@
 import { Profile } from "@rbxts/profile-store";
 import { Entity } from "@rbxts/jecs";
+import type { useHook } from "server/services/skills/hookServer";
 
 export interface IInventoryService {
 	syncClientInventory(player: Player): void;
@@ -11,6 +12,7 @@ export interface IInventoryService {
 	getCurrentHotbarSlot(player: Player): string | undefined;
 	getProfile(player: Player): Profile<ProfileData> | undefined;
 	dropHeldOnArmBreak(player: Player, hand: Hand): void;
+	collectWorldItem(player: Player, instance: Instance): boolean;
 	// takeReserve / pickAmmoType removed: they moved to the services below
 }
 
@@ -33,6 +35,10 @@ export interface IStatCounterService {
 
 export interface IAssistantEventService {}
 
+export interface ISkillService {
+	useHook(...args: Parameters<typeof useHook>): ReturnType<typeof useHook>;
+}
+
 export const ServerContext = {
 	InventoryService: undefined as IInventoryService | undefined,
 	AmmoReserveService: undefined as IAmmoReserveService | undefined,
@@ -40,4 +46,5 @@ export const ServerContext = {
 	DamageService: undefined as IDamageService | undefined,
 	StatCounterService: undefined as IStatCounterService | undefined,
 	AssistantEventService: undefined as IAssistantEventService | undefined,
+	SkillService: undefined as ISkillService | undefined,
 };

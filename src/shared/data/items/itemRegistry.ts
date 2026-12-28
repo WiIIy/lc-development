@@ -1,7 +1,7 @@
 //src/shared/data/items/itemRegistry.ts
 import { Akimbo } from "shared/skills/gun/akimbo";
 import { ALL_FIREARMS, ALL_MELEE_WEAPONS } from "./all";
-import { SkillClass } from "./SkillRegistry";
+import { SkillClass } from "./ItemSkillRegistry";
 import {
 	DEFAULT_THROW_DAMAGE,
 	registerGeneratedThrowables,

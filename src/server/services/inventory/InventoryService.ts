@@ -40,7 +40,7 @@ import {
 	isArmDisabled,
 	resolveHeldHand,
 } from "shared/utils/medical/armState";
-import { getSkillsForItem } from "shared/data/items/SkillRegistry";
+import { getSkillsForItem } from "shared/data/items/ItemSkillRegistry";
 import { canPickUpItem, clearDeathDrop } from "shared/utils/world/dropOwnership";
 import {
 	canBeCrutch,
@@ -268,11 +268,7 @@ export class InventoryService implements OnStart {
 				return;
 			}
 
-			const itemEntity = ref.find(instance);
-			if (!canPickUpItem(player, itemEntity)) return;
-			if (itemEntity !== undefined) clearDeathDrop(itemEntity);
-			instance.Destroy();
-			this.addItemToProfile(player, instance.Name, ITEM_ICON_MAP[instance.Name], itemEntity);
+			this.collectWorldItem(player, instance);
 		});
 
 		this.registerSlotSwitchGuard((player, pe) => {
@@ -1067,4 +1063,27 @@ export class InventoryService implements OnStart {
 		return true;
 	}
 
+	/** puts a world item or prop into the player's hand / inventory. false = left where it is */
+	public collectWorldItem(player: Player, instance: Instance): boolean {
+		const playerEntity = ref.find(player);
+		if (playerEntity === undefined) return false;
+		if (!this.actionGuards.every((g) => g(player, []))) return false;
+
+		if (PICKUPABLE_PROPS.includes(instance.Name)) {
+			const profile = this.getProfile(player);
+			if (!profile || world.get(playerEntity, Components.CarriedProp) !== undefined) return false;
+			const current = findItemBySlot(profile.Data.Items, "H" + profile.Data.currentSlot) as ItemData | undefined;
+			if (current !== undefined && current.name !== EMPTY_ITEM_NAME) return false;
+			return this.pickupInterceptors.some((fn) => fn(player, playerEntity, instance));
+		}
+
+		if (!ALL_ITEMS.includes(instance.Name) || isInfiniteSource(instance)) return false;
+		const itemEntity = ref.find(instance);
+		if (!canPickUpItem(player, itemEntity)) return false;
+		// add FIRST, so a full inventory never destroys the item
+		if (!this.addItemToProfile(player, instance.Name, ITEM_ICON_MAP[instance.Name], itemEntity)) return false;
+		if (itemEntity !== undefined && world.contains(itemEntity)) clearDeathDrop(itemEntity);
+		instance.Destroy();
+		return true;
+	}
 }
