@@ -107,4 +107,10 @@ export const LIGHTING_REGIONS: Record<string, RegionSettings> = {
 			WaterWaveSpeed: 10,
 		},
 	},
+
+	Lab: {
+		Lighting: {
+			ClockTime: 20.5,
+		},
+	},
 };

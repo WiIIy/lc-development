@@ -2,6 +2,7 @@
 import { OnStart, Service } from "@flamework/core";
 import { Players, Workspace } from "@rbxts/services";
 import { RemoteEvents } from "server/network";
+import { viewedCameraOf } from "shared/data/camera/cameraData";
 import { LIGHTING_REGIONS } from "shared/data/settings/lightingRegions";
 
 const CHECK_INTERVAL = 0.2;
@@ -71,10 +72,21 @@ export class RegionService implements OnStart {
 		return best;
 	}
 
-	private update(player: Player) {
+	/** where the player is seeing from: the camera they're viewing, otherwise their body */
+	private viewPosition(player: Player): Vector3 | undefined {
+		const camera = viewedCameraOf(player);
+		if (camera !== undefined) {
+			// same spot as the client's lens, so a wall-mounted camera counts as the room it faces
+			return camera.CFrame.PointToWorldSpace(new Vector3(0, 0, -camera.Size.Z / 2 - 0.05));
+		}
 		const root = player.Character?.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
+		return root?.Position;
+	}
+
+	private update(player: Player) {
+		const position = this.viewPosition(player);
 		const previous = this.current.get(player);
-		const region = root !== undefined ? this.findRegion(root.Position, previous) : undefined;
+		const region = position !== undefined ? this.findRegion(position, previous) : undefined;
 		if (region === previous) return;
 
 		if (region !== undefined) this.current.set(player, region);

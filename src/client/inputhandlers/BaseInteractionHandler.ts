@@ -23,7 +23,7 @@ import { InventoryStore } from "client/ui/stores/InventoryStore";
 import { Sprint } from "shared/skills/base/sprint";
 import { ownerModelOf } from "shared/utils/medical/limbOwner";
 import { lookedAtLaptop, openCameras } from "client/clientutils/camera/cameraActions";
-import { LAPTOP_NAME } from "shared/data/camera/cameraData";
+import { LAPTOP_FOLDER, LAPTOP_NAME } from "shared/data/camera/cameraData";
 
 export const BaseInteractionHandlers: Partial<
 	Record<Action, (char: Character, input: InputObject, active: boolean) => void>
@@ -72,7 +72,7 @@ export const BaseInteractionHandlers: Partial<
 		if (active) sprint?.startSprint();
 		else sprint?.stopSprint();
 	},
-	[Action.Crouch]: (char, input, active) => { },
+	[Action.Crouch]: (char, input, active) => {},
 	[Action.Dash]: (char, input, active) => active && char.GetSkillFromConstructor(Dash)?.Dash(),
 
 	[Action.Yell]: (char, input, active) => {
@@ -110,8 +110,11 @@ export const BaseInteractionHandlers: Partial<
 		if (!active) return;
 
 		//camera
-		const pointed = pointedInstance();
-		if (pointed?.IsA("Model") && pointed.Name === LAPTOP_NAME) return openCameras("laptop", pointed);
+		const target = pointedInstance();
+		if (target?.IsA("Model") && target.Parent?.Name === LAPTOP_FOLDER) {
+			openCameras("laptop", target);
+			return;
+		}
 
 		//limb pickups
 		const me = Players.LocalPlayer.Character;
@@ -129,7 +132,6 @@ export const BaseInteractionHandlers: Partial<
 			return;
 		}
 
-		const target = pointedInstance();
 		if (target === undefined) return;
 		if (!ALL_PROPS.includes(target.Name) && !ALL_ITEMS.includes(target.Name)) return;
 

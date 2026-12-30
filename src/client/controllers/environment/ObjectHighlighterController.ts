@@ -6,14 +6,17 @@ import { pointedInstance, pointedItem } from "client/clientAtoms";
 import { mouseRaycast } from "shared/utils/input/mouseRaycast";
 import { HIGHLIGHTABLE_ITEMS } from "shared/data/items/highlightable";
 import { isLimbItemName } from "shared/data/medical/amputationData";
-import { LAPTOP_NAME, LAPTOP_REACH } from "shared/data/camera/cameraData";
+import { LAPTOP_FOLDER, LAPTOP_NAME, LAPTOP_REACH } from "shared/data/camera/cameraData";
 
 const HIGHLIGHT_RANGE = 43;
 
 function laptopAt(hit: Instance): Model | undefined {
+	const folder = Workspace.FindFirstChild(LAPTOP_FOLDER);
+	if (folder === undefined) return undefined;
+
 	let cur: Instance | undefined = hit;
 	while (cur !== undefined) {
-		if (cur.IsA("Model") && cur.Name === LAPTOP_NAME) return cur;
+		if (cur.IsA("Model") && cur.Parent === folder) return cur;
 		cur = cur.Parent;
 	}
 	return undefined;

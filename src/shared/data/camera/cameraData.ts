@@ -1,4 +1,7 @@
 // src/shared/data/camera/cameraData.ts
+
+import { CollectionService } from "@rbxts/services";
+
 // Shared by client and server.
 export const CAMERA_FOLDER = "ViewCameras";
 export const CAMERA_PREFIX = "ViewCamera";
@@ -15,6 +18,9 @@ export const PAN_INTERVAL = 0.1; // seconds between steps while held
 
 export type CameraSource = "tablet" | "laptop";
 
+export const LAPTOP_FOLDER = "CameraLaptops";
+export const ONLY_TAGGED_TAG = "OnlyTagged"; // on a laptop: hide public cameras
+
 export interface CameraEntry {
 	part: BasePart;
 	label: string;
@@ -26,7 +32,14 @@ export interface CameraView {
 	current: BasePart;
 }
 
-export function listCameras(folder: Instance): CameraEntry[] {
+export function canViewCamera(part: BasePart, laptop: Model | undefined): boolean {
+	const tags = CollectionService.GetTags(part);
+	if (laptop !== undefined && tags.includes(laptop.Name)) return true;
+	// untagged cameras are public, unless this laptop only shows its own
+	return tags.size() === 0 && !(laptop !== undefined && CollectionService.HasTag(laptop, ONLY_TAGGED_TAG));
+}
+
+export function listCameras(folder: Instance, laptop?: Model): CameraEntry[] {
 	const named: CameraEntry[] = [];
 	const unnamed: CameraEntry[] = [];
 	for (const child of folder.GetChildren()) {
@@ -39,7 +52,7 @@ export function listCameras(folder: Instance): CameraEntry[] {
 	}
 	named.sort((a, b) => a.label < b.label);
 	for (const entry of unnamed) named.push(entry);
-	return named;
+	return named.filter((entry) => canViewCamera(entry.part, laptop));
 }
 
 /** the player's current camera part, if they are viewing one */

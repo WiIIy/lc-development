@@ -3,11 +3,11 @@ import { Players, Workspace } from "@rbxts/services";
 import { cameraViewAtom, medicalViewActive, beingTreatedBy } from "client/clientAtoms";
 import { RemoteEvents } from "client/network";
 import {
-	CAMERA_FOLDER, CameraSource, LAPTOP_NAME, LAPTOP_REACH, listCameras,
+	CAMERA_FOLDER, CameraSource, LAPTOP_FOLDER, LAPTOP_NAME, LAPTOP_REACH, listCameras,
 } from "shared/data/camera/cameraData";
 
 let openedAt = 0;
-let lastIndex = 0;
+let lastPart: BasePart | undefined;
 let laptopUsed: Model | undefined;
 
 export const cameraOpenedAt = () => openedAt;
@@ -15,13 +15,14 @@ export const cameraOpenedAt = () => openedAt;
 export function openCameras(source: CameraSource, laptop?: Model) {
 	if (cameraViewAtom() !== undefined || medicalViewActive() || beingTreatedBy() !== undefined) return;
 	const folder = Workspace.FindFirstChild(CAMERA_FOLDER);
-	const cameras = folder ? listCameras(folder) : [];
-	if (cameras.size() === 0) return warn(`[Camera] no parts found in Workspace.${CAMERA_FOLDER}`);
+	const cameras = folder ? listCameras(folder, laptop) : [];
+	if (cameras.size() === 0) return warn(`[Camera] no viewable cameras in Workspace.${CAMERA_FOLDER}`);
 
-	lastIndex = math.min(lastIndex, cameras.size() - 1); // reopen on the last camera you watched
+	// reopen on the last camera you watched, if this device can see it
+	const current = (cameras.find((c) => c.part === lastPart) ?? cameras[0]).part;
+	lastPart = current;
 	openedAt = os.clock();
 	laptopUsed = laptop;
-	const current = cameras[lastIndex].part;
 	cameraViewAtom({ source, cameras, current });
 	RemoteEvents.requestViewCamera.fire(current, laptopUsed);
 }
@@ -29,7 +30,7 @@ export function openCameras(source: CameraSource, laptop?: Model) {
 export function selectCamera(part: BasePart) {
 	const view = cameraViewAtom();
 	if (view === undefined || view.current === part) return;
-	lastIndex = math.max(0, view.cameras.findIndex((c) => c.part === part));
+	lastPart = part;
 	cameraViewAtom({ ...view, current: part });
 	RemoteEvents.requestViewCamera.fire(part, laptopUsed);
 }
@@ -59,9 +60,19 @@ export function lookedAtLaptop(): Model | undefined {
 	params.FilterDescendantsInstances = [me];
 	const hit = Workspace.Raycast(cam.CFrame.Position, cam.CFrame.LookVector.mul(LAPTOP_REACH), params);
 
+	// let cur: Instance | undefined = hit?.Instance;
+	// while (cur !== undefined) {
+	// 	if (cur.IsA("Model") && cur.Name === LAPTOP_NAME) return cur;
+	// 	cur = cur.Parent;
+	// }
+	// return undefined;
+
+	const folder = Workspace.FindFirstChild(LAPTOP_FOLDER);
+	if (folder === undefined) return undefined;
+
 	let cur: Instance | undefined = hit?.Instance;
 	while (cur !== undefined) {
-		if (cur.IsA("Model") && cur.Name === LAPTOP_NAME) return cur;
+		if (cur.IsA("Model") && cur.Parent === folder) return cur;
 		cur = cur.Parent;
 	}
 	return undefined;

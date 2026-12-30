@@ -3,7 +3,7 @@ import { OnStart, Service } from "@flamework/core";
 import { Players, Workspace } from "@rbxts/services";
 import { RemoteEvents } from "server/network";
 import {
-	CAMERA_FOLDER, LAPTOP_NAME, LAPTOP_REACH, PAN_ATTRIBUTE, PAN_INTERVAL, PAN_LIMIT, PAN_STEP, TABLET_NAME, viewedCameraOf, VIEWING_VALUE,
+	CAMERA_FOLDER, canViewCamera, LAPTOP_FOLDER, LAPTOP_NAME, LAPTOP_REACH, PAN_ATTRIBUTE, PAN_INTERVAL, PAN_LIMIT, PAN_STEP, TABLET_NAME, viewedCameraOf, VIEWING_VALUE,
 } from "shared/data/camera/cameraData";
 import { InventoryService } from "../inventory/InventoryService";
 
@@ -27,7 +27,11 @@ export class CameraService implements OnStart {
 		if (part === undefined) return this.set(player, undefined);
 		const folder = Workspace.FindFirstChild(CAMERA_FOLDER);
 		if (!typeIs(part, "Instance") || !part.IsA("BasePart") || part.Parent !== folder) return;
-		if (!this.hasTablet(player) && !this.nearLaptop(player, laptop)) return;
+
+		// only trust the laptop if the player is really next to it
+		const usedLaptop = this.nearLaptop(player, laptop) ? laptop : undefined;
+		if (usedLaptop === undefined && !this.hasTablet(player)) return;
+		if (!canViewCamera(part, usedLaptop)) return;
 		this.set(player, part);
 	}
 
@@ -38,8 +42,9 @@ export class CameraService implements OnStart {
 	}
 
 	private nearLaptop(player: Player, laptop: Model | undefined) {
-		if (!typeIs(laptop, "Instance") || !laptop.IsA("Model") || laptop.Name !== LAPTOP_NAME) return false;
-		if (!laptop.IsDescendantOf(Workspace)) return false;
+		if (!typeIs(laptop, "Instance") || !laptop.IsA("Model")) return false;
+		const folder = Workspace.FindFirstChild(LAPTOP_FOLDER);
+		if (folder === undefined || laptop.Parent !== folder) return false;
 		const root = player.Character?.PrimaryPart;
 		// a bit more than the client reach, since that one is measured from the camera
 		return root !== undefined && root.Position.sub(laptop.GetPivot().Position).Magnitude <= LAPTOP_REACH + 4;

@@ -1,17 +1,21 @@
 // src/client/controllers/RegionController.ts
 import { Controller, OnStart } from "@flamework/core";
+import { subscribe } from "@rbxts/charm";
 import { Lighting, TweenService, Workspace } from "@rbxts/services";
+import { cameraViewAtom } from "client/clientAtoms";
 import { RemoteEvents } from "client/network"; // change to wherever your client remotes are
 import { DEFAULT_REGION, LIGHTING_REGIONS } from "shared/data/settings/lightingRegions";
 import { getSetting, onSettingChanged } from "shared/data/settings/serverSettings";
 
 const TRANSITION = new TweenInfo(1);
+const INSTANT = new TweenInfo(0);
 
 @Controller({})
 export class RegionController implements OnStart {
 	private region?: string;
 	private colorCorrection!: ColorCorrectionEffect;
 	private depthOfField!: DepthOfFieldEffect;
+	private viewChangedAt = -math.huge;
 
 	onStart(): void {
 		this.colorCorrection = new Instance("ColorCorrectionEffect");
@@ -31,6 +35,8 @@ export class RegionController implements OnStart {
 
 		this.apply();
 		RemoteEvents.requestRegionSync.fire();
+
+		subscribe(cameraViewAtom, () => (this.viewChangedAt = os.clock()));
 	}
 
 	private apply() {
@@ -54,9 +60,11 @@ export class RegionController implements OnStart {
 		color.Enabled = undefined;
 		depth.Enabled = undefined;
 
-		TweenService.Create(Lighting, TRANSITION, lighting).Play();
-		TweenService.Create(this.colorCorrection, TRANSITION, color).Play();
-		TweenService.Create(this.depthOfField, TRANSITION, depth).Play();
-		TweenService.Create(Workspace.Terrain, TRANSITION, terrain).Play();
+		const info = os.clock() - this.viewChangedAt < 0.5 ? INSTANT : TRANSITION;
+
+		TweenService.Create(Lighting, info, lighting).Play();
+		TweenService.Create(this.colorCorrection, info, color).Play();
+		TweenService.Create(this.depthOfField, info, depth).Play();
+		TweenService.Create(Workspace.Terrain, info, terrain).Play();
 	}
 }
