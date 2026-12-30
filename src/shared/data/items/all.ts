@@ -91,6 +91,7 @@ export const JERRYCAN = ["Jerrycan"];
 export const LIGHTER = ["Lighter"];
 export const ANTLER = ["Antler"];
 export const TABLET = ["Tablet"];
+export const WAND = ["Wand"];
 export const DRONE = ["Droneremote"]; //the droneremote is the main functionality item thats welded to the right arm/main. the drone wll be welded to the left arm in the drone skill
 
 export const ALL_MISC_ITEM = [
@@ -106,6 +107,7 @@ export const ALL_MISC_ITEM = [
 	...ALL_CHIPS,
 	...AMMO_ITEM_NAMES,
 	...TABLET,
+	...WAND,
 ];
 
 //-- MISC ---------------------------------------------------------------------
@@ -138,6 +140,7 @@ export const ItemAliases: Record<string, string> = {
 	"Gerasimenko Vag73": "Vag73",
 	"HAL M10": "M10",
 	"Breach Shotgun": "Breach",
+	"Conjuring Wand": "Wand",
 	// You can map the rest of your dossier items here!
 	// "Mesin K.O.": "Fists",
 };

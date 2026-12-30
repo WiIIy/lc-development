@@ -1,14 +1,11 @@
 //prime client-side testing ground file
 //src/client/controllers/StartupController.ts
-import { Controller, OnRender, OnStart } from "@flamework/core";
+import { Controller, OnStart } from "@flamework/core";
 import CameraShaker from "@rbxts/camera-shaker";
 import Make from "@rbxts/make";
 import { promiseR6 } from "@rbxts/promise-character";
-import { CollectionService, Players, RunService, StarterGui, UserInputService, Workspace } from "@rbxts/services";
-import { Entity, pair, Wildcard } from "@rbxts/jecs";
-import Components from "shared/components";
+import { Players, StarterGui, UserInputService, Workspace } from "@rbxts/services";
 import { Character, Skill, SkillConstructor } from "@rbxts/wcs";
-import world from "shared/world";
 import { TextChatService } from "@rbxts/services";
 import { RemoteEvents } from "client/network";
 import { InventoryStore } from "client/ui/stores/InventoryStore";
@@ -16,14 +13,11 @@ import { ANIMATION_IDS } from "shared/data/assetid/animationIDs";
 import { ASSET_ID_PREFIX } from "shared/data/paths";
 import { DialogueController } from "./ui/DialogueController";
 import { showWorldDamageNumber } from "shared/utils/visual/showWorldDamageNumber";
-import { AnimationUtils } from "shared/utils/visual/animationUtil";
 import { setupJabby } from "shared/systems/jabby";
 import { setupEvilWilly } from "client/clientutils/buttonsetup/clientSetupEvilWilly";
 import assets from "shared/assets";
 import { setupFriendlyWilly } from "client/clientutils/buttonsetup/clientSetupFriendlyWilly";
 import { predictSlot } from "client/clientutils/visual/heldItem";
-import { ref } from "@willy/jecs-utils";
-import { getCurrentWCS_Character } from "shared/utils/ecs/getCurrentWcsCharacter";
 import { assistantSay } from "client/clientutils/assistants/assistantSay";
 import { Assistant_Lines } from "shared/data/assistants/assistantLines";
 import { setupPersonalSettings } from "client/clientutils/buttonsetup/clientSetupPersonalSettings";

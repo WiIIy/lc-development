@@ -21,6 +21,9 @@ export type CameraSource = "tablet" | "laptop";
 export const LAPTOP_FOLDER = "CameraLaptops";
 export const ONLY_TAGGED_TAG = "OnlyTagged"; // on a laptop: hide public cameras
 
+export const INCLUDE_TAGGED_TAG = "IncludeTagged"; // on a laptop: show every camera
+export const TABLET_INCLUDES_TAGGED = true; // tablet shows every camera
+
 export interface CameraEntry {
 	part: BasePart;
 	label: string;
@@ -33,10 +36,16 @@ export interface CameraView {
 }
 
 export function canViewCamera(part: BasePart, laptop: Model | undefined): boolean {
+	// no laptop means the tablet
+	if (laptop === undefined) {
+		return TABLET_INCLUDES_TAGGED || CollectionService.GetTags(part).size() === 0;
+	}
+
+	if (CollectionService.HasTag(laptop, INCLUDE_TAGGED_TAG)) return true;
+
 	const tags = CollectionService.GetTags(part);
-	if (laptop !== undefined && tags.includes(laptop.Name)) return true;
-	// untagged cameras are public, unless this laptop only shows its own
-	return tags.size() === 0 && !(laptop !== undefined && CollectionService.HasTag(laptop, ONLY_TAGGED_TAG));
+	if (tags.includes(laptop.Name)) return true;
+	return tags.size() === 0 && !CollectionService.HasTag(laptop, ONLY_TAGGED_TAG);
 }
 
 export function listCameras(folder: Instance, laptop?: Model): CameraEntry[] {
