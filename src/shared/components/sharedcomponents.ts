@@ -1,3 +1,4 @@
+//src/shared/components/sharedComponents.ts
 import Replecs from "@rbxts/replecs";
 import { Name } from "@rbxts/jecs";
 import world from "../world";

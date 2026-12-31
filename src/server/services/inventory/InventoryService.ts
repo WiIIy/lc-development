@@ -344,6 +344,7 @@ export class InventoryService implements OnStart {
 		this.syncItemComponentsToProfile(player);
 
 		RemoteEvents.inventorySync.fire(player, profile.Data.Items, profile.Data.currentSlot);
+		
 		this.notifySync(player, profile);
 
 		const currentSlotItem = findItemBySlot(profile.Data.Items, "H" + profile.Data.currentSlot) as ItemData;

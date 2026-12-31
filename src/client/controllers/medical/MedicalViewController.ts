@@ -945,8 +945,12 @@ export class MedicalViewController implements OnStart, OnRender {
 				if (uid === plr.UserId) { this.patientEnt = e; break; }
 			}
 		} else {
-			//TODO, expand ally lookup if there are more than 1 ally
-			for (const [e] of world.query(Components.Ally)) { this.patientEnt = e; break; }
+			for (const [e] of world.query(Components.Ally)) {
+				if (world.get(e, Components.Model) === p) {
+					this.patientEnt = e;
+					break;
+				}
+			}
 		}
 		return this.patientEnt;
 	}

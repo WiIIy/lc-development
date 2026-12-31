@@ -44,3 +44,7 @@ export const NpcDeathCleanupSystem = {
 		}
 	},
 };
+
+export function requestArchetypeCleanup() {
+	dirty = true;
+}

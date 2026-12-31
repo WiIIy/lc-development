@@ -4,6 +4,7 @@ import { GuiService, Players, UserInputService } from "@rbxts/services";
 import { CHIP_COLORS, UICONSTS } from "../Uistyle";
 import { slotAtMouse, guiUnderMouse, overSpare } from "./dropTarget";
 import { createDragGhost, DragGhost } from "./DragGhost";
+import { getDisplayName } from "shared/data/items/all";
 
 // const playerGui = Players.LocalPlayer.WaitForChild("PlayerGui") as PlayerGui;
 
@@ -217,7 +218,7 @@ export function HotbarItem(props: HotbarItemProps): Element {
 							ZIndex={11}
 							Visible={itemNameVisible}
 							TextColor3={UICONSTS.color.white}
-							Text={props.name}
+							Text={getDisplayName(props.name)}
 							AutomaticSize={"X"}
 						>
 							<uipadding PaddingLeft={new UDim(0, 5)} PaddingRight={new UDim(0, 5)} />

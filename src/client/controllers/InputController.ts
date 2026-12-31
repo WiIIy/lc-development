@@ -46,6 +46,7 @@ import { getMeleeStats } from "shared/data/items/playerStats/melee";
 import { holdingJerrycan, jerrycanTilt } from "./items/FireController";
 import { Hook } from "shared/skills/hook/hook";
 import { SkillHandlers } from "client/inputhandlers/item/SkillHandlers";
+import { isHoldingWand, wandPrimaryDown, wandDelete, wandToggleMenu, wandPrimaryUp } from "./items/WandController";
 
 // Helper to handle Left/Right modifier key variants seamlessly
 function isModifierActive(keyCode: Enum.KeyCode): boolean {
@@ -218,11 +219,24 @@ const ITEM_USE = new Set<Action>([
 	Action.AimMiddle, Action.DualEjectEmptiest, Action.DualEjectBoth, Action.ItemUse, Action.TabletOpen, Action.SkillHook
 ]);
 
+function handleWandInput(input: InputObject): boolean {
+	if (!isHoldingWand()) return false;
+	if (cameraViewAtom() !== undefined || medicalViewActive() || beingTreatedBy() !== undefined) return false;
+	if (Players.LocalPlayer.Character?.GetAttribute("CannotUseItems") === true) return false;
+
+	if (input.UserInputType === Enum.UserInputType.MouseButton1) wandPrimaryDown();
+	else if (input.UserInputType === Enum.UserInputType.MouseButton2) wandDelete();
+	else if (input.UserInputType === Enum.UserInputType.MouseButton3 || input.KeyCode === Enum.KeyCode.F) wandToggleMenu();
+	else return false;
+	return true; // consumed, so grapple etc. never see it
+}
+
 
 // ----------------- Input Listener -----------------
 function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: boolean) {
 	// print(input.KeyCode, input.UserInputState, input.UserInputType)
 	if (!isInputBegan) {
+		if (input.UserInputType === Enum.UserInputType.MouseButton1) wandPrimaryUp();
 		const held = getCurrentWCS_Character();
 		if (held) {
 			handleRelease(held, input); // before the gameProcessed check
@@ -237,6 +251,8 @@ function handleInput(input: InputObject, gameProcessed: boolean, isInputBegan: b
 		return;
 	}
 	if (gameProcessed) return;
+
+	if (handleWandInput(input)) return;
 
 	// print("no proc")
 

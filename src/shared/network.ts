@@ -7,6 +7,7 @@ import Net, { Route } from "@rbxts/yetanothernet";
 import { t } from "t";
 import { SkillConstructor } from "@rbxts/wcs";
 import { Entity, Id, TagDiscriminator } from "@rbxts/jecs";
+import { WandSpawnRequest } from "./data/items/wandData";
 
 export const server = replicator.server;
 export const client = replicator.client;
@@ -139,6 +140,14 @@ interface ClientToServerEvents {
 	requestPanCamera: (direction: number) => void;
 
 	requestRegionSync: () => void;
+
+	//wand
+	requestWandSpawn: (request: WandSpawnRequest, position: Vector3) => void;
+	requestWandDelete: (target: Model) => void;
+	requestWandGrab: (target: Model) => void;
+	requestWandMove: (position: Vector3) => void;
+	requestWandRelease: (position?: Vector3) => void;
+	requestWandInspect: (target: Model | undefined) => void;
 }
 
 interface ServerToClientEvents {
@@ -193,6 +202,9 @@ interface ServerToClientEvents {
 	hookStop(userId: number, retract: number, caught: boolean): void;
 
 	regionChanged: (region?: string) => void;
+
+	//wand
+	wandInspect: (model: Model | undefined, rows: [string, string][]) => void;
 }
 
 interface ClientToServerFunctions {

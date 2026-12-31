@@ -144,3 +144,8 @@ export const ItemAliases: Record<string, string> = {
 	// You can map the rest of your dossier items here!
 	// "Mesin K.O.": "Fists",
 };
+
+const displayNames: Record<string, string> = {};
+for (const [alias, internal] of pairs(ItemAliases)) displayNames[internal as string] = alias as string;
+
+export const getDisplayName = (name: string) => displayNames[name] ?? name;

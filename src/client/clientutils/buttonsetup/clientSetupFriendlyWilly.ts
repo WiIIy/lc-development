@@ -34,8 +34,8 @@ function getEffects(t: MedicalTarget): StatusEffect[] {
 		const e = ref.find(Players.LocalPlayer);
 		if (e !== undefined) result = world.get(e, Components.ActiveStatusEffects) ?? [];
 	} else {
-		for (const [e] of world.query(Components.Ally)) {
-			result = world.get(e, Components.ActiveStatusEffects) ?? result;
+		for (const [e, ally] of world.query(Components.Ally)) {
+			if (!ally.wandSpawned) result = world.get(e, Components.ActiveStatusEffects) ?? result;
 		}
 	}
 	return result;
@@ -49,7 +49,7 @@ type ValuePart = Part & { SurfaceGui: SurfaceGui & { Frame: Frame & { TextLabel:
 
 function entityOf(t: MedicalTarget): Entity | undefined {
 	if (t === "self") return ref.find(Players.LocalPlayer);
-	for (const [e] of world.query(Components.Ally)) return e;
+	for (const [e, ally] of world.query(Components.Ally)) if (!ally.wandSpawned) return e;
 	return undefined;
 }
 

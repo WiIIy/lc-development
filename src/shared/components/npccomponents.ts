@@ -33,6 +33,8 @@ export const NpcPerceptionComponents = {
 	HasAccessory: component<Accessory[]>(),
 	HasOutfit: component<{ shirtId: string; pantsId: string }>(),
 
+	WandSpawned: world.entity(), // use your tag helper
+
 	//behavior tags
 	Group: component<Entity[]>(),
 	Sitting: world.entity(),

@@ -21,7 +21,7 @@ export const JUNK_OFFSETS: Record<string, C0Offset> = {
 		orientation: new Vector3(0, -90, 90),
 		leftSpin: new Vector3(),
 	},
-	"Conjuring Wand": {
+	Wand: {
 		position: new Vector3(-0.327, -0.764, -1.244),
 		orientation: new Vector3(0, -90, 90),
 		leftSpin: new Vector3(),

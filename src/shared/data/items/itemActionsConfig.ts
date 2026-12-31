@@ -98,6 +98,13 @@ export const SPECIFIC_ITEM_ACTIONS: Record<string, ItemActionDefinition[]> = {
 	Lighter: [{ trigger: { type: "Action", action: Action.ItemUse }, description: "Open / Close" }],
 	Walkman: [{ trigger: { type: "Action", action: Action.ItemUse }, description: "Choose Track" }],
 	Tablet: [{ trigger: { type: "Action", action: Action.TabletOpen }, description: "Open Feed" }],
+	Wand: [
+		{ trigger: { type: "Raw", key: "MMB/F" }, description: "Open menu" },
+		{ trigger: { type: "Raw", key: "LMB" }, description: "Spawn entity" },
+		{ trigger: { type: "Raw", key: "LMB (on entity)" }, description: "View stats" },
+		{ trigger: { type: "Raw", key: "LMB (hold)" }, description: "Drag entity" },
+		{ trigger: { type: "Raw", key: "RMB" }, description: "Delete entity" },
+	],
 };
 
 const A = (

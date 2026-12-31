@@ -51,7 +51,12 @@ export function getInterventionCandidate(): Model | undefined {
 	const hit = Workspace.Raycast(cam.CFrame.Position, cam.CFrame.LookVector.mul(REACH), params);
 	const model = hit?.Instance.FindFirstAncestorOfClass("Model");
 	if (model === undefined || model.FindFirstChildOfClass("Humanoid") === undefined) return undefined;
-	if (Players.GetPlayerFromCharacter(model) !== undefined || model.Name === "FriendlyWilly") return model;
+	if (
+		Players.GetPlayerFromCharacter(model) !== undefined ||
+		model.Name === "FriendlyWilly" ||
+		model.GetAttribute("NpcCategory") === "ally"
+	)
+		return model;
 	return undefined;
 }
 export const isBeingTreated = () => beingTreatedBy() !== undefined;

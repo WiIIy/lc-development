@@ -114,9 +114,10 @@ export class MedicalInterventionService implements OnStart, OnTick {
 
 		const patient = Players.GetPlayerFromCharacter(model);
 		if (patient === undefined) {
-			// the dummy has no consent to ask for
-			if (model.Name === DUMMY && model.Parent === Workspace.FindFirstChild("Characters"))
-				this.begin({ healer, model });
+			// NPCs have no consent to ask for
+			const isDummy = model.Name === DUMMY && model.Parent === Workspace.FindFirstChild("Characters");
+			const isWandAlly = model.GetAttribute("NpcCategory") === "ally" && model.IsDescendantOf(Workspace);
+			if (isDummy || isWandAlly) this.begin({ healer, model });
 			return;
 		}
 		if (patient === healer || this.pending.has(patient) || this.isBusy(patient)) return;

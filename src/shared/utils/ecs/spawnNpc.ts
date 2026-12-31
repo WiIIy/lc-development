@@ -25,9 +25,15 @@ export function getEnemyContainer(): Folder {
 	return folder;
 }
 
-export function spawnNpc(weaponId: string, difficulty: string, cframe: CFrame, reactive = true): Model | undefined {
+export function spawnNpc(
+	weaponId: string,
+	difficulty: string,
+	cframe: CFrame,
+	reactive = true,
+	templateOverride?: Model,
+): Model | undefined {
 	const characters = ReplicatedStorage.FindFirstChild("LCAssets")?.FindFirstChild("characters");
-	const template = characters?.FindFirstChild("base") as Model | undefined;
+	const template = templateOverride ?? (characters?.FindFirstChild("base") as Model | undefined);
 	if (template === undefined) {
 		warn("[spawnNpc] ReplicatedStorage.LCAssets.characters.base is missing");
 		return undefined;

@@ -229,4 +229,5 @@ type AllyData = {
 	displayName: string;
 	subtitle: string; // shown where the username goes, e.g. "Ally"
 	highlightColor: Color3;
+	wandSpawned?: boolean;
 };
