@@ -47,6 +47,7 @@ import { jointFrames, LIMB_NAMES, limbNameOf, limbOf, stumpCFrame } from "shared
 import { limbParts } from "shared/utils/medical/limbs";
 import { BONESAW_TRAVEL, LIMB_DRAG_PREFIX } from "shared/data/medical/amputationData";
 import { ownerModelOf } from "shared/utils/medical/limbOwner";
+import { ref } from "@willy/jecs-utils";
 
 // ---- camera tuning ----
 const CAM_OFFSET = new Vector3(0, 1, -1);
@@ -945,13 +946,20 @@ export class MedicalViewController implements OnStart, OnRender {
 				if (uid === plr.UserId) { this.patientEnt = e; break; }
 			}
 		} else {
-			for (const [e] of world.query(Components.Ally)) {
-				if (world.get(e, Components.Model) === p) {
-					this.patientEnt = e;
-					break;
-				}
-			}
+			this.patientEnt = ref.find(p) as Entity | undefined;
 		}
+		// if (plr !== undefined) {
+		// 	for (const [e, uid] of world.query(Components.UserId)) {
+		// 		if (uid === plr.UserId) { this.patientEnt = e; break; }
+		// 	}
+		// } else {
+		// 	for (const [e] of world.query(Components.Ally)) {
+		// 		if (world.get(e, Components.Model) === p) {
+		// 			this.patientEnt = e;
+		// 			break;
+		// 		}
+		// 	}
+		// }
 		return this.patientEnt;
 	}
 

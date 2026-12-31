@@ -24,7 +24,7 @@ import {
 import world, { replicator } from "shared/world";
 import { ClientContext } from "shared/ClientContext";
 import { RemoteEvents } from "client/network";
-import { Entity, Wildcard, pair } from "@rbxts/jecs";
+import { Entity, OnRemove, Wildcard, pair } from "@rbxts/jecs";
 import { refreshColors } from "client/clientutils/buttonsetup/clientSetupFriendlyWilly";
 import { getLocalPlayerEntity } from "client/clientutils/getLocalPlayerEntity";
 import { getHighlightColor } from "shared/data/settings/clientSettings";
@@ -147,7 +147,29 @@ export class PlayerStateController implements OnStart, OnRender {
 		observer(world.query(Components.Player), () => this.markPlayerListDirty());
 		observer(world.query(Components.Health), () => this.markPlayerListDirty());
 		observer(world.query(Components.ActiveStatusEffects), () => this.markPlayerListDirty());
-		observer(world.query(Components.Ally), () => this.markPlayerListDirty());
+		// observer(world.query(Components.Ally), () => this.markPlayerListDirty());
+
+		//ally reference setting
+		const linked = new Map<Entity, Model>();
+		const linkAlly = (e: Entity) => {
+			const model = world.get(e, Components.Ally)?.model;
+			if (model === undefined) return;
+			linked.set(e, model);
+			ref.set(model, e);
+		};
+
+		world.set(Components.Ally, OnRemove, (e: Entity) => {
+			const model = linked.get(e);
+			if (model !== undefined) ref.delete(model);
+			linked.delete(e);
+			this.markPlayerListDirty(); // deferred, so the entity is gone by the time it rebuilds
+		});
+
+		observer(world.query(Components.Ally), (e) => {
+			linkAlly(e);
+			this.markPlayerListDirty();
+		});
+		for (const [e] of world.query(Components.Ally)) linkAlly(e); // ones that arrived earlier
 
 		//walkspeed syncing
 		const syncFinalStats = (e: Entity) => {
@@ -403,4 +425,3 @@ export class PlayerStateController implements OnStart, OnRender {
 		if (bv) bloodVolumeAtom(bv.current);
 	}
 }
-

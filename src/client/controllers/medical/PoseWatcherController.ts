@@ -16,9 +16,20 @@ export class PoseWatcher implements OnStart, OnRender {
 		Players.PlayerAdded.Connect(watchPlayer);
 		Players.GetPlayers().forEach(watchPlayer);
 
-		const chars = Workspace.WaitForChild("Characters");
-		chars.ChildAdded.Connect((m) => m.IsA("Model") && this.watch(m)); // dummy and NPCs
-		chars.GetChildren().forEach((m) => m.IsA("Model") && this.watch(m));
+		const watchFolder = (folder: Instance) => {
+			folder.ChildAdded.Connect((m) => m.IsA("Model") && this.watch(m));
+			folder.GetChildren().forEach((m) => m.IsA("Model") && this.watch(m));
+		}; // <- ends here
+
+		watchFolder(Workspace.WaitForChild("Characters"));
+
+		// the server creates these lazily, so wait without blocking onStart
+		task.spawn(() => {
+			const containers = Workspace.WaitForChild("Containers");
+			for (const name of ["NpcContainer", "EnemyContainer"]) {
+				task.spawn(() => watchFolder(containers.WaitForChild(name)));
+			}
+		});
 	}
 
 	private watch(model: Model) {

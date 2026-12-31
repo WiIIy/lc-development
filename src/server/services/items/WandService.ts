@@ -275,6 +275,7 @@ export class WandService implements OnStart, OnTick {
 					subtitle: "Ally",
 					highlightColor: new Color3(0.43, 0.24, 0.13),
 					wandSpawned: true,
+					model,
 				});
 			});
 		} else {

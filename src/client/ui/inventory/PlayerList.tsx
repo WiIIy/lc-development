@@ -121,9 +121,9 @@ export function PlayerList({ previewMode = false }: PlayerListProps): Element {
 			BackgroundTransparency={bgTransparencyForTesting}
 		>
 			<uilistlayout FillDirection={"Vertical"} VerticalAlignment={"Center"} />
-			{players.map((data) => (
+			{players.map((data, index) => (
 				<IndividualPlayerDisplay
-					key={data.username}
+					key={`${data.username}_${index}`}
 					name={data.name}
 					username={data.username}
 					highlightColor={data.highlightColor}
