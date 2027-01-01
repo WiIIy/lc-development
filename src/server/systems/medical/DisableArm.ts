@@ -15,6 +15,7 @@ import {
 	isArmDisabled,
 } from "shared/utils/medical/armState";
 import { endSprint } from "shared/utils/combat/stamina";
+import { limbOf } from "shared/utils/medical/limbs";
 
 const ARMS = ["Left Arm", "Right Arm"] as const;
 const LEGS = ["Left Leg", "Right Leg"] as const;
@@ -128,7 +129,8 @@ export function reconcileArms(playerEntity: Entity, characterOverride?: Model) {
 	setAnims(character, "limbStiff", stiff);
 	setAnims(character, "limbHurt", hurt);
 
-	const side = getBrokenLegSide(playerEntity);
+	const legless = limbOf(character, "Right Leg") === undefined && limbOf(character, "Left Leg") === undefined;
+	const side = legless ? undefined : getBrokenLegSide(playerEntity);
 	if (side === undefined) {
 		legPlans.delete(character);
 	} else {

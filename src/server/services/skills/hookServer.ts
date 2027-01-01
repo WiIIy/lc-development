@@ -6,11 +6,12 @@ import { ServerContext } from "shared/ServerContext";
 import { HOOK, NUDGE_STUDS, STOP_DISTANCE } from "shared/data/skills/hookConfig";
 import { skillAttribute } from "shared/data/skills/skillRegistry";
 import { isArmDisabled } from "shared/utils/medical/armState";
+import { toolHand } from "shared/utils/medical/toolHand";
 import { classifyHit, HookTarget } from "shared/utils/skills/hook/hookTarget";
 
 type SelfPull = (part: BasePart, offset: Vector3, harpoon: boolean) => void;
 /** retract = how long the hook takes to reel back, caught = something landed in your inventory */
-type Session = { cleanups: (() => void)[]; retract: number; caught: boolean };
+type Session = { cleanups: (() => void)[]; retract: number; caught: boolean; hand: Hand };
 
 const sessions = new Map<Player, Session>();
 const readyAt = new Map<Player, number>();
@@ -52,7 +53,8 @@ export function useHook(player: Player, origin: Vector3, direction: Vector3, sel
 	const entity = ref.find(player);
 	if (character === undefined || root === undefined || entity === undefined) return;
 	if (humanoid === undefined || humanoid.Health <= 0) return;
-	if (character.GetAttribute("CannotUseItems") === true || isArmDisabled(entity, "Right")) return;
+	const hand = toolHand(character);
+	if (character.GetAttribute("CannotUseItems") === true || hand === undefined) return;
 	if (!(origin.sub(root.Position).Magnitude < 25) || !(direction.Magnitude > 0.5)) return;
 	readyAt.set(player, os.clock() + config.cooldown);
 
@@ -69,7 +71,7 @@ export function useHook(player: Player, origin: Vector3, direction: Vector3, sel
 	const offset = target.part.CFrame.PointToObjectSpace(hit.Position);
 	const travel = config.travelTime(distance);
 	const returnTime = harpoon ? math.max(HOOK.Harpoon.minReturn, travel * HOOK.Harpoon.returnRatio) : 0;
-	const session: Session = { cleanups: [], retract: returnTime, caught: false };
+	const session: Session = { cleanups: [], retract: returnTime, caught: false, hand };
 	sessions.set(player, session);
 
 	//set hooking, disables other actions
@@ -78,7 +80,7 @@ export function useHook(player: Player, origin: Vector3, direction: Vector3, sel
 
 	task.delay(config.fireDelay, () => {
 		if (sessions.get(player) !== session) return;
-		RemoteEvents.hookStart.broadcast(player.UserId, target.part, offset, travel);
+		RemoteEvents.hookStart.broadcast(player.UserId, target.part, offset, travel, hand);
 
 		task.delay(travel, () => {
 			if (sessions.get(player) !== session) return;
@@ -130,7 +132,7 @@ function reelItem(player: Player, session: Session, root: BasePart, target: Hook
 		const pull = math.min(NUDGE_STUDS, math.max(0, away.Magnitude - STOP_DISTANCE));
 		// full = into your hand (tracks you while moving), nudge = a few studs closer
 		const goal = full
-			? root.CFrame.PointToWorldSpace(new Vector3(1.5, 0, -1))
+			? root.CFrame.PointToWorldSpace(new Vector3(session.hand === "Right" ? 1.5 : -1.5, 0, -1))
 			: start.Position.sub(away.Unit.mul(pull));
 		instance.PivotTo(start.Rotation.add(start.Position.Lerp(goal, eased)));
 		if (alpha < 1) return;
@@ -235,7 +237,7 @@ function winchTarget(player: Player, session: Session, root: BasePart, target: H
 	const part = target.part;
 
 	const rootAtt = new Instance("Attachment");
-	rootAtt.Position = new Vector3(0.4, -0.5, 1);
+	rootAtt.Position = new Vector3(session.hand === "Right" ? 0.4 : -0.4, -0.5, 1);
 	rootAtt.Parent = root;
 	const targetAtt = new Instance("Attachment");
 	targetAtt.Parent = part;

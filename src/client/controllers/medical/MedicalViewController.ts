@@ -48,6 +48,7 @@ import { limbParts } from "shared/utils/medical/limbs";
 import { BONESAW_TRAVEL, LIMB_DRAG_PREFIX } from "shared/data/medical/amputationData";
 import { ownerModelOf } from "shared/utils/medical/limbOwner";
 import { ref } from "@willy/jecs-utils";
+import { RIG_VERSION } from "shared/data/medical/amputationModelData";
 
 // ---- camera tuning ----
 const CAM_OFFSET = new Vector3(0, 1, -1);
@@ -1229,7 +1230,11 @@ export class MedicalViewController implements OnStart, OnRender {
 
 	private watchRig(torso: Instance) {
 		const mark = (c: Instance) => { if (c.IsA("Motor6D") && c.Name !== "Neck") this.rigDirty = true; };
-		this.connections.push(torso.ChildAdded.Connect(mark), torso.ChildRemoved.Connect(mark));
+		this.connections.push(
+			torso.ChildAdded.Connect(mark),
+			torso.ChildRemoved.Connect(mark),
+			torso.GetAttributeChangedSignal(RIG_VERSION).Connect(() => (this.rigDirty = true)),
+		);
 	}
 
 	private rebuildRig() {

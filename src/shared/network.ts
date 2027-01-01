@@ -132,6 +132,8 @@ interface ClientToServerEvents {
 	requestSuture: (bodyPart: string, accuracy: number) => void;
 
 	requestAmputate: (limb: string) => void;
+	requestPrepareAmputation: (limb: string) => void;
+	requestCancelAmputation: () => void;
 	requestReattach: (limbId: string) => void;
 	requestApplyStem: (limb: string) => void;
 	requestPickUpLimb: (part: Instance) => void;
@@ -148,6 +150,7 @@ interface ClientToServerEvents {
 	requestWandMove: (position: Vector3) => void;
 	requestWandRelease: (position?: Vector3) => void;
 	requestWandInspect: (target: Model | undefined) => void;
+
 }
 
 interface ServerToClientEvents {
@@ -198,7 +201,7 @@ interface ServerToClientEvents {
 	medicalInterventionCooldown(patientUserId: number, seconds: number): void;
 
 	//grappling hook
-	hookStart(userId: number, target: BasePart, offset: Vector3, travel: number): void;
+	hookStart(userId: number, target: BasePart, offset: Vector3, travel: number, hand: Hand): void;
 	hookStop(userId: number, retract: number, caught: boolean): void;
 
 	regionChanged: (region?: string) => void;

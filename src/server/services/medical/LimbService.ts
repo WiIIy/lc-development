@@ -1,6 +1,6 @@
 import { Service, OnStart, OnTick } from "@flamework/core";
 import { Entity } from "@rbxts/jecs";
-import { HttpService, Players, Workspace } from "@rbxts/services";
+import { HttpService, Players } from "@rbxts/services";
 import { ref } from "@willy/jecs-utils";
 import { RemoteEvents } from "server/network";
 import Components from "shared/components";
@@ -16,19 +16,21 @@ import {
 	limbItemName,
 	STEM_REQUIRES_ITEM,
 } from "shared/data/medical/amputationData";
+import { AMPUTATION_STASIS } from "shared/data/medical/amputationModelData";
 import { jointFrames, LIMB_JOINT, limbOf } from "shared/utils/medical/limbs";
 import { HELD_HAND_ATTRIBUTE } from "shared/data/items/weldItems";
-import { getItemIcon, ITEM_ICON_MAP, PLACEHOLDER_BLTH_ICON } from "shared/data/items/icons";
+import { getItemIcon } from "shared/data/items/icons";
 import { createEmptyItem } from "shared/utils/profile/createEmptyItem";
 import { MedicalService } from "./MedicalService";
 import { MedicalInterventionService } from "./MedicalInterventionService";
 import { InventoryService } from "../inventory/InventoryService";
 import { LIMB_OWNER } from "shared/utils/medical/limbOwner";
+import { clearStubAccessories, makeStub, parkStub, refreshRig, restoreStub } from "server/systems/medical/amputeeRig";
+import { buildAmputationModel } from "server/systems/medical/amputationModel";
 
 const GRIP = "LimbGrip";
 const COLLIDER = "LimbCollider";
 const GRIP_C0 = new CFrame(0, -1, 0).mul(CFrame.Angles(math.rad(90), 0, 0));
-const STORAGE = new CFrame(0, 10000, 0); // never below FallenPartsDestroyHeight
 const PALE = Color3.fromRGB(105, 110, 100);
 
 interface LimbRecord {
@@ -36,6 +38,8 @@ interface LimbRecord {
 	part: BasePart;
 	kind: string;
 	owner: string;
+	source: Model; // the body it was originally cut from
+	home: Model; // the amputation model it is parented to
 	effects: StatusEffect[]; // debuffs frozen inside the limb
 	state: "dropped" | "stored" | "held" | "attached";
 	holder?: Player; // held / stored
@@ -49,6 +53,8 @@ interface LimbRecord {
 export class LimbService implements OnStart, OnTick {
 	private limbs = new Map<string, LimbRecord>();
 	private hidden = new Map<Instance, number>(); // original transparency
+	private bodies = new Map<Model, Model>(); // body -> its amputation model
+	private sawing = new Map<Player, Model>(); // healer -> body being sawed
 	private accum = 0;
 
 	constructor(
@@ -74,13 +80,20 @@ export class LimbService implements OnStart, OnTick {
 	}
 
 	onStart() {
+		RemoteEvents.requestPrepareAmputation.connect((p, limb) => this.prepare(p, limb));
+		RemoteEvents.requestCancelAmputation.connect((p) => this.cancel(p));
 		RemoteEvents.requestAmputate.connect((p, limb) => this.amputate(p, limb));
 		RemoteEvents.requestReattach.connect((p, id) => this.reattach(p, id));
 		RemoteEvents.requestApplyStem.connect((p, limb) => this.applyStem(p, limb));
 		RemoteEvents.requestPickUpLimb.connect((p, part) => this.pickUp(p, part));
 		// re-weld on hand switch
 		RemoteEvents.requestSetHand.connect((p) => task.defer(() => this.inventory.syncClientInventory(p)));
-		this.inventory.registerSyncListener((p) => task.defer(() => this.refreshHeld(p)));
+		this.inventory.registerSyncListener((p) =>
+			task.defer(() => {
+				this.refreshHeld(p);
+				if (p.Character !== undefined) clearStubAccessories(p.Character); // item accessories get re-added
+			}),
+		);
 		this.inventory.registerDropInterceptor((player, _e, slot) => {
 			const item = this.inventory.getProfile(player)?.Data.Items.find((i) => i.slot === slot);
 			const rec = item?.limbId !== undefined ? this.limbs.get(item.limbId) : undefined;
@@ -90,9 +103,10 @@ export class LimbService implements OnStart, OnTick {
 			return true;
 		});
 
-		const watch = (p: Player) => p.CharacterRemoving.Connect((c) => this.characterRemoving(c));
+		const watch = (p: Player) => p.CharacterRemoving.Connect((c) => this.bodyRemoving(c));
 		Players.PlayerAdded.Connect(watch);
 		Players.GetPlayers().forEach(watch);
+		Players.PlayerRemoving.Connect((p) => this.cancel(p));
 	}
 
 	onTick(dt: number) {
@@ -101,6 +115,8 @@ export class LimbService implements OnStart, OnTick {
 		this.accum = 0;
 
 		for (const [id, rec] of this.limbs) {
+			if (rec.wearer !== undefined && rec.wearer.Parent === undefined) this.bodyRemoving(rec.wearer); // npcs
+			if (!this.limbs.has(id)) continue;
 			if (rec.part.Parent === undefined) {
 				this.removeItem(rec);
 				this.limbs.delete(id);
@@ -114,6 +130,29 @@ export class LimbService implements OnStart, OnTick {
 				if (has !== true) this.drop(rec, rec.lastCFrame);
 			}
 			if (!rec.necrotic && rec.state !== "attached" && os.clock() >= rec.necroticAt) this.rot(rec);
+		}
+		this.sweepModels();
+	}
+
+	// ---------- amputation models ----------
+	private modelFor(body: Model): Model {
+		let model = this.bodies.get(body);
+		if (model === undefined || model.Parent === undefined) {
+			model = buildAmputationModel(body);
+			this.bodies.set(body, model);
+		}
+		return model;
+	}
+
+	/** a model lives while any of its limbs exists, or while someone is still sawing that body */
+	private sweepModels() {
+		for (const [body, model] of this.bodies) {
+			let used = false;
+			for (const [, rec] of this.limbs) if (rec.home === model) used = true;
+			for (const [, sawed] of this.sawing) if (sawed === body) used = true;
+			if (used) continue;
+			model.Destroy();
+			this.bodies.delete(body);
 		}
 	}
 
@@ -132,17 +171,36 @@ export class LimbService implements OnStart, OnTick {
 		return this.inventory.getProfile(player)?.Data.Items.find((i) => i.name === name)?.slot;
 	}
 
-	private amputate(healer: Player, limb: string) {
+	/** everything both "start sawing" and "finish sawing" need, or undefined if this cut isn't allowed */
+	private cutTarget(healer: Player, limb: string) {
 		if (!typeIs(limb, "string") || LIMB_JOINT[limb] === undefined) return;
 		if (BONESAW_REQUIRES_ITEM && this.slotOf(healer, "Bonesaw") === undefined) return;
 		const e = this.target(healer);
 		const character = e !== undefined ? this.modelOf(e) : undefined;
 		if (e === undefined || character === undefined) return;
 		const list = world.get(e, Components.ActiveStatusEffects) ?? [];
-		const onLimb = (s: StatusEffect) => (s.bodyPart as string) === limb;
-		if (list.some((s) => onLimb(s) && s.id === "Amputated")) return;
+		if (list.some((s) => s.id === "Amputated" && (s.bodyPart as string) === limb)) return;
 		const part = limbOf(character, limb);
 		if (part === undefined) return;
+		return { e, character, list, part };
+	}
+
+	private prepare(healer: Player, limb: string) {
+		const cut = this.cutTarget(healer, limb);
+		if (cut === undefined) return;
+		this.sawing.set(healer, cut.character);
+		// a reattached limb already lives in an amputation model
+		if (cut.part.GetAttribute(LIMB_ID) === undefined) this.modelFor(cut.character);
+	}
+
+	private cancel(healer: Player) {
+		if (this.sawing.delete(healer)) this.sweepModels();
+	}
+
+	private amputate(healer: Player, limb: string) {
+		const cut = this.cutTarget(healer, limb);
+		if (cut === undefined) return;
+		const { e, character, list, part } = cut;
 
 		// whatever that arm was holding falls first
 		const patient = Players.GetPlayerFromCharacter(character);
@@ -150,7 +208,16 @@ export class LimbService implements OnStart, OnTick {
 			this.inventory.dropHeldOnArmBreak(patient, limb === "Right Arm" ? "Right" : "Left");
 		}
 
-		const rec = this.recordFor(part, limb);
+		const id = part.GetAttribute(LIMB_ID) as string | undefined;
+		let rec = id !== undefined ? this.limbs.get(id) : undefined;
+		const at = part.CFrame;
+		if (rec === undefined) {
+			rec = this.release(character, part, limb);
+			if (rec === undefined) return;
+			makeStub(character, part, limb);
+		}
+
+		const onLimb = (s: StatusEffect) => (s.bodyPart as string) === limb;
 		rec.effects = list.filter((s) => onLimb(s) && s.id !== "Unintegrated");
 		rec.necroticAt = os.clock() + LIMB_FRESH_SECONDS;
 
@@ -162,20 +229,25 @@ export class LimbService implements OnStart, OnTick {
 			type: "debuff",
 		});
 
-		const at = part.CFrame;
-		character.FindFirstChild("Torso")?.FindFirstChild(LIMB_JOINT[limb])?.Destroy();
-		this.drop(rec, at);
+		this.drop(rec, at); // a reattached limb also restores the stub here
+		refreshRig(character);
+		this.sawing.delete(healer);
 		this.medical.writeEffects(e, updated, "external", healer);
 		if (patient !== undefined) this.inventory.syncClientInventory(patient);
 	}
 
-	private recordFor(part: BasePart, kind: string): LimbRecord {
-		const existing = part.GetAttribute(LIMB_ID) as string | undefined;
-		const found = existing !== undefined ? this.limbs.get(existing) : undefined;
-		if (found !== undefined) return found;
+	/** takes the matching limb out of the amputation model and makes it a real, collidable limb */
+	private release(body: Model, original: BasePart, kind: string): LimbRecord | undefined {
+		const home = this.modelFor(body);
+		const part = home.FindFirstChild(kind) as BasePart | undefined;
+		if (part === undefined || part.GetAttribute(LIMB_ID) !== undefined) return undefined;
 
 		const id = HttpService.GenerateGUID(false);
 		part.SetAttribute(LIMB_ID, id);
+		part.Color = original.Color;
+		part.Transparency = original.Transparency;
+		part.CanTouch = true;
+		part.CFrame = original.CFrame;
 
 		const collider = new Instance("Part");
 		collider.Name = COLLIDER; // Humanoids force CanCollide off on limbs, so collide with a child instead
@@ -194,7 +266,9 @@ export class LimbService implements OnStart, OnTick {
 			id,
 			part,
 			kind,
-			owner: part.Parent!.Name,
+			owner: body.Name,
+			source: body,
+			home,
 			effects: [],
 			state: "dropped",
 			necroticAt: 0,
@@ -275,9 +349,14 @@ export class LimbService implements OnStart, OnTick {
 	// ---------- physical states ----------
 	private clearJoints(rec: LimbRecord) {
 		rec.part.FindFirstChild(GRIP)?.Destroy();
-		const joint = rec.wearer?.FindFirstChild("Torso")?.FindFirstChild(LIMB_JOINT[rec.kind]);
-		if (joint?.IsA("Motor6D") && joint.Part1 === rec.part) joint.Destroy();
+		const wearer = rec.wearer;
 		rec.wearer = undefined;
+		if (wearer !== undefined) {
+			const joint = wearer.FindFirstChild("Torso")?.FindFirstChild(LIMB_JOINT[rec.kind]);
+			if (joint?.IsA("Motor6D") && joint.Part1 === rec.part) joint.Destroy();
+			restoreStub(wearer, rec.kind);
+			refreshRig(wearer);
+		}
 		this.clearHeldAttribute(rec);
 	}
 
@@ -335,9 +414,9 @@ export class LimbService implements OnStart, OnTick {
 	private store(rec: LimbRecord) {
 		this.clearJoints(rec);
 		this.setState(rec, "stored");
-		rec.part.CanQuery = true;
+		rec.part.CanQuery = false;
 		rec.part.Anchored = true;
-		rec.part.CFrame = STORAGE;
+		rec.part.CFrame = AMPUTATION_STASIS;
 	}
 
 	private refreshHeld(player: Player) {
@@ -354,13 +433,14 @@ export class LimbService implements OnStart, OnTick {
 	private hold(rec: LimbRecord, player: Player) {
 		const character = player.Character;
 		if (character === undefined) return;
-		const hand = character.GetAttribute(HELD_HAND_ATTRIBUTE) === "Left" ? "Left" : "Right";
-		const arm = limbOf(character, `${hand} Arm`);
+		const preferred = character.GetAttribute(HELD_HAND_ATTRIBUTE) === "Left" ? "Left" : "Right";
+		const arm = limbOf(character, `${preferred} Arm`);
 		if (arm === undefined) return this.store(rec);
 
 		this.clearJoints(rec);
 		this.setState(rec, "held");
 		this.setOwnerTag(rec.part, character);
+		rec.part.CanQuery = true;
 		rec.part.Massless = true;
 		rec.part.Anchored = false;
 		rec.part.CFrame = arm.CFrame.mul(GRIP_C0);
@@ -380,7 +460,7 @@ export class LimbService implements OnStart, OnTick {
 		this.setState(rec, "attached");
 		rec.wearer = character;
 		this.setOwnerTag(rec.part, character);
-		torso.FindFirstChild(LIMB_JOINT[rec.kind])?.Destroy();
+		parkStub(character, rec.kind);
 
 		const [c0, c1] = jointFrames(rec.kind);
 		rec.part.Massless = false;
@@ -394,6 +474,7 @@ export class LimbService implements OnStart, OnTick {
 		joint.C0 = c0;
 		joint.C1 = c1;
 		joint.Parent = torso;
+		refreshRig(character);
 		return true;
 	}
 
@@ -419,36 +500,17 @@ export class LimbService implements OnStart, OnTick {
 	}
 
 	// ---------- a character is about to be destroyed ----------
-	private characterRemoving(character: Model) {
+	private bodyRemoving(body: Model) {
 		for (const [id, rec] of this.limbs) {
-			const inside = rec.part.IsDescendantOf(character);
-			if (rec.wearer === character) {
-				if (inside) this.limbs.delete(id); // their own limb, dies with the body
-				else this.drop(rec, character.GetPivot()); // donor limb falls off the corpse
+			if (rec.wearer === body) {
+				if (rec.source === body) {
+					this.limbs.delete(id); // their own limb, dies with the body
+					rec.part.Destroy();
+				} else this.drop(rec, body.GetPivot()); // donor limb falls off the corpse
 				continue;
 			}
-			if (inside) this.makeHusk(rec, character);
 			// the holder's body is going: don't let the held limb fall through the world
-			if (rec.state === "held" && rec.holder?.Character === character) this.store(rec);
+			if (rec.state === "held" && rec.holder?.Character === body) this.store(rec);
 		}
-	}
-
-	/** keeps the shirt / pants / skin colors alive after the owner's body is gone */
-	private makeHusk(rec: LimbRecord, from: Model) {
-		const husk = new Instance("Model");
-		husk.Name = rec.owner;
-		const hum = new Instance("Humanoid");
-		hum.RequiresNeck = false;
-		hum.BreakJointsOnDeath = false;
-		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None;
-		hum.Parent = husk;
-		const color = rec.part.Color;
-		for (const c of from.GetChildren()) {
-			if (c.IsA("Clothing") || c.IsA("BodyColors")) c.Clone().Parent = husk;
-		}
-		husk.Parent = Workspace;
-		rec.part.Parent = husk;
-		rec.part.Color = color; // BodyColors may have repainted it
-		rec.part.Destroying.Once(() => task.defer(() => husk.Destroy()));
 	}
 }

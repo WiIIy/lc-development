@@ -18,6 +18,9 @@ export class WorldItemService implements OnStart {
 		const worldItems = monitor(world.query(Components.WorldItem, Components.Transform, Name));
 
 		worldItems.added((e) => {
+			const old = this.models.get(e);
+			// print("[world]", e, world.get(e, Name), "existing:", old, old?.Parent);
+
 			const itemName = world.get(e, Name);
 			const transform = world.get(e, Components.Transform);
 			if (itemName === undefined || transform === undefined) return;
@@ -39,8 +42,24 @@ export class WorldItemService implements OnStart {
 					d.CollisionGroup = "Default";
 				}
 			}
+
+			//set handle as primarypart so item doesnt get dropped randomly
+			const handle = clone.FindFirstChild("handle");
+			if (handle?.IsA("BasePart")) clone.PrimaryPart = handle;
+
 			clone.PivotTo(transform);
 			clone.Parent = Workspace;
+
+			clone.PivotTo(transform);
+			clone.Parent = Workspace;
+
+			// task.delay(1, () => {
+			// 	print("[after]", clone.Parent, clone.GetPivot().Position);
+			// 	for (const d of clone.GetDescendants()) {
+			// 		if (d.IsA("BasePart")) print(d.Name, d.Position, "transparency", d.Transparency);
+			// 	}
+			// });
+
 			ref.set(clone, e); // requestPickUpItem finds the entity through this
 			this.models.set(e, clone);
 		});
@@ -54,5 +73,5 @@ export class WorldItemService implements OnStart {
 
 	adopt(e: Entity, model: Model) {
 		this.models.set(e, model);
-}
+	}
 }

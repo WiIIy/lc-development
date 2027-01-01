@@ -137,7 +137,7 @@ export const OFFHAND_SLOT_NUMBERS = [OFFHAND_SLOT];
 
 export const ItemAliases: Record<string, string> = {
 	"H&J R50": "R50",
-	"Gerasimenko Vag73": "Vag73",
+	"Gerasimenko ВАГ-73": "Vag73",
 	"HAL M10": "M10",
 	"Breach Shotgun": "Breach",
 	"Conjuring Wand": "Wand",

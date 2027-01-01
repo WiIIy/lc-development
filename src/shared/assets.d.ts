@@ -76,8 +76,11 @@ declare const assets: {
 	"anims/character/npc/takehit/ow3.rbxm": string
 	"anims/character/sit.rbxm": string
 	"anims/character/skill/hook/hookGrab.rbxm": string
+	"anims/character/skill/hook/hookGrab_L.rbxm": string
 	"anims/character/skill/hook/hookHold.rbxm": string
+	"anims/character/skill/hook/hookHold_L.rbxm": string
 	"anims/character/skill/hook/hookSend.rbxm": string
+	"anims/character/skill/hook/hookSend_L.rbxm": string
 	"effects/environment/explosion.rbxm": string
 	"effects/environment/fire.rbxm": string
 	"effects/environment/poison_cloud.rbxm": string

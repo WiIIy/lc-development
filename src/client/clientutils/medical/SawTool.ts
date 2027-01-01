@@ -13,6 +13,7 @@ export class SawTool {
 		this.reset();
 		this.limb = limb;
 		sawBusyAtom(true);
+		RemoteEvents.requestPrepareAmputation.fire(limb);
 	}
 
 	isActive() {
@@ -24,6 +25,8 @@ export class SawTool {
 	}
 
 	reset() {
+		// after a finished cut the server ignores this
+		if (this.limb !== undefined) RemoteEvents.requestCancelAmputation.fire();
 		this.limb = undefined;
 		this.side = 0;
 		this.strokes = 0;

@@ -189,6 +189,8 @@ export class InventoryService implements OnStart {
 				return world.get(e, Components.InventoryItem)?.slot === slot;
 			});
 
+			// print("[drop]", slot, "entity:", itemEntity);
+
 			if (itemEntity !== undefined) {
 				const newInv = inventory!.filter((e) => e !== itemEntity); // Move the entity from the Player's Inventory to the World
 				world.set(playerEntity, Components.Inventory, newInv);

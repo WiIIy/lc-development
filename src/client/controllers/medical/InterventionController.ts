@@ -21,6 +21,7 @@ import { resumeIdle } from "client/clientutils/visual/heldItem";
 import { getMouseIconEnabled } from "shared/utils/ui/getMouseIconEnabled";
 import { hideUnhideAccessories } from "client/clientutils/visual/hideUnhideAccessories";
 import { getHighlightColor } from "shared/data/settings/clientSettings";
+import { ownerModelOf } from "shared/utils/medical/limbOwner";
 
 export let lastRespondAt = 0;
 const HOLD_TIME = 1.5;
@@ -49,8 +50,8 @@ export function getInterventionCandidate(): Model | undefined {
 	params.FilterDescendantsInstances = [me];
 	params.FilterType = Enum.RaycastFilterType.Exclude;
 	const hit = Workspace.Raycast(cam.CFrame.Position, cam.CFrame.LookVector.mul(REACH), params);
-	const model = hit?.Instance.FindFirstAncestorOfClass("Model");
-	if (model === undefined || model.FindFirstChildOfClass("Humanoid") === undefined) return undefined;
+	const model = hit !== undefined ? ownerModelOf(hit.Instance) : undefined;
+	if (model === undefined || model === me || model.FindFirstChildOfClass("Humanoid") === undefined) return undefined;
 	if (
 		Players.GetPlayerFromCharacter(model) !== undefined ||
 		model.Name === "FriendlyWilly" ||

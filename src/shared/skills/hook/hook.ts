@@ -6,6 +6,7 @@ import { HOOK } from "shared/data/skills/hookConfig";
 import { skillAttribute } from "shared/data/skills/skillRegistry";
 import { startSelfPull } from "shared/utils/skills/hook/selfPull";
 import { playSend } from "shared/utils/skills/hook/harpoonAnims";
+import { toolHand } from "shared/utils/medical/toolHand";
 
 /** one skill for both hooks, the server decides which one you have */
 @SkillDecorator
@@ -13,6 +14,7 @@ export class Hook extends Skill {
 	private nextCast = 0;
 
 	public use() {
+		if (toolHand(this.Character.Instance as Model) === undefined) return; // no arms
 		if (Players.LocalPlayer.GetAttribute(skillAttribute("Harpoon")) === true) {
 			if (os.clock() < this.nextCast) return;
 			this.nextCast = os.clock() + HOOK.Harpoon.cooldown;

@@ -41,6 +41,7 @@ const FULL_ITEM_PULL = [
 	"Baseballbat",
 	"Fireaxe",
 	"Sledgehammer",
+	"Bonesaw",
 
 	"Molotov",
 	"Lighter",

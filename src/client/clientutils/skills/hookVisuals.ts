@@ -5,6 +5,7 @@ import { HOOK } from "shared/data/skills/hookConfig";
 import { skillAttribute } from "shared/data/skills/skillRegistry";
 import { onHarpoonOut, onHarpoonBack } from "shared/utils/skills/hook/harpoonAnims";
 import { stopSelfPull } from "shared/utils/skills/hook/selfPull";
+import { limbOf } from "shared/utils/medical/limbs";
 
 type Visual = { destroy: () => void; retract: (time: number, done: () => void) => void };
 const active = new Map<number, Visual>();
@@ -28,14 +29,16 @@ function anchorPart(position: Vector3) {
 }
 
 export function setupHookVisuals() {
-	RemoteEvents.hookStart.connect((userId, target, offset, travel) => {
+	RemoteEvents.hookStart.connect((userId, target, offset, travel, side) => {
 		stop(userId);
 		const player = Players.GetPlayerByUserId(userId);
 		const character = player?.Character;
-		const arm = (character?.FindFirstChild("Right Arm") ?? character?.FindFirstChild("Torso")) as
-			| BasePart
-			| undefined;
-		if (arm === undefined || target === undefined) return;
+		if (character === undefined || target === undefined) return;
+
+		const findArm = () =>
+			limbOf(character, `${side} Arm`) ?? (character.FindFirstChild("Torso") as BasePart | undefined);
+		let arm = findArm()!;
+		if (arm === undefined) return;
 		if (player === Players.LocalPlayer && player.GetAttribute(skillAttribute("Harpoon")) === true) onHarpoonOut();
 
 		const hand = () => arm.CFrame.PointToWorldSpace(new Vector3(0, -1, 0));
@@ -57,6 +60,7 @@ export function setupHookVisuals() {
 		let started = os.clock();
 		let back: { from: Vector3; time: number; done: () => void } | undefined;
 		const connection = RunService.RenderStepped.Connect(() => {
+			arm = findArm() ?? arm; // cut mid-hook
 			if (arm.Parent === undefined) return stop(userId);
 			from.Position = hand();
 			if (back !== undefined) {
