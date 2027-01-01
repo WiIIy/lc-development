@@ -13,9 +13,10 @@ import { ragdollCharacter } from "shared/utils/npc/interaction/ragdollCharacter"
 import { lockAccessoryHitboxes } from "shared/utils/combat/fire/hitbox";
 import { WAND_NAME, WAND_RANGE, WandSpawnRequest, WAND_TAG, WAND_MAX_NPCS, NPC_CATEGORIES, NPC_DIFFICULTIES, NPC_FOLDERS } from "shared/data/items/wandData";
 import { requestArchetypeCleanup } from "server/systems/npc/NpcDeathCleanupSystem";
+import { ADMIN_ATTRIBUTE } from "shared/data/commands";
 
 type Tag = Id<TagDiscriminator>;
-type Grab = { model: Model; root: BasePart; entity: Entity; lift: number; tags: Tag[] };
+type Grab = { model: Model; root: BasePart; entity: Entity; lift: number; tags: Tag[]; owner?: Player };
 type Inspect = { model: Model; last: string };
 
 const SPAWN_COOLDOWN = 0.2;
@@ -313,26 +314,38 @@ export class WandService implements OnStart, OnTick {
 
 	private grab(player: Player, target: Model) {
 		if (!this.holdsWand(player) || this.grabs.has(player)) return;
-		const found = this.resolve(target);
-		if (found === undefined) return;
-		const [model, e] = found;
-		if (world.has(e, Components.Dead) || !this.inRange(player, model.GetPivot().Position)) return;
-		for (const [, grab] of this.grabs) if (grab.model === model) return;
-		const root = model.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
-		if (root === undefined) return;
+		if (!typeIs(target, "Instance") || !target.IsA("Model") || !target.IsDescendantOf(Workspace)) return;
 
-		const lift = liftOf(model);
-		const tags = behaviorTags().filter((tag) => world.has(e, tag));
-		for (const tag of tags) world.remove(e, tag); // losing Tracking also clears the target
-		world.remove(e, Components.Attacking);
-		world.remove(e, Components.ActionRequest);
-		world.remove(e, Components.ComboState);
-		world.remove(e, Components.PathGoal);
-		world.remove(e, Components.MemoryState);
+		const owner = Players.GetPlayerFromCharacter(target);
+		if (owner === player) return;
+		// if (owner !== undefined && player.GetAttribute(ADMIN_ATTRIBUTE) !== true) return; //disables it for non admins
+		const e = ref.find(owner ?? target) as Entity | undefined;
+		const humanoid = target.FindFirstChildOfClass("Humanoid");
+		const root = target.FindFirstChild("HumanoidRootPart") as BasePart | undefined;
+		if (e === undefined || !world.contains(e) || root === undefined) return;
+		if (humanoid === undefined || humanoid.Health <= 0 || !this.inRange(player, root.Position)) return;
+		if (owner !== undefined && root.Anchored) return; // something else is holding them
+		for (const [, grab] of this.grabs) if (grab.model === target) return;
 
-		model.PrimaryPart = root;
+		// a seat weld would drag the seat along
+		humanoid.SeatPart?.FindFirstChild("SeatWeld")?.Destroy();
+		humanoid.Sit = false;
+
+		const lift = liftOf(target);
+		let tags: Tag[] = [];
+		if (owner === undefined) {
+			tags = behaviorTags().filter((tag) => world.has(e, tag));
+			for (const tag of tags) world.remove(e, tag);
+			world.remove(e, Components.Attacking);
+			world.remove(e, Components.ActionRequest);
+			world.remove(e, Components.ComboState);
+			world.remove(e, Components.PathGoal);
+			world.remove(e, Components.MemoryState);
+		}
+
+		target.PrimaryPart = root;
 		root.Anchored = true;
-		this.grabs.set(player, { model, root, entity: e, lift, tags });
+		this.grabs.set(player, { model: target, root, entity: e, lift, tags, owner });
 	}
 
 	private move(player: Player, position: Vector3) {
@@ -351,7 +364,7 @@ export class WandService implements OnStart, OnTick {
 		if (model.Parent === undefined) return;
 		root.Anchored = false;
 		root.AssemblyLinearVelocity = Vector3.zero;
-		if (root.CanSetNetworkOwnership()[0]) root.SetNetworkOwner(undefined);
+		if (root.CanSetNetworkOwnership()[0]) root.SetNetworkOwner(grab.owner);
 		if (!world.contains(entity) || world.has(entity, Components.Dead)) return;
 		for (const tag of tags) world.add(entity, tag);
 	}

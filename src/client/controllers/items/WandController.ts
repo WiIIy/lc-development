@@ -50,7 +50,8 @@ export function wandPrimaryUp() {
 	endPress();
 	if (current === undefined) return;
 	if (current.grabbing) RemoteEvents.requestWandRelease.fire(raycast(current.target)?.Position);
-	else inspect(inspected === current.target ? undefined : current.target);
+	else if (Players.GetPlayerFromCharacter(current.target) === undefined)
+	inspect(inspected === current.target ? undefined : current.target);
 }
 
 export function cancelWandPress() {
@@ -79,15 +80,19 @@ function raycast(ignore?: Model): RaycastResult | undefined {
 	return Workspace.Raycast(ray.Origin, ray.Direction.mul(WAND_RANGE), params);
 }
 
-function npcOf(instance: Instance | undefined): Model | undefined {
+function characterOf(instance: Instance | undefined): Model | undefined {
 	let current = instance;
 	while (current !== undefined && current !== Workspace) {
-		if (current.IsA("Model") && current.FindFirstChildOfClass("Humanoid") !== undefined) {
-			return Players.GetPlayerFromCharacter(current) === undefined ? current : undefined;
-		}
+		if (current.IsA("Model") && current.FindFirstChildOfClass("Humanoid") !== undefined) return current;
 		current = current.Parent;
 	}
 	return undefined;
+}
+
+// delete and inspect stay NPC-only
+function npcOf(instance: Instance | undefined) {
+	const model = characterOf(instance);
+	return model !== undefined && Players.GetPlayerFromCharacter(model) === undefined ? model : undefined;
 }
 
 let highlight: Highlight | undefined;
@@ -117,7 +122,7 @@ export function wandPrimaryDown() {
 	if (!isHoldingWand() || isWandMenuOpen()) return;
 	const hit = raycast();
 	if (hit === undefined) return;
-	const target = npcOf(hit.Instance);
+	const target = characterOf(hit.Instance);
 	if (target !== undefined) {
 		press = { target, grabbing: false, lastSent: 0 };
 		holdThread = task.delay(WAND_HOLD_TIME, startGrab);

@@ -1,5 +1,5 @@
 // src/shared/data/commands.ts  (the server registers from this, the client UI lists from this)
-export const DEFAULT_ADMINS = ["WillysInPain", "Theawsomegirlgamerz"];
+export const DEFAULT_ADMINS = ["WillysInPain", "Theawsomegirlgamerz", "Player1", "Player2"];
 export const ADMIN_ATTRIBUTE = "IsAdmin";
 
 export interface CommandInfo {
